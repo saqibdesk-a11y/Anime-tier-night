@@ -1,6 +1,7 @@
 package com.animegamenight.app;
 
 import android.annotation.SuppressLint;
+import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
@@ -22,41 +23,18 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 
-import androidx.activity.OnBackPressedCallback;
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.appcompat.app.AppCompatActivity;
-
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends Activity {
     private static final String HOME_URL = "https://anime-tier-night.onrender.com/";
     private static final String HOST = "anime-tier-night.onrender.com";
+    private static final int FILE_REQ_CODE = 1042;
 
     private WebView webView;
     private ValueCallback<Uri[]> fileCallback;
-    private ActivityResultLauncher<Intent> filePickerLauncher;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
-        filePickerLauncher = registerForActivityResult(
-            new ActivityResultContracts.StartActivityForResult(),
-            result -> {
-                if (fileCallback == null) return;
-                Uri[] uris = null;
-                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
-                    Intent data = result.getData();
-                    if (data.getData() != null) {
-                        uris = new Uri[]{ data.getData() };
-                    } else if (data.getClipData() != null && data.getClipData().getItemCount() > 0) {
-                        uris = new Uri[]{ data.getClipData().getItemAt(0).getUri() };
-                    }
-                }
-                fileCallback.onReceiveValue(uris);
-                fileCallback = null;
-            }
-        );
 
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.parseColor("#0A0D18"));
@@ -122,7 +100,7 @@ public class MainActivity extends AppCompatActivity {
                     Intent pick = new Intent(Intent.ACTION_GET_CONTENT);
                     pick.addCategory(Intent.CATEGORY_OPENABLE);
                     pick.setType("image/*");
-                    filePickerLauncher.launch(Intent.createChooser(pick, "Pick a photo"));
+                    startActivityForResult(Intent.createChooser(pick, "Pick a photo"), FILE_REQ_CODE);
                     return true;
                 } catch (Exception e) {
                     fileCallback = null;
@@ -136,19 +114,34 @@ public class MainActivity extends AppCompatActivity {
             FrameLayout.LayoutParams.MATCH_PARENT
         ));
         setContentView(root);
+        webView.loadUrl(extractStartUrl(getIntent()));
+    }
 
-        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
-            @Override
-            public void handleOnBackPressed() {
-                if (webView.canGoBack()) {
-                    webView.goBack();
-                } else {
-                    finish();
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == FILE_REQ_CODE && fileCallback != null) {
+            Uri[] uris = null;
+            if (resultCode == RESULT_OK && data != null) {
+                if (data.getData() != null) {
+                    uris = new Uri[]{ data.getData() };
+                } else if (data.getClipData() != null && data.getClipData().getItemCount() > 0) {
+                    uris = new Uri[]{ data.getClipData().getItemAt(0).getUri() };
                 }
             }
-        });
+            fileCallback.onReceiveValue(uris);
+            fileCallback = null;
+        }
+    }
 
-        webView.loadUrl(extractStartUrl(getIntent()));
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onBackPressed() {
+        if (webView != null && webView.canGoBack()) {
+            webView.goBack();
+        } else {
+            super.onBackPressed();
+        }
     }
 
     @Override
