@@ -17,7 +17,7 @@
 <style>
 /* Neon Tokyo Arcade Hub: sleek floating glass nav, cinematic anime-lounge hero,
    category filter bar, and interactive 3D-tilt neon spotlight game cards. */
-body{overflow-x:hidden}
+body{overflow-x:clip}
 
 .topbar{
   position:sticky;top:0;z-index:40;
@@ -283,6 +283,11 @@ html[dir="rtl"] .hero p,html[dir="rtl"] .gcard p{line-height:1.65}
   </div>
   <div class="grid" id="grid"></div>
 </main>
+<footer style="width:min(1200px,100%);margin:0 auto;padding:6px 24px calc(32px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center">
+  <button type="button" id="verPill" style="border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--muted);border-radius:999px;padding:7px 16px;font:700 12.5px var(--mono);cursor:pointer;display:inline-flex;align-items:center;gap:8px">
+    <span data-no-i18n="1">⚡ v2.4</span><span>·</span><span>What's New</span>
+  </button>
+</footer>
 
 <script src="/avatars.js"></script>
 <script src="/theme.js"></script>
@@ -348,7 +353,7 @@ grid.addEventListener("pointermove", e => {
   c.style.setProperty("--mx", ((e.clientX - r.left) / r.width * 100).toFixed(1) + "%");
   c.style.setProperty("--my", ((e.clientY - r.top) / r.height * 100).toFixed(1) + "%");
 });
-grid.addEventListener("click", e => { if(e.target.closest(".gcard") && window.Juice) Juice.sfx.click(); });
+grid.addEventListener("click", e => { if(e.target.closest(".gcard") && window.Juice){ Juice.haptic("pop", true); Juice.sfx.click(); } });
 
 document.querySelector("#tabs").onclick = e => {
   const b = e.target.closest("[data-cat]");
@@ -367,6 +372,8 @@ document.querySelector("#randBtn").onclick = () => {
 };
 
 if(window.Juice) Juice.mountMute(document.querySelector(".top-act"));
+const vp = document.querySelector("#verPill");
+if(vp) vp.onclick = () => { if(window.WhatsNew) WhatsNew.open(); };
 function showMe(){ const s = Avatars.mine(); document.querySelector("#mePic").innerHTML = s ? `<img src="${s.replace(/"/g, "")}" alt="">` : "+"; }
 document.querySelector("#meBtn").onclick = () => Avatars.open(async () => { setTimeout(showMe, 50); });
 showMe();

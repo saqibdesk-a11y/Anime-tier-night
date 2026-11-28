@@ -2,21 +2,26 @@
    Persona 5, Nintendo Switch, JRPG menus, and Japanese game shows (zero external files needed!),
    plus canvas confetti, radial neon bursts, screen shake, and global mute toggle. */
 (function(){
+  if(window.Juice) return;
   const REDUCED = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)").matches;
   let ac = null;
   let muted = false;
-  try{ muted = localStorage.getItem("gn:muted") === "1"; }catch(e){}
+  let hapticsOn = true;
+  try{
+    muted = localStorage.getItem("gn:muted") === "1";
+    hapticsOn = localStorage.getItem("gn:haptics") !== "0";
+  }catch(e){}
 
   /* ---------- Cross-Platform Mobile Haptics (Android vibrate + iOS 17.4+ Safari Taptic switch) ---------- */
   const HAPTIC_PATTERNS = {
-    soft: 6,
-    tap: 10,
-    pop: 14,
-    card: [12, 20, 15],
-    turn: [16, 36, 22],
-    warn: [36, 28, 36],
-    boom: [65, 32, 90],
-    win: [18, 36, 18, 36, 62],
+    soft: 15,
+    tap: 22,
+    pop: 28,
+    card: [20, 28, 28],
+    turn: [24, 42, 34],
+    warn: [55, 35, 55],
+    boom: [90, 40, 130],
+    win: [28, 45, 28, 45, 95],
   };
   let iosSwitchLabel = null, lastHapticAt = 0;
   const isIOSWebKit = /iP(hone|ad|od)/.test(navigator.userAgent || "") && !window.MSStream;
@@ -40,26 +45,30 @@
     }catch(e){}
   }
   function haptic(kind="tap", fromGesture=false){
-    if(REDUCED()) return;
+    if(!hapticsOn || REDUCED()) return;
     const now = performance.now();
-    if(now - lastHapticAt < 28 && (kind === "tap" || kind === "soft")) return;
+    if(now - lastHapticAt < 32 && (kind === "tap" || kind === "soft")) return;
     lastHapticAt = now;
     const pat = HAPTIC_PATTERNS[kind] ?? kind;
     if(typeof navigator !== "undefined" && typeof navigator.vibrate === "function"){
-      try{
-        if(!navigator.userActivation || navigator.userActivation.hasBeenActive || fromGesture){
-          navigator.vibrate(pat);
-        }
-      }catch(e){}
+      try{ navigator.vibrate(pat); }catch(e){}
     } else if(fromGesture){
       iosTapticTick();
     }
   }
-  // Global tactile micro-haptic on every interactive tap across all 14 games
-  document.addEventListener("pointerdown", e => {
-    if(!e.isTrusted || e.pointerType === "mouse") return;
-    const el = e.target && e.target.closest ? e.target.closest("button:not(:disabled), a.gcard, .opt:not(:disabled), .pack:not(:disabled), .tab, [role='tab'], .card, .disc, .av-tile, .th-tile, .rb-stall") : null;
-    if(el) haptic("tap", true);
+  function setHaptics(on){
+    hapticsOn = !!on;
+    try{ localStorage.setItem("gn:haptics", hapticsOn ? "1" : "0"); }catch(e){}
+    if(hapticsOn) haptic("pop", true);
+  }
+  const TAP_SEL = "button:not(:disabled), a.gcard, a.noren-back, .opt:not(:disabled), .pack:not(:disabled), .tab, [role='tab'], .card, .disc, .av-tile, .th-tile, .rb-stall, .chips button:not(:disabled), .seg button:not(:disabled), .seg3 button:not(:disabled), .vcard:not(:disabled)";
+  const POP_SEL = "a.gcard, .btn.primary, .f-btn.primary, .pwa-go";
+  // Fire inside click (guaranteed Chrome Android User Activation v2!) + gentle touchstart when already active
+  document.addEventListener("click", e => {
+    if(!e.isTrusted) return;
+    const el = e.target && e.target.closest ? e.target.closest(TAP_SEL) : null;
+    if(!el) return;
+    haptic(el.matches(POP_SEL) ? "pop" : "tap", true);
   }, {passive: true, capture: true});
 
   function ctx(){
@@ -316,5 +325,5 @@
     before ? host.insertBefore(b, before) : host.appendChild(b);
   }
 
-  window.Juice = {sfx, haptic, confetti, shake, burst, muted: () => muted, setMuted, toggleMute: () => setMuted(!muted), mountMute};
+  window.Juice = {sfx, haptic, hapticsEnabled: () => hapticsOn, setHaptics, confetti, shake, burst, muted: () => muted, setMuted, toggleMute: () => setMuted(!muted), mountMute};
 })();

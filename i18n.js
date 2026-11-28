@@ -1361,6 +1361,26 @@
     "Scroll down and tap \"Add to Home Screen\"": "مرّر للأسفل واضغط «إضافة إلى الشاشة الرئيسية»",
     "Got it": "فهمت",
     "App installed!": "تم تثبيت التطبيق!",
+    "App Installed ✓": "التطبيق مثبّت ✓",
+    "App & Phone": "التطبيق والجوال",
+    "Phone Haptics": "اهتزاز اللمس",
+    "Feel crisp vibration feedback on taps & turns": "اهتزاز خفيف عند الضغط وعند بدء دورك",
+    "Open links in App": "فتح الروابط في التطبيق",
+    "Automatically open game links in the installed app": "فتح روابط الغرف تلقائياً في التطبيق المثبّت",
+    "Open in Game Night App?": "فتح في تطبيق ليلة ألعاب الأنمي؟",
+    "Remembered — change anytime in Settings": "يُحفظ اختيارك — يمكنك تغييره من الإعدادات بأي وقت",
+    "Always App": "دائماً بالتطبيق",
+    "Stay here": "هنا بالمتصفح",
+    "Don't ask": "لا تسألني مجدداً",
+    "Install popup": "إشعار التثبيت",
+    "Already installed on this phone": "مثبّت بالفعل على هذا الهاتف",
+    "Install on Home Screen for full-screen play": "ثبّته على الشاشة الرئيسية لتجربة أسرع بملء الشاشة",
+    "What's New": "ما الجديد؟",
+    "Version": "الإصدار",
+    "View updates": "عرض التحديثات",
+    "Awesome, let's play!": "رائع، لنلعب!",
+    "New update ready!": "يتوفر تحديث جديد!",
+    "Reload now": "تحديث الآن",
     "· picking…": "· يختار…",
   };
 
@@ -1589,26 +1609,53 @@
     }
   }
 
-  /* ---------- Smart Mobile "Install as App" PWA Popup (Android native prompt + iOS Safari guide) ---------- */
+  /* ---------- Smart Mobile PWA Install + Zero-Duplicate Detection + Ask-Once "Open in App" Preference ---------- */
   function wireInstallPrompt(){
-    const DISMISS_KEY = "agn:pwaDismiss";
+    const INSTALLED_KEY = "agn:installed";
+    const INSTALL_PREF_KEY = "agn:installPref";   // "ask" | "never"
+    const OPEN_PREF_KEY = "agn:openInApp";        // "ask" | "auto" | "browser"
+    const lsGet = (k, d="") => { try{ return localStorage.getItem(k) || d; }catch(e){ return d; } };
+    const lsSet = (k, v) => { try{ localStorage.setItem(k, v); }catch(e){} };
+
     const isStandalone = () =>
       (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
       window.navigator.standalone === true;
-    if(isStandalone()) return;
-    try{
-      const ts = Number(localStorage.getItem(DISMISS_KEY) || 0);
-      if(ts && Date.now() - ts < 7 * 86400 * 1000) return;
-    }catch(e){}
+
+    if(isStandalone()) lsSet(INSTALLED_KEY, "1");
 
     const ua = navigator.userAgent || "";
+    const isAndroid = /Android/i.test(ua);
     const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
     const isIOSSafari = /iP(hone|ad|od)/.test(ua) && /WebKit/i.test(ua) && !/CriOS|FxiOS|OPiOS|EdgiOS/i.test(ua);
-    let deferred = null, popEl = null;
+    let deferred = null, popEl = null, detectedInstalled = lsGet(INSTALLED_KEY) === "1";
 
-    function dismiss(){
-      try{ localStorage.setItem(DISMISS_KEY, String(Date.now())); }catch(e){}
-      if(popEl){ popEl.remove(); popEl = null; }
+    async function checkRelatedApps(){
+      if(detectedInstalled) return true;
+      if(typeof navigator.getInstalledRelatedApps === "function"){
+        try{
+          const apps = await navigator.getInstalledRelatedApps();
+          if(apps && apps.length > 0){
+            detectedInstalled = true;
+            lsSet(INSTALLED_KEY, "1");
+            if(popEl && popEl.dataset.mode === "install"){ popEl.remove(); popEl = null; }
+            return true;
+          }
+        }catch(e){}
+      }
+      return detectedInstalled;
+    }
+
+    function openInInstalledApp(){
+      if(!isAndroid) return;
+      try{
+        // Guard against redirect loops if user bounced back to browser
+        const k = "agn:handoff:" + location.pathname + location.search;
+        if(sessionStorage.getItem(k)) return;
+        sessionStorage.setItem(k, "1");
+        const target = location.host + location.pathname + location.search;
+        const scheme = location.protocol.replace(":", "") || "https";
+        location.href = `intent://${target}#Intent;scheme=${scheme};action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end`;
+      }catch(e){}
     }
 
     function openIOSGuide(){
@@ -1623,52 +1670,215 @@
         </ol>
         <button type="button" class="pwa-ios-done">Got it</button>
       </div>`;
-      sc.onclick = e => { if(e.target === sc || e.target.closest(".pwa-ios-done")){ sc.remove(); dismiss(); } };
+      sc.onclick = e => { if(e.target === sc || e.target.closest(".pwa-ios-done")){ sc.remove(); lsSet(INSTALL_PREF_KEY, "never"); if(popEl){ popEl.remove(); popEl = null; } } };
       document.body.appendChild(sc);
       if(lang === "ar") translateNode(sc);
     }
 
-    function showBanner(mode){
-      if(popEl || isStandalone()) return;
+    function showOpenInAppBar(){
+      if(popEl || isStandalone() || !isAndroid) return;
+      if(lsGet(OPEN_PREF_KEY, "ask") !== "ask") return;
       popEl = document.createElement("div");
       popEl.className = "pwa-pop";
+      popEl.dataset.mode = "openapp";
       popEl.setAttribute("role", "region");
-      popEl.setAttribute("aria-label", "Install App");
+      popEl.setAttribute("aria-label", "Open links in App");
       popEl.innerHTML = `<img src="/icon-192.png" alt="">
-        <div class="pwa-txt"><b>Install Anime Game Night</b><small>Play full-screen like a real app — faster loads &amp; instant rooms</small></div>
-        <button type="button" class="pwa-go">${mode === "ios" ? "Install App" : "Install"}</button>
-        <button type="button" class="pwa-x" aria-label="Close">×</button>`;
-      popEl.querySelector(".pwa-x").onclick = dismiss;
-      popEl.querySelector(".pwa-go").onclick = async () => {
+        <div class="pwa-txt"><b>Open in Game Night App?</b><small>Remembered — change anytime in Settings</small></div>
+        <button type="button" class="pwa-go">Always App</button>
+        <button type="button" class="pwa-x" aria-label="Stay here" title="Stay here">×</button>`;
+      popEl.querySelector(".pwa-go").onclick = () => {
+        lsSet(OPEN_PREF_KEY, "auto");
         if(window.Juice) Juice.sfx.pop();
-        if(mode === "ios"){ openIOSGuide(); return; }
-        if(!deferred) return;
-        deferred.prompt();
-        const choice = await deferred.userChoice.catch(() => null);
-        deferred = null;
-        if(choice && choice.outcome === "accepted"){
-          if(window.Juice){ Juice.sfx.win(); Juice.confetti({count: 40}); }
-          if(popEl){ popEl.remove(); popEl = null; }
-        } else {
-          dismiss();
-        }
+        popEl.remove(); popEl = null;
+        openInInstalledApp();
+      };
+      popEl.querySelector(".pwa-x").onclick = () => {
+        lsSet(OPEN_PREF_KEY, "browser");
+        popEl.remove(); popEl = null;
       };
       document.body.appendChild(popEl);
       if(lang === "ar") translateNode(popEl);
     }
 
-    window.addEventListener("beforeinstallprompt", e => {
+    function showInstallBar(mode){
+      if(popEl || isStandalone() || detectedInstalled) return;
+      if(lsGet(INSTALL_PREF_KEY, "ask") === "never") return;
+      popEl = document.createElement("div");
+      popEl.className = "pwa-pop";
+      popEl.dataset.mode = "install";
+      popEl.setAttribute("role", "region");
+      popEl.setAttribute("aria-label", "Install App");
+      popEl.innerHTML = `<img src="/icon-192.png" alt="">
+        <div class="pwa-txt"><b>Install Anime Game Night</b><small>Play full-screen like a real app — faster loads &amp; instant rooms</small></div>
+        <button type="button" class="pwa-go">${mode === "ios" ? "Install App" : "Install"}</button>
+        <button type="button" class="pwa-x" aria-label="Don't ask" title="Don't ask">×</button>`;
+      popEl.querySelector(".pwa-x").onclick = () => {
+        lsSet(INSTALL_PREF_KEY, "never");
+        popEl.remove(); popEl = null;
+      };
+      popEl.querySelector(".pwa-go").onclick = async () => {
+        if(window.Juice) Juice.sfx.pop();
+        if(mode === "ios"){ openIOSGuide(); return; }
+        await triggerInstall();
+      };
+      document.body.appendChild(popEl);
+      if(lang === "ar") translateNode(popEl);
+    }
+
+    async function triggerInstall(){
+      if(isIOSSafari){ openIOSGuide(); return false; }
+      if(!deferred) return false;
+      deferred.prompt();
+      const choice = await deferred.userChoice.catch(() => null);
+      deferred = null;
+      if(choice && choice.outcome === "accepted"){
+        detectedInstalled = true;
+        lsSet(INSTALLED_KEY, "1");
+        if(window.Juice){ Juice.sfx.win(); Juice.confetti({count: 40}); }
+        if(popEl){ popEl.remove(); popEl = null; }
+        return true;
+      }
+      lsSet(INSTALL_PREF_KEY, "never");
+      if(popEl){ popEl.remove(); popEl = null; }
+      return false;
+    }
+
+    window.addEventListener("beforeinstallprompt", async e => {
       e.preventDefault();
       deferred = e;
-      if(isMobile) setTimeout(() => showBanner("android"), 1400);
+      const already = await checkRelatedApps();
+      if(already) return; // NEVER show install popup if app is already installed!
+      if(isMobile && lsGet(INSTALL_PREF_KEY, "ask") !== "never"){
+        setTimeout(() => showInstallBar("android"), 1400);
+      }
     });
     window.addEventListener("appinstalled", () => {
+      detectedInstalled = true;
+      lsSet(INSTALLED_KEY, "1");
       if(popEl){ popEl.remove(); popEl = null; }
     });
-    if(isIOSSafari){
-      setTimeout(() => showBanner("ios"), 2200);
-    }
+
+    // On boot: check if app is already installed; handle ask-once / auto "Open in App" preference
+    checkRelatedApps().then(already => {
+      if(already && !isStandalone() && isAndroid){
+        const pref = lsGet(OPEN_PREF_KEY, "ask");
+        if(pref === "auto") openInInstalledApp();
+        else if(pref === "ask") setTimeout(showOpenInAppBar, 900);
+      } else if(!already && !isStandalone() && isIOSSafari && lsGet(INSTALL_PREF_KEY, "ask") !== "never"){
+        setTimeout(() => showInstallBar("ios"), 2200);
+      }
+    });
+
+    window.AppInstall = {
+      isInstalled: () => detectedInstalled || isStandalone(),
+      isStandalone,
+      canInstall: () => !detectedInstalled && !isStandalone() && (!!deferred || isIOSSafari),
+      promptInstall: triggerInstall,
+      getOpenPref: () => lsGet(OPEN_PREF_KEY, "ask"),
+      setOpenPref: v => {
+        const clean = (v === "auto" || v === "browser") ? v : "ask";
+        lsSet(OPEN_PREF_KEY, clean);
+        if(clean === "auto" && detectedInstalled && !isStandalone() && isAndroid) openInInstalledApp();
+      },
+      getInstallPref: () => lsGet(INSTALL_PREF_KEY, "ask"),
+      setInstallPref: v => lsSet(INSTALL_PREF_KEY, v === "never" ? "never" : "ask"),
+    };
   }
+
+  /* ---------- Site Version, Auto-Update Detector & "What's New" Changelog Popup ---------- */
+  const APP_VERSION = window.__AGN_VER__ || "2.4";
+  const CHANGELOG = {
+    version: APP_VERSION,
+    en: {
+      title: "What's New in Game Night",
+      cta: "Awesome, let's play!",
+      items: [
+        ["🎵", "New Game: Guess the OP & Songs", "Play live 30-second previews of 54 Anime OPs — or switch to Pop, Hip-Hop, K-Pop, Rock, Bollywood, or any Custom Artist!"],
+        ["📱", "Built for Phones + Haptics", "Fixed phone scrolling across all 14 games, added real tap & turn vibration, obsidian dark modals, and disabled accidental text selection."],
+        ["🌍", "Full English & Arabic (عربي)", "One-tap language switch in the top bar across every game and zero-hiccup instructions."],
+        ["⚡", "Red vs Blue, Host Kick & More", "Classic Red vs Blue teams in Codenames, universal Kick button in the 👥 room menu, anime arcade SFX, and Forehead Mask v2."],
+      ],
+    },
+    ar: {
+      title: "جديد ليلة ألعاب الأنمي",
+      cta: "رائع، لنلعب!",
+      items: [
+        ["🎵", "لعبة جديدة: خمّن الشارة والأغنية", "استمع لمقاطع 30 ثانية حقيقية لـ 54 شارة أنمي — أو بدّل إلى البوب، الراب، الكيبوب، الروك، بوليوود، أو أي فنان مخصص!"],
+        ["📱", "تحسين شامل للجوال والاهتزاز", "إصلاح التمرير في جميع الألعاب الـ 14، إضافة اهتزاز تفاعلي للمس والأدوار، نوافذ داكنة متناسقة، ومنع تحديد النص بالخطأ."],
+        ["🌍", "دعم كامل للعربية والإنجليزية", "تبديل فوري للغة من الشريط العلوي لكل الألعاب مع نافذة تعليمات سلسة بدون تقطيع."],
+        ["⚡", "الأحمر ضد الأزرق، الطرد والمزيد", "فرق الأحمر والأزرق الكلاسيكية في الأسماء السرية، زر طرد اللاعبين للمضيف في قائمة 👥، مؤثرات صوتية أنمي، وتطوير قناع الجبهة."],
+      ],
+    },
+  };
+
+  let wnOpen = null;
+  function showWhatsNew(force=false){
+    const SEEN_KEY = "agn:seenVersion";
+    if(!force){
+      try{ if(localStorage.getItem(SEEN_KEY) === APP_VERSION) return; }catch(e){}
+    }
+    if(wnOpen) wnOpen();
+    const isA = lang === "ar";
+    const data = isA ? CHANGELOG.ar : CHANGELOG.en;
+    const sc = document.createElement("div");
+    sc.className = "wn-scrim";
+    sc.setAttribute("data-no-i18n", "1");
+    sc.innerHTML = `<div class="wn-sheet" role="dialog" aria-modal="true" dir="${isA ? "rtl" : "ltr"}" aria-label="${data.title}">
+      <div class="wn-handle" aria-hidden="true"></div>
+      <div class="wn-top"><span class="wn-ver">⚡ v${APP_VERSION}</span><button type="button" class="wn-x" aria-label="${isA ? "إغلاق" : "Close"}">×</button></div>
+      <h2>${data.title}</h2>
+      <ul class="wn-list">${data.items.map(([ico, b, sm]) => `<li><span class="wi">${ico}</span><div><b>${b}</b><small>${sm}</small></div></li>`).join("")}</ul>
+      <button type="button" class="wn-go">${data.cta}</button>
+    </div>`;
+    const close = () => {
+      try{ localStorage.setItem(SEEN_KEY, APP_VERSION); }catch(e){}
+      sc.remove(); wnOpen = null;
+    };
+    wnOpen = close;
+    sc.onclick = e => {
+      if(e.target === sc || e.target.closest(".wn-x") || e.target.closest(".wn-go")){
+        if(e.target.closest(".wn-go") && window.Juice) Juice.sfx.pop();
+        close();
+      }
+    };
+    document.body.appendChild(sc);
+  }
+
+  function wireVersionCheck(){
+    let updShown = false;
+    async function checkLiveVersion(){
+      if(updShown) return;
+      try{
+        const r = await fetch("/api/version?_=" + Date.now(), {cache: "no-store"});
+        if(!r.ok) return;
+        const j = await r.json();
+        if(j && j.version && j.version !== APP_VERSION){
+          updShown = true;
+          const bar = document.createElement("div");
+          bar.className = "upd-bar";
+          bar.innerHTML = `<span>⚡ New update ready! <b>v${j.version}</b></span><button type="button">Reload now</button>`;
+          bar.querySelector("button").onclick = async () => {
+            try{
+              if("caches" in window){
+                const ks = await caches.keys();
+                await Promise.all(ks.map(k => caches.delete(k)));
+              }
+            }catch(e){}
+            location.reload();
+          };
+          document.body.appendChild(bar);
+          if(lang === "ar") translateNode(bar);
+        }
+      }catch(e){}
+    }
+    setTimeout(checkLiveVersion, 2500);
+    document.addEventListener("visibilitychange", () => { if(!document.hidden) checkLiveVersion(); });
+    // Show What's New popup once per version (slightly delayed so page paints smoothly first)
+    setTimeout(() => showWhatsNew(false), 700);
+  }
+
+  window.WhatsNew = { version: APP_VERSION, open: () => showWhatsNew(true) };
 
   function boot(){
     mountButton();
@@ -1676,6 +1886,7 @@
     startObserver();
     wirePrefetch();
     wireInstallPrompt();
+    wireVersionCheck();
   }
   if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();

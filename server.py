@@ -42,6 +42,7 @@ GAMES = {
 }  # every game module has the same hooks
 
 PORT = int(os.environ.get("PORT", "8000"))
+APP_VERSION = "2.4"
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(HERE, "rooms.json")
 TIERS = ["S", "A", "B", "C", "D", "F"]
@@ -238,7 +239,9 @@ def inject_og(raw_bytes, path, qs, proto, host):
         f'\n<meta name="twitter:title" content="{html_esc(title)}">'
         f'\n<meta name="twitter:description" content="{html_esc(desc)}">'
         f'\n<meta name="twitter:image" content="{html_esc(img_url)}">'
-        f'\n<script src="/i18n.js"></script>'
+        f'\n<script>window.__AGN_VER__="{APP_VERSION}";</script>'
+        f'\n<script src="/juice.js?v={APP_VERSION}"></script>'
+        f'\n<script src="/i18n.js?v={APP_VERSION}"></script>'
     ).encode("utf-8")
     out = raw_bytes
     low = out.lower()
@@ -1151,6 +1154,9 @@ class Handler(BaseHTTPRequestHandler):
                     lock.wait(timeout=deadline - time.time())
                 return self.send_json(out)
 
+        if parts == ["api", "version"]:
+            return self.send_json({"version": APP_VERSION})
+
         if parts == ["api", "avatars"]:
             return self.send_json({"avatars": avatar_gallery()}, cache="public, max-age=300")
 
@@ -1171,6 +1177,23 @@ class Handler(BaseHTTPRequestHandler):
                     raw, _, etag = read_cached_file(path, compress=False)
                     return self.send_bytes(raw, ctype, "public, max-age=300", etag=etag)
             return self.err("Not found", 404)
+
+        if u.path == "/manifest.webmanifest":
+            raw, _, file_etag = read_cached_file(os.path.join(HERE, "manifest.webmanifest"), compress=False)
+            proto = (self.headers.get("X-Forwarded-Proto") or "http").split(",")[0].strip()
+            host = (self.headers.get("X-Forwarded-Host") or self.headers.get("Host") or "").split(",")[0].strip()
+            try:
+                man = json.loads(raw.decode("utf-8"))
+                man["launch_handler"] = {"client_mode": "navigate-existing"}
+                man["handle_links"] = "preferred"
+                if host:
+                    man["related_applications"] = [{"platform": "webapp", "url": f"{proto}://{host}/manifest.webmanifest"}]
+                    man["prefer_related_applications"] = False
+                data = json.dumps(man, separators=(",", ":")).encode("utf-8")
+            except ValueError:
+                data = raw
+            etag = f'W/"{hashlib.md5((file_etag + proto + host).encode()).hexdigest()[:14]}"'
+            return self.send_bytes(data, "application/manifest+json", "public, max-age=3600", etag=etag)
 
         if u.path in STATIC:
             ctype, cache = STATIC[u.path]

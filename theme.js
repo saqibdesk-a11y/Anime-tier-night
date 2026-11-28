@@ -44,20 +44,46 @@
     .th-tile .info{display:grid;gap:3px;width:100%;min-width:0}
     .th-tile b{font-size:15.5px;line-height:1.25;font-family:var(--display,sans-serif)}
     .th-tile small{font-size:12.5px;line-height:1.35;color:rgba(244,246,255,.74)}
+    .th-sec{margin-top:16px;padding-top:14px;border-top:1px solid var(--line,rgba(255,255,255,.1));display:grid;gap:9px}
+    .th-sec h3{font:800 12px var(--body,system-ui);text-transform:uppercase;letter-spacing:.08em;color:var(--muted,#97A3C6);margin:0}
+    .th-row{display:flex;align-items:center;justify-content:space-between;gap:12px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:10px 12px}
+    .th-row b{display:block;font-size:14px;line-height:1.25}
+    .th-row small{display:block;font-size:12px;color:var(--muted,#97A3C6);line-height:1.3}
+    .th-sw{width:48px;height:28px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.14);position:relative;flex:none;cursor:pointer;direction:ltr;transition:background .18s,border-color .18s}
+    .th-sw::after{content:"";position:absolute;top:2px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .18s cubic-bezier(.22,1,.36,1)}
+    .th-sw.on{background:var(--lantern,#FF3E78);border-color:var(--lantern,#FF3E78)}
+    .th-sw.on::after{transform:translateX(19px)}
+    .th-pill{border:0;border-radius:999px;padding:7px 13px;background:var(--lantern,#FF3E78);color:var(--on-lantern,#fff);font:800 12.5px var(--body,system-ui);cursor:pointer;flex:none;white-space:nowrap}
+    .th-pill.ok{background:rgba(31,230,168,.18);color:#5EEAD4;border:1px solid rgba(31,230,168,.4);cursor:default}
     .th-close{margin-top:16px;width:100%;border:0;background:var(--paper,#F5F7FF);color:var(--ink,#0D1122);border-radius:999px;padding:12px;font:700 15px var(--body,system-ui);cursor:pointer}`;
 
   let close = null;
   function open(){
     if(close) return;
     const scrim = document.createElement("div"); scrim.className = "th-scrim";
+    const hapOn = window.Juice && Juice.hapticsEnabled ? Juice.hapticsEnabled() : true;
+    const app = window.AppInstall || null;
+    const openAuto = app ? app.getOpenPref() === "auto" : false;
+    const installed = app ? app.isInstalled() : false;
+    const canInst = app ? app.canInstall() : false;
     scrim.innerHTML = `<div class="th-sheet" role="dialog" aria-label="Arcade theme"><h2>Arcade theme</h2><p>Only you see this. Applies across all 14 games on this device.</p>
       <div class="th-grid">${Object.entries(THEMES).map(([k, t]) => `<button type="button" class="th-tile ${k === theme ? "on" : ""}" data-th="${k}" style="background:radial-gradient(circle at 85% 15%,${t.lantern}30,transparent 60%),${t.night};--tile-glow:${t.lantern}" aria-pressed="${k === theme}">
         <span class="dots"><i style="background:${t.lantern};color:${t.lantern}"></i><i style="background:${t.gold};color:${t.gold}"></i><i style="background:${t.shrine};color:${t.shrine}"></i></span>
         <span class="info"><b>${t.name}</b><small>${t.note}</small></span></button>`).join("")}</div>
+      <div class="th-sec"><h3>App &amp; Phone</h3>
+        <div class="th-row"><div><b>Phone Haptics</b><small>Feel crisp vibration feedback on taps &amp; turns</small></div>
+          <button type="button" class="th-sw ${hapOn ? "on" : ""}" data-hap aria-pressed="${hapOn}" aria-label="Phone Haptics"></button></div>
+        <div class="th-row"><div><b>Open links in App</b><small>Automatically open game links in the installed app</small></div>
+          <button type="button" class="th-sw ${openAuto ? "on" : ""}" data-openapp aria-pressed="${openAuto}" aria-label="Open links in App"></button></div>
+        ${installed ? `<div class="th-row"><div><b>Install App</b><small>Already installed on this phone</small></div><span class="th-pill ok">App Installed ✓</span></div>`
+          : canInst ? `<div class="th-row"><div><b>Install App</b><small>Install on Home Screen for full-screen play</small></div><button type="button" class="th-pill" data-install>Install</button></div>` : ""}
+        <div class="th-row"><div><b>What's New</b><small data-no-i18n="1">Anime Game Night · v${window.__AGN_VER__ || "2.4"}</small></div>
+          <button type="button" class="th-pill" data-whatsnew style="background:rgba(255,255,255,.1);color:var(--fg);border:1px solid var(--line-2)">View updates</button></div>
+      </div>
       <button type="button" class="th-close">Done</button></div>`;
     document.body.appendChild(scrim);
     close = () => { scrim.remove(); close = null; };
-    scrim.onclick = e => {
+    scrim.onclick = async e => {
       const th = e.target.closest("button[data-th]");
       if(th){
         theme = th.dataset.th; set("gn:arcadeTheme", theme); apply();
@@ -67,6 +93,34 @@
           btn.classList.toggle("on", on);
           btn.setAttribute("aria-pressed", String(on));
         });
+        return;
+      }
+      const hap = e.target.closest("[data-hap]");
+      if(hap){
+        const next = !hap.classList.contains("on");
+        if(window.Juice && Juice.setHaptics) Juice.setHaptics(next);
+        hap.classList.toggle("on", next);
+        hap.setAttribute("aria-pressed", String(next));
+        return;
+      }
+      const oa = e.target.closest("[data-openapp]");
+      if(oa){
+        const next = !oa.classList.contains("on");
+        if(window.AppInstall) AppInstall.setOpenPref(next ? "auto" : "browser");
+        if(window.Juice && Juice.sfx) Juice.sfx.click();
+        oa.classList.toggle("on", next);
+        oa.setAttribute("aria-pressed", String(next));
+        return;
+      }
+      const inst = e.target.closest("[data-install]");
+      if(inst && window.AppInstall){
+        const ok = await AppInstall.promptInstall();
+        if(ok){ inst.className = "th-pill ok"; inst.textContent = "App Installed ✓"; inst.disabled = true; }
+        return;
+      }
+      if(e.target.closest("[data-whatsnew]")){
+        close();
+        if(window.WhatsNew) WhatsNew.open();
         return;
       }
       if(e.target === scrim || e.target.closest(".th-close")) close();
