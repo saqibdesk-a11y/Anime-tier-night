@@ -1621,6 +1621,7 @@
     const lsSet = (k, v) => { try{ localStorage.setItem(k, v); }catch(e){} };
 
     const isStandalone = () =>
+      !!window.AndroidHaptic ||
       (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
       window.navigator.standalone === true;
 

@@ -54,6 +54,14 @@
     lastHapticAt = now;
     lastHapticPrio = prio;
     const pat = HAPTIC_PATTERNS[kind] ?? kind;
+    // 1. Native Android APK hardware Vibrator bridge (guaranteed crisp hardware haptics!)
+    if(window.AndroidHaptic){
+      try{
+        if(Array.isArray(pat)) window.AndroidHaptic.pattern("0," + pat.join(","));
+        else window.AndroidHaptic.vibrate(Number(pat) || 30);
+        return true;
+      }catch(e){}
+    }
     if(typeof navigator !== "undefined" && typeof navigator.vibrate === "function"){
       try{ return !!navigator.vibrate(pat); }catch(e){ return false; }
     } else if(fromGesture){
@@ -64,6 +72,9 @@
   }
   function testHaptic(){
     lastHapticAt = performance.now(); lastHapticPrio = 99;
+    if(window.AndroidHaptic){
+      try{ window.AndroidHaptic.pattern("0,60,40,100"); return {supported: true, ok: true, native: true}; }catch(e){}
+    }
     if(typeof navigator !== "undefined" && typeof navigator.vibrate === "function"){
       try{ return {supported: true, ok: !!navigator.vibrate(200)}; }catch(e){ return {supported: true, ok: false}; }
     }
