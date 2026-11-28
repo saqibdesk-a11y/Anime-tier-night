@@ -99,12 +99,14 @@
         return;
       }
       if(e.target.closest("[data-haptest]")){
-        const ok = window.Juice && Juice.testHaptic ? Juice.testHaptic() : false;
+        const res = window.Juice && Juice.testHaptic ? Juice.testHaptic() : {supported: false, ok: false};
         const note = scrim.querySelector("#thHapNote");
         if(note){
-          note.textContent = ok
-            ? "Pulsed! If you felt nothing, enable Android Touch Feedback or disable Battery Saver."
-            : "This browser/device blocked web vibration.";
+          note.textContent = res.ok
+            ? "Sent 200ms buzz! If you felt nothing, Android/Brave has vibration muted (check Ring/Vibrate mode, Touch feedback & Battery Saver)."
+            : res.supported
+              ? "Brave/Android rejected navigator.vibrate()."
+              : "This browser/device doesn't support web vibration.";
         }
         return;
       }

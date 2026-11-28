@@ -46,7 +46,7 @@
     }catch(e){}
   }
   function haptic(kind="tap", fromGesture=false){
-    if(!hapticsOn || REDUCED()) return false;
+    if(!hapticsOn) return false;
     const now = performance.now();
     const prio = HAPTIC_PRIO[kind] || 2;
     // Prevent rapid double-calls (e.g. click + sfx.click) from cancelling the motor before it spins up!
@@ -63,19 +63,19 @@
     return false;
   }
   function testHaptic(){
-    lastHapticAt = 0; lastHapticPrio = 0;
+    lastHapticAt = performance.now(); lastHapticPrio = 99;
     if(typeof navigator !== "undefined" && typeof navigator.vibrate === "function"){
-      try{ return !!navigator.vibrate([55, 40, 85]); }catch(e){ return false; }
+      try{ return {supported: true, ok: !!navigator.vibrate(200)}; }catch(e){ return {supported: true, ok: false}; }
     }
-    if(isIOSWebKit){ iosTapticTick(); return true; }
-    return false;
+    if(isIOSWebKit){ iosTapticTick(); return {supported: true, ok: true}; }
+    return {supported: false, ok: false};
   }
   function setHaptics(on){
     hapticsOn = !!on;
     try{ localStorage.setItem("gn:haptics", hapticsOn ? "1" : "0"); }catch(e){}
     if(hapticsOn){ lastHapticAt = 0; haptic("pop", true); }
   }
-  const TAP_SEL = "button:not(:disabled), a.gcard, a.noren-back, .opt:not(:disabled), .pack:not(:disabled), .tab, [role='tab'], .card, .disc, .av-tile, .th-tile, .rb-stall, .chips button:not(:disabled), .seg button:not(:disabled), .seg3 button:not(:disabled), .vcard:not(:disabled)";
+  const TAP_SEL = "button:not(:disabled):not([data-haptest]), a.gcard, a.noren-back, .opt:not(:disabled), .pack:not(:disabled), .tab, [role='tab'], .card, .disc, .av-tile, .th-tile, .rb-stall, .chips button:not(:disabled), .seg button:not(:disabled), .seg3 button:not(:disabled), .vcard:not(:disabled)";
   const POP_SEL = "a.gcard, .btn.primary, .f-btn.primary, .pwa-go";
   // Fire inside click (guaranteed Android Chrome & Brave User Activation v2!)
   document.addEventListener("click", e => {

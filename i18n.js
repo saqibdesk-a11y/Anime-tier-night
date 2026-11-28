@@ -1789,8 +1789,9 @@
     };
   }
 
-  /* ---------- Site Version, Auto-Update Detector & "What's New" Changelog Popup ---------- */
-  const APP_VERSION = window.__AGN_VER__ || "2.5";
+  /* ---------- Site Version, Silent Auto-Update & Major-Release "What's New" Popup ---------- */
+  const APP_VERSION = window.__AGN_VER__ || "2.5.1";
+  const CHANGELOG_VER = "2.4"; // Only bump for major feature drops — silent hotfixes never spam What's New!
   const CHANGELOG = {
     version: APP_VERSION,
     en: {
@@ -1819,7 +1820,7 @@
   function showWhatsNew(force=false){
     const SEEN_KEY = "agn:seenVersion";
     if(!force){
-      try{ if(localStorage.getItem(SEEN_KEY) === APP_VERSION) return; }catch(e){}
+      try{ if(localStorage.getItem(SEEN_KEY) === CHANGELOG_VER) return; }catch(e){}
     }
     if(wnOpen) wnOpen();
     const isA = lang === "ar";
@@ -1835,7 +1836,7 @@
       <button type="button" class="wn-go">${data.cta}</button>
     </div>`;
     const close = () => {
-      try{ localStorage.setItem(SEEN_KEY, APP_VERSION); }catch(e){}
+      try{ localStorage.setItem(SEEN_KEY, CHANGELOG_VER); }catch(e){}
       sc.remove(); wnOpen = null;
     };
     wnOpen = close;
@@ -1849,35 +1850,38 @@
   }
 
   function wireVersionCheck(){
-    let updShown = false;
+    let handled = false;
     async function checkLiveVersion(){
-      if(updShown) return;
+      if(handled) return;
       try{
         const r = await fetch("/api/version?_=" + Date.now(), {cache: "no-store"});
         if(!r.ok) return;
         const j = await r.json();
         if(j && j.version && j.version !== APP_VERSION){
-          updShown = true;
-          const bar = document.createElement("div");
-          bar.className = "upd-bar";
-          bar.innerHTML = `<span>⚡ New update ready! <b>v${j.version}</b></span><button type="button">Reload now</button>`;
-          bar.querySelector("button").onclick = async () => {
-            try{
-              if("caches" in window){
-                const ks = await caches.keys();
-                await Promise.all(ks.map(k => caches.delete(k)));
-              }
-            }catch(e){}
-            location.reload();
-          };
-          document.body.appendChild(bar);
-          if(lang === "ar") translateNode(bar);
+          handled = true;
+          // Clear old SW caches silently so next load is guaranteed fresh
+          try{
+            if("caches" in window){
+              const ks = await caches.keys();
+              await Promise.all(ks.map(k => caches.delete(k)));
+            }
+          }catch(e){}
+          // Only show a reload pill if the major.minor version changed (e.g. 2.4 -> 2.6); patch hotfixes stay silent!
+          const curMM = APP_VERSION.split(".").slice(0, 2).join(".");
+          const remMM = String(j.version).split(".").slice(0, 2).join(".");
+          if(curMM !== remMM){
+            const bar = document.createElement("div");
+            bar.className = "upd-bar";
+            bar.innerHTML = `<span>⚡ New update ready! <b>v${j.version}</b></span><button type="button">Reload now</button>`;
+            bar.querySelector("button").onclick = () => location.reload();
+            document.body.appendChild(bar);
+            if(lang === "ar") translateNode(bar);
+          }
         }
       }catch(e){}
     }
     setTimeout(checkLiveVersion, 2500);
     document.addEventListener("visibilitychange", () => { if(!document.hidden) checkLiveVersion(); });
-    // Show What's New popup once per version (slightly delayed so page paints smoothly first)
     setTimeout(() => showWhatsNew(false), 700);
   }
 

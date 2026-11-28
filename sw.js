@@ -1,6 +1,6 @@
-/* Lightweight Service Worker for instant zero-reload navigation & cached static assets.
+/* Lightweight Service Worker: instant static assets + fresh network-first HTML so deploys show up immediately.
    Never caches /api/* requests so live multiplayer polling always stays real-time. */
-const CACHE = "agn-v2.5";
+const CACHE = "agn-v2.5.1";
 const SHELL = [
   "/festival.css", "/i18n.js", "/theme.js", "/juice.js",
   "/avatars.js", "/backguard.js", "/chat.js", "/pranks.js",
@@ -25,9 +25,9 @@ self.addEventListener("fetch", e => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) return;
 
-  // Static JS, CSS, images, icons, sounds: Stale-While-Revalidate (0ms cache hit + fresh background update)
-  const isAsset = /\.(js|css|jpg|webp|png|mp3|ogg|wav|webmanifest)$/.test(url.pathname);
-  if (isAsset) {
+  // Images, icons, sounds: Stale-While-Revalidate (0ms cache hit + fresh background update)
+  const isMedia = /\.(jpg|webp|png|mp3|ogg|wav|webmanifest)$/.test(url.pathname);
+  if (isMedia) {
     e.respondWith(
       caches.open(CACHE).then(cache =>
         cache.match(req).then(cached => {
@@ -42,18 +42,16 @@ self.addEventListener("fetch", e => {
     return;
   }
 
-  // HTML pages without ?room=: Cache-first with fast background refresh for instant SPA-like page switches
-  if (req.mode === "navigate" && !url.searchParams.has("room")) {
+  // HTML, JS, CSS: Network-first so silent hotfixes & deploys take effect immediately without stuck caches
+  if (req.mode === "navigate" || /\.(js|css)$/.test(url.pathname)) {
     e.respondWith(
-      caches.open(CACHE).then(cache =>
-        cache.match(req).then(cached => {
-          const fresh = fetch(req).then(res => {
-            if (res && res.ok) cache.put(req, res.clone());
-            return res;
-          }).catch(() => cached);
-          return cached || fresh;
-        })
-      )
+      fetch(req).then(res => {
+        if (res && res.ok && !url.searchParams.has("room")) {
+          const copy = res.clone();
+          caches.open(CACHE).then(c => c.put(req, copy));
+        }
+        return res;
+      }).catch(() => caches.match(req))
     );
   }
 });
