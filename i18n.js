@@ -1381,6 +1381,9 @@
     "Awesome, let's play!": "رائع، لنلعب!",
     "New update ready!": "يتوفر تحديث جديد!",
     "Reload now": "تحديث الآن",
+    "Test": "اختبار",
+    "Pulsed! If you felt nothing, enable Android Touch Feedback or disable Battery Saver.": "تم الاهتزاز! إن لم تشعر به، فعّل «اهتزاز اللمس» في إعدادات أندرويد أو أوقف توفير البطارية.",
+    "This browser/device blocked web vibration.": "هذا المتصفح أو الجهاز يمنع اهتزاز الويب.",
     "· picking…": "· يختار…",
   };
 
@@ -1787,7 +1790,7 @@
   }
 
   /* ---------- Site Version, Auto-Update Detector & "What's New" Changelog Popup ---------- */
-  const APP_VERSION = window.__AGN_VER__ || "2.4";
+  const APP_VERSION = window.__AGN_VER__ || "2.5";
   const CHANGELOG = {
     version: APP_VERSION,
     en: {

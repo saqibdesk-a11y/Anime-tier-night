@@ -14,16 +14,17 @@
 
   /* ---------- Cross-Platform Mobile Haptics (Android vibrate + iOS 17.4+ Safari Taptic switch) ---------- */
   const HAPTIC_PATTERNS = {
-    soft: 15,
-    tap: 22,
-    pop: 28,
-    card: [20, 28, 28],
-    turn: [24, 42, 34],
-    warn: [55, 35, 55],
-    boom: [90, 40, 130],
-    win: [28, 45, 28, 45, 95],
+    soft: 25,
+    tap: 35,
+    pop: 45,
+    card: [30, 35, 45],
+    turn: [35, 45, 50],
+    warn: [70, 40, 70],
+    boom: [110, 45, 160],
+    win: [40, 50, 40, 50, 120],
   };
-  let iosSwitchLabel = null, lastHapticAt = 0;
+  const HAPTIC_PRIO = {soft:1, tap:2, pop:3, card:4, turn:4, warn:5, boom:6, win:6};
+  let iosSwitchLabel = null, lastHapticAt = 0, lastHapticPrio = 0;
   const isIOSWebKit = /iP(hone|ad|od)/.test(navigator.userAgent || "") && !window.MSStream;
   function iosTapticTick(){
     if(!isIOSWebKit || !document.body) return;
@@ -31,7 +32,7 @@
       if(!iosSwitchLabel){
         const wrap = document.createElement("div");
         wrap.setAttribute("aria-hidden", "true");
-        wrap.style.cssText = "position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden";
+        wrap.style.cssText = "position:fixed;left:0;top:0;width:2px;height:2px;opacity:.001;pointer-events:none;overflow:hidden;z-index:-1";
         const inp = document.createElement("input");
         inp.type = "checkbox"; inp.id = "agn-haptic-sw"; inp.tabIndex = -1;
         inp.setAttribute("switch", "");
@@ -45,25 +46,38 @@
     }catch(e){}
   }
   function haptic(kind="tap", fromGesture=false){
-    if(!hapticsOn || REDUCED()) return;
+    if(!hapticsOn || REDUCED()) return false;
     const now = performance.now();
-    if(now - lastHapticAt < 32 && (kind === "tap" || kind === "soft")) return;
+    const prio = HAPTIC_PRIO[kind] || 2;
+    // Prevent rapid double-calls (e.g. click + sfx.click) from cancelling the motor before it spins up!
+    if(now - lastHapticAt < 65 && prio <= lastHapticPrio) return true;
     lastHapticAt = now;
+    lastHapticPrio = prio;
     const pat = HAPTIC_PATTERNS[kind] ?? kind;
     if(typeof navigator !== "undefined" && typeof navigator.vibrate === "function"){
-      try{ navigator.vibrate(pat); }catch(e){}
+      try{ return !!navigator.vibrate(pat); }catch(e){ return false; }
     } else if(fromGesture){
       iosTapticTick();
+      return true;
     }
+    return false;
+  }
+  function testHaptic(){
+    lastHapticAt = 0; lastHapticPrio = 0;
+    if(typeof navigator !== "undefined" && typeof navigator.vibrate === "function"){
+      try{ return !!navigator.vibrate([55, 40, 85]); }catch(e){ return false; }
+    }
+    if(isIOSWebKit){ iosTapticTick(); return true; }
+    return false;
   }
   function setHaptics(on){
     hapticsOn = !!on;
     try{ localStorage.setItem("gn:haptics", hapticsOn ? "1" : "0"); }catch(e){}
-    if(hapticsOn) haptic("pop", true);
+    if(hapticsOn){ lastHapticAt = 0; haptic("pop", true); }
   }
   const TAP_SEL = "button:not(:disabled), a.gcard, a.noren-back, .opt:not(:disabled), .pack:not(:disabled), .tab, [role='tab'], .card, .disc, .av-tile, .th-tile, .rb-stall, .chips button:not(:disabled), .seg button:not(:disabled), .seg3 button:not(:disabled), .vcard:not(:disabled)";
   const POP_SEL = "a.gcard, .btn.primary, .f-btn.primary, .pwa-go";
-  // Fire inside click (guaranteed Chrome Android User Activation v2!) + gentle touchstart when already active
+  // Fire inside click (guaranteed Android Chrome & Brave User Activation v2!)
   document.addEventListener("click", e => {
     if(!e.isTrusted) return;
     const el = e.target && e.target.closest ? e.target.closest(TAP_SEL) : null;
@@ -325,5 +339,5 @@
     before ? host.insertBefore(b, before) : host.appendChild(b);
   }
 
-  window.Juice = {sfx, haptic, hapticsEnabled: () => hapticsOn, setHaptics, confetti, shake, burst, muted: () => muted, setMuted, toggleMute: () => setMuted(!muted), mountMute};
+  window.Juice = {sfx, haptic, testHaptic, hapticsEnabled: () => hapticsOn, setHaptics, confetti, shake, burst, muted: () => muted, setMuted, toggleMute: () => setMuted(!muted), mountMute};
 })();

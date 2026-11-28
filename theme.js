@@ -71,8 +71,11 @@
         <span class="dots"><i style="background:${t.lantern};color:${t.lantern}"></i><i style="background:${t.gold};color:${t.gold}"></i><i style="background:${t.shrine};color:${t.shrine}"></i></span>
         <span class="info"><b>${t.name}</b><small>${t.note}</small></span></button>`).join("")}</div>
       <div class="th-sec"><h3>App &amp; Phone</h3>
-        <div class="th-row"><div><b>Phone Haptics</b><small>Feel crisp vibration feedback on taps &amp; turns</small></div>
-          <button type="button" class="th-sw ${hapOn ? "on" : ""}" data-hap aria-pressed="${hapOn}" aria-label="Phone Haptics"></button></div>
+        <div class="th-row"><div><b>Phone Haptics</b><small id="thHapNote">Feel crisp vibration feedback on taps &amp; turns</small></div>
+          <div style="display:flex;align-items:center;gap:8px;flex:none">
+            <button type="button" class="th-pill" data-haptest style="background:rgba(255,255,255,.1);color:var(--fg);border:1px solid var(--line-2);padding:6px 11px">Test</button>
+            <button type="button" class="th-sw ${hapOn ? "on" : ""}" data-hap aria-pressed="${hapOn}" aria-label="Phone Haptics"></button>
+          </div></div>
         <div class="th-row"><div><b>Open links in App</b><small>Automatically open game links in the installed app</small></div>
           <button type="button" class="th-sw ${openAuto ? "on" : ""}" data-openapp aria-pressed="${openAuto}" aria-label="Open links in App"></button></div>
         ${installed ? `<div class="th-row"><div><b>Install App</b><small>Already installed on this phone</small></div><span class="th-pill ok">App Installed ✓</span></div>`
@@ -93,6 +96,16 @@
           btn.classList.toggle("on", on);
           btn.setAttribute("aria-pressed", String(on));
         });
+        return;
+      }
+      if(e.target.closest("[data-haptest]")){
+        const ok = window.Juice && Juice.testHaptic ? Juice.testHaptic() : false;
+        const note = scrim.querySelector("#thHapNote");
+        if(note){
+          note.textContent = ok
+            ? "Pulsed! If you felt nothing, enable Android Touch Feedback or disable Battery Saver."
+            : "This browser/device blocked web vibration.";
+        }
         return;
       }
       const hap = e.target.closest("[data-hap]");

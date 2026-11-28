@@ -285,7 +285,7 @@ html[dir="rtl"] .hero p,html[dir="rtl"] .gcard p{line-height:1.65}
 </main>
 <footer style="width:min(1200px,100%);margin:0 auto;padding:6px 24px calc(32px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center">
   <button type="button" id="verPill" style="border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--muted);border-radius:999px;padding:7px 16px;font:700 12.5px var(--mono);cursor:pointer;display:inline-flex;align-items:center;gap:8px">
-    <span data-no-i18n="1">⚡ v2.4</span><span>·</span><span>What's New</span>
+    <span data-no-i18n="1">⚡ v2.5</span><span>·</span><span>What's New</span>
   </button>
 </footer>
 
@@ -353,7 +353,17 @@ grid.addEventListener("pointermove", e => {
   c.style.setProperty("--mx", ((e.clientX - r.left) / r.width * 100).toFixed(1) + "%");
   c.style.setProperty("--my", ((e.clientY - r.top) / r.height * 100).toFixed(1) + "%");
 });
-grid.addEventListener("click", e => { if(e.target.closest(".gcard") && window.Juice){ Juice.haptic("pop", true); Juice.sfx.click(); } });
+grid.addEventListener("click", e => {
+  const card = e.target.closest("a.gcard");
+  if(!card) return;
+  if(window.Juice){ Juice.haptic("pop", true); Juice.sfx.click(); }
+  // On mobile, hold navigation ~55ms so Android vibration finishes cleanly before page unload
+  if(!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0 && window.matchMedia && window.matchMedia("(pointer: coarse)").matches){
+    e.preventDefault();
+    const href = card.getAttribute("href");
+    setTimeout(() => { location.href = href; }, 55);
+  }
+});
 
 document.querySelector("#tabs").onclick = e => {
   const b = e.target.closest("[data-cat]");
