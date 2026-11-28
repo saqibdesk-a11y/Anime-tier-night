@@ -3,29 +3,36 @@
    gives the picture URL (or null). */
 (function(){
   const css = `
-  .av-scrim{position:fixed;left:0;right:0;top:var(--vv-top,0px);height:var(--vv-h,100dvh);z-index:100;background:rgba(8,9,24,.7);display:grid;place-items:stretch;animation:avfade .2s}
-  @media (min-width:700px){.av-scrim{place-items:center}}
+  .av-scrim{position:fixed;left:0;right:0;top:var(--vv-top,0px);height:var(--vv-h,100dvh);z-index:260;background:rgba(4,6,14,.76);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);display:grid;place-items:stretch;animation:avfade .18s ease-out}
+  @media (min-width:700px){.av-scrim{place-items:center;padding:20px}}
   @keyframes avfade{from{opacity:0}}
-  .av-sheet{width:100%;height:100%;min-height:0;display:grid;grid-template-rows:auto auto auto 1fr;background:var(--paper,#F3EBDD);color:var(--ink,#1E1A2E);font-family:var(--body,system-ui);animation:avup .3s cubic-bezier(.2,.9,.3,1);padding-top:env(safe-area-inset-top,0px)}
-  @media (min-width:700px){.av-sheet{width:min(720px,100%);height:auto;max-height:88vh;border-radius:18px;box-shadow:0 30px 80px rgba(0,0,0,.6);padding-top:0}}
-  @keyframes avup{from{transform:translateY(40px);opacity:0}}
-  .av-head{display:flex;align-items:center;gap:10px;padding:18px 18px 10px}
-  .av-head h2{margin:0;font:400 26px/1.1 var(--display,serif);flex:1}
-  .av-x{border:0;background:rgba(30,26,46,.08);color:inherit;border-radius:999px;width:40px;height:40px;font-size:20px;cursor:pointer}
+  .av-sheet{width:100%;height:100%;min-height:0;display:grid;grid-template-rows:auto auto auto auto 1fr;background:linear-gradient(180deg,var(--night-2,#12172B),var(--night,#0A0D18));color:var(--fg,#F4F6FF);border-top:1px solid var(--line-2,rgba(255,255,255,.18));border-radius:22px 22px 0 0;font-family:var(--body,system-ui);animation:avup .26s cubic-bezier(.22,1,.36,1);padding-top:env(safe-area-inset-top,0px);box-shadow:0 -24px 70px rgba(0,0,0,.85)}
+  @media (min-width:700px){.av-sheet{width:min(740px,100%);height:auto;max-height:86vh;border:1px solid var(--line-2,rgba(255,255,255,.18));border-radius:22px;box-shadow:0 30px 80px rgba(0,0,0,.78);padding-top:0}}
+  @keyframes avup{from{transform:translateY(36px);opacity:0}}
+  .av-handle{width:40px;height:4px;border-radius:999px;background:rgba(255,255,255,.22);margin:10px auto 0}
+  @media (min-width:700px){.av-handle{display:none}}
+  .av-head{display:flex;align-items:center;gap:10px;padding:14px 18px 10px}
+  .av-head h2{margin:0;font:700 22px/1.15 var(--display,sans-serif);flex:1;color:var(--fg,#F4F6FF)}
+  .av-x{border:1px solid var(--line,rgba(255,255,255,.12));background:rgba(255,255,255,.07);color:var(--fg,#F4F6FF);border-radius:999px;width:38px;height:38px;font-size:20px;cursor:pointer;display:grid;place-items:center;transition:background .15s,transform .12s}
+  .av-x:active{transform:scale(.92)}
   .av-tools{display:flex;gap:8px;padding:0 18px 12px;flex-wrap:wrap}
-  .av-tools input{flex:1;min-width:150px;background:#fff;border:1px solid rgba(30,26,46,.2);border-radius:999px;padding:10px 16px;color:inherit;font:inherit;font-size:16px;outline:none}
-  .av-tools input:focus{border-color:var(--lantern,#F2603A)}
-  .av-up{border:0;border-radius:999px;padding:10px 16px;font:inherit;font-weight:700;background:var(--ink,#1E1A2E);color:var(--paper,#F3EBDD);cursor:pointer}
+  .av-tools input{flex:1;min-width:150px;background:rgba(6,9,20,.78);border:1px solid var(--line-2,rgba(255,255,255,.18));border-radius:999px;padding:10px 16px;color:var(--fg,#F4F6FF);font:inherit;font-size:16px;outline:none;transition:border-color .15s,box-shadow .15s}
+  .av-tools input::placeholder{color:var(--muted,#97A3C6)}
+  .av-tools input:focus{border-color:var(--lantern,#FF3E78);box-shadow:0 0 0 3px color-mix(in srgb,var(--lantern,#FF3E78) 20%,transparent)}
+  .av-up{border:0;border-radius:999px;padding:10px 16px;font:inherit;font-weight:800;font-size:14px;background:linear-gradient(135deg,var(--lantern,#FF3E78),color-mix(in srgb,var(--lantern,#FF3E78) 70%,#A855F7));color:var(--on-lantern,#fff);cursor:pointer;box-shadow:0 8px 22px -8px color-mix(in srgb,var(--lantern,#FF3E78) 70%,transparent);transition:transform .12s,filter .15s}
+  .av-up:active{transform:scale(.95)}
   .av-chips{display:flex;gap:6px;padding:0 18px 12px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-  .av-chips button{flex:none;border:1px solid rgba(30,26,46,.25);background:none;color:inherit;border-radius:999px;padding:6px 13px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
-  .av-chips button.on{background:var(--ink,#1E1A2E);color:var(--paper,#F3EBDD);border-color:var(--ink,#1E1A2E)}
-  .av-grid{overflow:auto;min-height:0;overscroll-behavior:contain;padding:4px 18px calc(18px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:12px;align-content:start}
-  .av-tile{border:0;background:none;padding:0;cursor:pointer;color:inherit;font:inherit;display:grid;gap:4px;text-align:center}
-  .av-tile img{width:100%;aspect-ratio:1;object-fit:cover;object-position:50% 20%;border-radius:50%;background:var(--night,#1B1F4B);display:block;box-shadow:0 0 0 0 var(--lantern,#F2603A);transition:box-shadow .15s,transform .15s}
-  .av-tile:hover img,.av-tile:focus-visible img{box-shadow:0 0 0 3px var(--lantern,#F2603A);transform:translateY(-2px)}
-  .av-tile b{font-size:14px;line-height:1.2}
-  .av-tile small{font-size:12px;color:var(--ink-2,#5B5670);line-height:1.2}
-  .av-msg{grid-column:1/-1;color:var(--ink-2,#5B5670);text-align:center;padding:20px}`;
+  .av-chips button{flex:none;border:1px solid var(--line,rgba(255,255,255,.14));background:rgba(255,255,255,.05);color:var(--muted,#97A3C6);border-radius:999px;padding:6px 13px;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+  .av-chips button.on{background:color-mix(in srgb,var(--lantern,#FF3E78) 22%,rgba(255,255,255,.08));color:var(--fg,#F4F6FF);border-color:var(--lantern,#FF3E78)}
+  .av-grid{overflow:auto;min-height:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:6px 18px calc(22px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:12px;align-content:start}
+  .av-tile{border:1px solid transparent;background:rgba(255,255,255,.03);border-radius:16px;padding:8px 6px 6px;cursor:pointer;color:var(--fg,#F4F6FF);font:inherit;display:grid;gap:5px;text-align:center;transition:transform .14s,background .15s,border-color .15s}
+  .av-tile:hover,.av-tile:focus-visible{background:rgba(255,255,255,.08);border-color:color-mix(in srgb,var(--lantern,#FF3E78) 55%,transparent);transform:translateY(-2px)}
+  .av-tile:active{transform:scale(.95)}
+  .av-tile img{width:100%;aspect-ratio:1/1;object-fit:cover;object-position:50% 20%;border-radius:50%;background:var(--night-3,#1B2340);display:block;border:2px solid rgba(255,255,255,.12);transition:border-color .15s,box-shadow .15s}
+  .av-tile:hover img,.av-tile:focus-visible img{border-color:var(--lantern,#FF3E78);box-shadow:0 0 18px -4px color-mix(in srgb,var(--lantern,#FF3E78) 75%,transparent)}
+  .av-tile b{font-size:13px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .av-tile small{font-size:11.5px;color:var(--muted,#97A3C6);line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .av-msg{grid-column:1/-1;color:var(--muted,#97A3C6);text-align:center;padding:24px}`;
   const style = document.createElement("style"); style.textContent = css; document.head.appendChild(style);
   const file = document.createElement("input"); file.type = "file"; file.accept = "image/*"; file.hidden = true; document.body.appendChild(file);
   let list = null, act = null, close = null, show = "";
@@ -61,7 +68,7 @@
   async function open(actFn){
     act = actFn;
     const scrim = document.createElement("div"); scrim.className = "av-scrim";
-    scrim.innerHTML = `<div class="av-sheet" role="dialog" aria-label="Pick your picture"><div class="av-head"><h2>Pick your picture</h2><button class="av-x" aria-label="Close">×</button></div>
+    scrim.innerHTML = `<div class="av-sheet" role="dialog" aria-label="Pick your picture"><div class="av-handle" aria-hidden="true"></div><div class="av-head"><h2>Pick your picture</h2><button class="av-x" aria-label="Close">×</button></div>
       <div class="av-tools"><input type="text" placeholder="Search a character or show" aria-label="Search characters"><button class="av-up">Upload a photo</button></div>
       <div class="av-chips"></div><div class="av-grid"></div></div>`;
     document.body.appendChild(scrim);

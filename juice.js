@@ -7,6 +7,61 @@
   let muted = false;
   try{ muted = localStorage.getItem("gn:muted") === "1"; }catch(e){}
 
+  /* ---------- Cross-Platform Mobile Haptics (Android vibrate + iOS 17.4+ Safari Taptic switch) ---------- */
+  const HAPTIC_PATTERNS = {
+    soft: 6,
+    tap: 10,
+    pop: 14,
+    card: [12, 20, 15],
+    turn: [16, 36, 22],
+    warn: [36, 28, 36],
+    boom: [65, 32, 90],
+    win: [18, 36, 18, 36, 62],
+  };
+  let iosSwitchLabel = null, lastHapticAt = 0;
+  const isIOSWebKit = /iP(hone|ad|od)/.test(navigator.userAgent || "") && !window.MSStream;
+  function iosTapticTick(){
+    if(!isIOSWebKit || !document.body) return;
+    try{
+      if(!iosSwitchLabel){
+        const wrap = document.createElement("div");
+        wrap.setAttribute("aria-hidden", "true");
+        wrap.style.cssText = "position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden";
+        const inp = document.createElement("input");
+        inp.type = "checkbox"; inp.id = "agn-haptic-sw"; inp.tabIndex = -1;
+        inp.setAttribute("switch", "");
+        const lbl = document.createElement("label");
+        lbl.htmlFor = "agn-haptic-sw";
+        wrap.append(inp, lbl);
+        document.body.appendChild(wrap);
+        iosSwitchLabel = lbl;
+      }
+      iosSwitchLabel.click();
+    }catch(e){}
+  }
+  function haptic(kind="tap", fromGesture=false){
+    if(REDUCED()) return;
+    const now = performance.now();
+    if(now - lastHapticAt < 28 && (kind === "tap" || kind === "soft")) return;
+    lastHapticAt = now;
+    const pat = HAPTIC_PATTERNS[kind] ?? kind;
+    if(typeof navigator !== "undefined" && typeof navigator.vibrate === "function"){
+      try{
+        if(!navigator.userActivation || navigator.userActivation.hasBeenActive || fromGesture){
+          navigator.vibrate(pat);
+        }
+      }catch(e){}
+    } else if(fromGesture){
+      iosTapticTick();
+    }
+  }
+  // Global tactile micro-haptic on every interactive tap across all 14 games
+  document.addEventListener("pointerdown", e => {
+    if(!e.isTrusted || e.pointerType === "mouse") return;
+    const el = e.target && e.target.closest ? e.target.closest("button:not(:disabled), a.gcard, .opt:not(:disabled), .pack:not(:disabled), .tab, [role='tab'], .card, .disc, .av-tile, .th-tile, .rb-stall") : null;
+    if(el) haptic("tap", true);
+  }, {passive: true, capture: true});
+
   function ctx(){
     if(muted) return null;
     if(!ac){
@@ -78,55 +133,65 @@
   const sfx = {
     // Crisp JRPG / Switch cursor sparkle-pip
     click(){
+      haptic("soft");
       bell(880, 0.065, 0.085, 0, 1174.66, "sine");
       sweepNoise(0.028, 0.04, 0, 3200, 5600, 2.5);
     },
     // Bouncy anime bubble-pop confirmation
     pop(){
+      haptic("pop");
       bell(587.33, 0.085, 0.10, 0, 880, "triangle");
       bell(1174.66, 0.09, 0.055, 0.025, 1318.5, "sine");
     },
     // Rapid crisp anime card-riffle deal
     deal(){
+      haptic("soft");
       sweepNoise(0.065, 0.11, 0, 1400, 4800, 1.5);
       bell(440, 0.055, 0.065, 0.01, 660, "triangle");
     },
     // Dramatic Yu-Gi-Oh / Persona card-whip + snap
     card(){
+      haptic("card");
       sweepNoise(0.11, 0.14, 0, 700, 4200, 1.6);
       synth(220, 0.08, 0.11, 0.02, "triangle", 1400, 300, 95);
       bell(784, 0.11, 0.075, 0.035, 1046.5, "sine");
     },
     // Anime katana-flash / magic shimmer 3D flip ("SHING!")
     flip(){
+      haptic("card");
       sweepNoise(0.14, 0.11, 0, 2200, 7400, 2.8);
       bell(1046.5, 0.18, 0.095, 0.01, 1567.98, "sine");
       bell(1567.98, 0.22, 0.07, 0.045, 2093, "sine");
     },
     // Japanese lacquer-wood / mahjong coaster clack!
     clack(){
+      haptic("card");
       sweepNoise(0.032, 0.16, 0, 1900, 950, 3.2);
       synth(310, 0.065, 0.14, 0, "triangle", 1800, 380, 145);
       bell(940, 0.045, 0.06, 0, 760, "sine");
     },
     // Bright Persona / JRPG "Your Turn!" chime chord (D5 -> F#5 -> A5 -> D6)
     turn(){
+      haptic("turn");
       [587.33, 739.99, 880, 1174.66].forEach((f, i) => bell(f, 0.24, 0.105, i * 0.048, null, "triangle"));
     },
     // Anime time-rewind / record-whip reverse
     reverse(){
+      haptic("card");
       sweepNoise(0.16, 0.12, 0, 3600, 700, 2.0);
       synth(660, 0.11, 0.11, 0, "sawtooth", 2400, 600, 310);
       synth(330, 0.16, 0.12, 0.09, "sawtooth", 900, 3400, 784);
     },
     // Anime Power-Up / Limit Break rising pentatonic harp-synth sweep!
     wild(){
+      haptic("turn");
       const notes = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1318.5];
       notes.forEach((f, i) => bell(f, 0.22, 0.095, i * 0.038, null, "triangle"));
       sweepNoise(0.24, 0.09, 0.04, 1000, 6400, 2.2);
     },
     // Iconic Japanese Game-Show "BUBU!!" double wrong buzzer
     warn(){
+      haptic("warn");
       [0, 0.135].forEach(d => {
         synth(196, 0.11, 0.13, d, "sawtooth", 1500, 650, 185);
         synth(207.65, 0.11, 0.11, d, "square", 1200, 500, 196);
@@ -134,6 +199,7 @@
     },
     // Anime JoJo Bass-Drop / Dramatic Vine-Boom + clash impact!
     boom(){
+      haptic("boom");
       synth(150, 0.48, 0.24, 0, "sine", 900, 120, 34);
       synth(118, 0.36, 0.15, 0, "sawtooth", 1800, 180, 38);
       sweepNoise(0.28, 0.18, 0, 2600, 280, 1.1);
@@ -141,11 +207,13 @@
     },
     // Urgent anime countdown tick
     tick(){
+      haptic("soft");
       bell(1046.5, 0.045, 0.075, 0, 987.77, "sine");
       sweepNoise(0.02, 0.045, 0, 4000, 2400, 3);
     },
     // Joyful JRPG Level-Up / Anime Arcade Clear Fanfare!
     win(){
+      haptic("win");
       const seq = [
         [523.25, 0.00, 0.13], [659.25, 0.09, 0.13], [783.99, 0.18, 0.13],
         [1046.5, 0.28, 0.36], [783.99, 0.28, 0.34], [1318.5, 0.37, 0.42], [1567.98, 0.45, 0.50]
@@ -248,5 +316,5 @@
     before ? host.insertBefore(b, before) : host.appendChild(b);
   }
 
-  window.Juice = {sfx, confetti, shake, burst, muted: () => muted, setMuted, toggleMute: () => setMuted(!muted), mountMute};
+  window.Juice = {sfx, haptic, confetti, shake, burst, muted: () => muted, setMuted, toggleMute: () => setMuted(!muted), mountMute};
 })();

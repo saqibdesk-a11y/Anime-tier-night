@@ -1352,6 +1352,15 @@
     "Type a name": "اكتب اسماً",
     "just now": "الآن",
     "· done": "· انتهى",
+    "Install Anime Game Night": "ثبّت تطبيق ليلة ألعاب الأنمي",
+    "Play full-screen like a real app — faster loads & instant rooms": "العب بملء الشاشة كتطبيق حقيقي — أسرع وأسهل على الجوال",
+    "Install": "تثبيت",
+    "Install App": "تثبيت التطبيق",
+    "Add to Home Screen": "أضف إلى الشاشة الرئيسية",
+    "Tap the Share button (⎋) at the bottom of Safari": "اضغط على زر المشاركة (⎋) أسفل متصفح سفاري",
+    "Scroll down and tap \"Add to Home Screen\"": "مرّر للأسفل واضغط «إضافة إلى الشاشة الرئيسية»",
+    "Got it": "فهمت",
+    "App installed!": "تم تثبيت التطبيق!",
     "· picking…": "· يختار…",
   };
 
@@ -1580,11 +1589,93 @@
     }
   }
 
+  /* ---------- Smart Mobile "Install as App" PWA Popup (Android native prompt + iOS Safari guide) ---------- */
+  function wireInstallPrompt(){
+    const DISMISS_KEY = "agn:pwaDismiss";
+    const isStandalone = () =>
+      (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+      window.navigator.standalone === true;
+    if(isStandalone()) return;
+    try{
+      const ts = Number(localStorage.getItem(DISMISS_KEY) || 0);
+      if(ts && Date.now() - ts < 7 * 86400 * 1000) return;
+    }catch(e){}
+
+    const ua = navigator.userAgent || "";
+    const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+    const isIOSSafari = /iP(hone|ad|od)/.test(ua) && /WebKit/i.test(ua) && !/CriOS|FxiOS|OPiOS|EdgiOS/i.test(ua);
+    let deferred = null, popEl = null;
+
+    function dismiss(){
+      try{ localStorage.setItem(DISMISS_KEY, String(Date.now())); }catch(e){}
+      if(popEl){ popEl.remove(); popEl = null; }
+    }
+
+    function openIOSGuide(){
+      const sc = document.createElement("div");
+      sc.className = "pwa-ios-scrim";
+      sc.innerHTML = `<div class="pwa-ios-sheet" role="dialog" aria-label="Install App">
+        <div class="pwa-handle" aria-hidden="true"></div>
+        <h3>Install Anime Game Night</h3>
+        <ol class="pwa-ios-steps">
+          <li><b>1</b><span>Tap the Share button (⎋) at the bottom of Safari</span></li>
+          <li><b>2</b><span>Scroll down and tap "Add to Home Screen"</span></li>
+        </ol>
+        <button type="button" class="pwa-ios-done">Got it</button>
+      </div>`;
+      sc.onclick = e => { if(e.target === sc || e.target.closest(".pwa-ios-done")){ sc.remove(); dismiss(); } };
+      document.body.appendChild(sc);
+      if(lang === "ar") translateNode(sc);
+    }
+
+    function showBanner(mode){
+      if(popEl || isStandalone()) return;
+      popEl = document.createElement("div");
+      popEl.className = "pwa-pop";
+      popEl.setAttribute("role", "region");
+      popEl.setAttribute("aria-label", "Install App");
+      popEl.innerHTML = `<img src="/icon-192.png" alt="">
+        <div class="pwa-txt"><b>Install Anime Game Night</b><small>Play full-screen like a real app — faster loads &amp; instant rooms</small></div>
+        <button type="button" class="pwa-go">${mode === "ios" ? "Install App" : "Install"}</button>
+        <button type="button" class="pwa-x" aria-label="Close">×</button>`;
+      popEl.querySelector(".pwa-x").onclick = dismiss;
+      popEl.querySelector(".pwa-go").onclick = async () => {
+        if(window.Juice) Juice.sfx.pop();
+        if(mode === "ios"){ openIOSGuide(); return; }
+        if(!deferred) return;
+        deferred.prompt();
+        const choice = await deferred.userChoice.catch(() => null);
+        deferred = null;
+        if(choice && choice.outcome === "accepted"){
+          if(window.Juice){ Juice.sfx.win(); Juice.confetti({count: 40}); }
+          if(popEl){ popEl.remove(); popEl = null; }
+        } else {
+          dismiss();
+        }
+      };
+      document.body.appendChild(popEl);
+      if(lang === "ar") translateNode(popEl);
+    }
+
+    window.addEventListener("beforeinstallprompt", e => {
+      e.preventDefault();
+      deferred = e;
+      if(isMobile) setTimeout(() => showBanner("android"), 1400);
+    });
+    window.addEventListener("appinstalled", () => {
+      if(popEl){ popEl.remove(); popEl = null; }
+    });
+    if(isIOSSafari){
+      setTimeout(() => showBanner("ios"), 2200);
+    }
+  }
+
   function boot(){
     mountButton();
     syncDoc();
     startObserver();
     wirePrefetch();
+    wireInstallPrompt();
   }
   if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
