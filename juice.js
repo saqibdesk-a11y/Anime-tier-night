@@ -165,7 +165,7 @@
   }
 
   /* ---------- Studio Sample Engine (Real Playing Cards + Expressive Game SFX) ---------- */
-  const SFX_KEYS = ["card","deal","flip","slide","clack","click","pop","turn","reverse","wild","warn","boom","tick","win"];
+  const SFX_KEYS = ["card","deal","flip","slide","clack","click","pop","reverse","wild","warn","boom","tick","win"];
   const rawBufs = {};   // key -> ArrayBuffer
   const decBufs = {};   // key -> AudioBuffer
   const loading = {};
@@ -203,19 +203,25 @@
   }
   document.addEventListener("pointerdown", () => { if(!muted){ ctx(); warmSamples(); } }, {passive: true, once: true});
 
-  function playSample(key, vol=0.72, jitter=0.06){
+  function playSample(key, vol=0.72, jitter=0.06, baseRate=1.0, maxDur=0){
     if(muted) return;
     const c = ctx();
-    const rate = jitter ? (1 + (Math.random() - 0.5) * jitter) : 1;
+    const rate = baseRate * (jitter ? (1 + (Math.random() - 0.5) * jitter) : 1);
     if(c && decBufs[key]){
       try{
         const src = c.createBufferSource();
         src.buffer = decBufs[key];
         src.playbackRate.value = rate;
         const g = c.createGain();
-        g.gain.value = vol;
+        g.gain.setValueAtTime(vol, c.currentTime);
+        if(maxDur > 0){
+          const fadeAt = c.currentTime + Math.max(0.05, maxDur - 0.06);
+          g.gain.setValueAtTime(vol, fadeAt);
+          g.gain.linearRampToValueAtTime(0.0001, c.currentTime + maxDur);
+        }
         src.connect(g); g.connect(c.destination);
         src.start(0);
+        if(maxDur > 0) src.stop(c.currentTime + maxDur + 0.02);
         return;
       }catch(e){}
     }
@@ -227,6 +233,7 @@
       a.volume = Math.min(1, vol);
       a.playbackRate = rate;
       a.play().catch(() => {});
+      if(maxDur > 0) setTimeout(() => { try{ a.pause(); }catch(e){} }, maxDur * 1000);
     }catch(e){}
   }
 
@@ -234,72 +241,72 @@
     // Tactile wooden-pop UI click
     click(){
       haptic("soft");
-      playSample("click", 0.52, 0.08);
+      playSample("click", 0.50, 0.08, 1.0, 0.32);
     },
     // Warm bouncy bubble pop confirmation
     pop(){
       haptic("pop");
-      playSample("pop", 0.68, 0.07);
+      playSample("pop", 0.66, 0.07, 1.0, 0.45);
     },
     // Real playing card flick off the deck (UNO / Skull / Who Am I)
     deal(){
       haptic("soft");
-      playSample("deal", 0.78, 0.10);
+      playSample("deal", 0.78, 0.10, 1.0, 0.45);
     },
     // Real playing card placement slap on the felt!
     card(){
       haptic("card");
-      playSample("card", 0.85, 0.09);
+      playSample("card", 0.85, 0.09, 1.0, 0.50);
     },
     // Real crisp card deck hit / flip
     flip(){
       haptic("card");
-      playSample("flip", 0.76, 0.08);
+      playSample("flip", 0.76, 0.08, 1.0, 0.55);
     },
     // Crisp card glide across the tabletop felt
     slide(){
       haptic("card");
-      playSample("slide", 0.78, 0.08);
+      playSample("slide", 0.78, 0.08, 1.0, 0.55);
     },
     // Real tactile wooden coaster / tile clack
     clack(){
       haptic("card");
-      playSample("clack", 0.80, 0.09);
+      playSample("clack", 0.80, 0.09, 1.0, 0.45);
     },
-    // Punchy game-show "Your Turn!" sting
+    // Subtle crisp card-flick turn cue (short, tactile, zero ringtone!)
     turn(){
       haptic("turn");
-      playSample("turn", 0.66, 0.03);
+      playSample("deal", 0.56, 0.05, 1.16, 0.34);
     },
     // Crisp physical air-whip reverse
     reverse(){
       haptic("card");
-      playSample("reverse", 0.72, 0.06);
+      playSample("reverse", 0.70, 0.06, 1.0, 0.65);
     },
     // Dramatic anime magic sparkle whoosh (Wild / +4 / Power play!)
     wild(){
       haptic("turn");
-      playSample("wild", 0.74, 0.04);
+      playSample("wild", 0.72, 0.04, 1.0, 0.95);
     },
     // Expressive comedic game-show bass buzzer
     warn(){
       haptic("warn");
-      playSample("warn", 0.68, 0.04);
+      playSample("warn", 0.66, 0.04, 1.0, 0.75);
     },
     // Punchy dramatic impact boom (Skull trap / Assassin!)
     boom(){
       haptic("boom");
-      playSample("boom", 0.76, 0.05);
+      playSample("boom", 0.76, 0.05, 1.0, 1.25);
     },
     // Authentic crisp mechanical clock tick
     tick(){
       haptic("soft");
-      playSample("tick", 0.52, 0.04);
+      playSample("tick", 0.48, 0.04, 1.0, 0.22);
     },
     // Celebratory arcade game-show victory fanfare!
     win(){
       haptic("win");
-      playSample("win", 0.78, 0.02);
+      playSample("win", 0.76, 0.02, 1.0, 1.45);
     },
   };
 
