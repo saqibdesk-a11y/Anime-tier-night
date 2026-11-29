@@ -398,9 +398,11 @@ function lobby(){
       </div>
       <div><label>Special roles</label><div class="chips rolechips">${["jester","detective","accomplice","lovers"].map(k=>`<button type="button" class="${(s.roles||[]).includes(k)?"on":""}" data-role="${k}" ${H?"":"disabled"}>${ROLE[k].name}<small>${ROLE[k].lobby} · ${ROLE[k].min}+ players</small></button>`).join("")}</div>
         <p class="hint" style="margin-top:6px">Roles go to random crew members, and only once there are enough players. Not every role shows up every round.</p></div>
+      ${(s.category==="anime" || s.category==="mix" || s.category==="custom") && window.AnimeFilter ? `<div>${AnimeFilter.button(s, H)}</div>` : ""}
       ${H ? `<button class="btn primary wide" data-host="start" ${ps.length<3?"disabled":""}>${ps.length<3?`Waiting for ${3-ps.length} more`:"Hand out the files"}</button>` : `<p class="hint" style="text-align:center">The host starts when everyone is here.</p>`}</div>
     ${HowTo.button("imposter")}`;
   $("#photoBtn").onclick = ()=>Avatars.open(act);
+  if(window.AnimeFilter) AnimeFilter.bind($("#stage"), s, H, x => act("settings", x).catch(err=>toast(err.message)));
   if(H){
     const send = x => act("settings", x).catch(err=>toast(err.message));
     document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>send({mode:b.dataset.mode}));

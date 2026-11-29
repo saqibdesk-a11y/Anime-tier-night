@@ -42,7 +42,7 @@ GAMES = {
 }  # every game module has the same hooks
 
 PORT = int(os.environ.get("PORT", "8000"))
-APP_VERSION = "2.5.2"
+APP_VERSION = "2.6"
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(HERE, "rooms.json")
 TIERS = ["S", "A", "B", "C", "D", "F"]
@@ -158,18 +158,18 @@ def safe_int(val, default):
 # ---------- Discord Open Graph previews, presence & host takeover ----------
 
 STALL_META = {
-    "/": ("Anime Game Night", "14 neon multiplayer party games for friends: Guess the OP & Songs, Last Card, Fox's Bluff, Codenames, Forged Brush, Broken Scroll, Guess the Silhouette, Spectrum Dial, Caption Clash, Forehead Mask, Werewolf, Imposter, Tier List & Draw It.", "/img/scenes/arcade-hero.jpg"),
-    "/index.html": ("Anime Game Night", "14 neon multiplayer party games for friends: Guess the OP & Songs, Last Card, Fox's Bluff, Codenames, Forged Brush, Broken Scroll, Guess the Silhouette, Spectrum Dial, Caption Clash, Forehead Mask, Werewolf, Imposter, Tier List & Draw It.", "/img/scenes/arcade-hero.jpg"),
+    "/": ("Anime Game Night", "14 neon multiplayer party games for friends: Guess the OP & Songs, UNO, Skull, Codenames, Fake Artist, Gartic Phone, Guess the Silhouette, Wavelength, Quiplash, Who Am I?, Werewolf, Imposter, Tier List & Draw It.", "/img/scenes/arcade-hero.jpg"),
+    "/index.html": ("Anime Game Night", "14 neon multiplayer party games for friends: Guess the OP & Songs, UNO, Skull, Codenames, Fake Artist, Gartic Phone, Guess the Silhouette, Wavelength, Quiplash, Who Am I?, Werewolf, Imposter, Tier List & Draw It.", "/img/scenes/arcade-hero.jpg"),
     "/op": ("Guess the OP & Songs", "Blast 30-second live music previews of iconic Anime Openings—or switch to Pop, Hip-Hop, K-Pop, Rock, Bollywood, or any custom artist!", "/img/scenes/arcade-op.jpg"),
     "/codenames": ("Codenames", "Two teams, one grid of words. Give one-word clues and find all your agents before the other team.", "/img/scenes/arcade-codenames.jpg"),
-    "/lantern": ("Last Card", "Match the colour or symbol and empty your hand first. Call your last card before someone catches you.", "/img/scenes/arcade-lantern.jpg"),
-    "/forged": ("Forged Brush", "Everyone draws the same secret subject—one brushstroke per turn—except the Forger, who has to fake it.", "/img/scenes/arcade-forged.jpg"),
-    "/scroll": ("Broken Scroll", "Write a prompt, draw it, guess the drawing, repeat—then watch every scroll derail in the reveal theater.", "/img/scenes/arcade-scroll.jpg"),
+    "/lantern": ("UNO", "Match the colour or symbol and empty your hand first. Stack +2s and call UNO before someone catches you.", "/img/scenes/arcade-lantern.jpg"),
+    "/forged": ("Fake Artist", "Everyone draws the same secret subject—one brushstroke per turn—except the Fake Artist, who has to blend in.", "/img/scenes/arcade-forged.jpg"),
+    "/scroll": ("Gartic Phone", "Write a prompt, draw it, guess the drawing, repeat—then watch every chain derail in the reveal theater.", "/img/scenes/arcade-scroll.jpg"),
     "/silhouette": ("Guess the Silhouette", "Name the anime character as their shadow, blur, or zoom clears—or battle in Higher or Lower and AI speed trivia.", "/img/scenes/arcade-silhouette.jpg"),
-    "/dial": ("Spectrum Dial", "One Psychic sees the hidden target on a wild spectrum and gives one clue. Everyone else slides the dial to match.", "/img/scenes/arcade-dial.jpg"),
-    "/clash": ("Caption Clash", "Write the funniest answer to unhinged prompts, battle head-to-head in the vote, and get roasted by AI.", "/img/scenes/stall-clash.jpg"),
-    "/bluff": ("Fox's Bluff", "Place Sakura Blossoms or your Cursed Fox Mask face-down, raise the stakes, and flip—or watch a bluff explode.", "/img/scenes/arcade-bluff.jpg"),
-    "/mask": ("Forehead Mask", "Everyone sees the character on your forehead except you. Ask Yes/No questions and guess who you are first.", "/img/scenes/arcade-mask.jpg"),
+    "/dial": ("Wavelength", "One Psychic sees the hidden target on a wild spectrum and gives one clue. Everyone else slides the dial to match.", "/img/scenes/arcade-dial.jpg"),
+    "/clash": ("Quiplash", "Write the funniest answer to unhinged prompts, battle head-to-head in the vote, and get roasted by AI.", "/img/scenes/stall-clash.jpg"),
+    "/bluff": ("Skull", "Place Roses or your Skull face-down, raise the stakes, and flip—or watch a bluff explode.", "/img/scenes/arcade-bluff.jpg"),
+    "/mask": ("Who Am I?", "Sit around the table seeing everyone's card except your own. Slide Yes/No questions across the table—or ask on Discord VC!", "/img/scenes/arcade-mask.jpg"),
     "/werewolf": ("Werewolf", "Secret roles. Wolves hunt at night, the village votes by day. 13 roles with built-in chat.", "/img/scenes/stall-werewolf.webp"),
     "/imposter": ("Imposter", "Everyone gets the same secret word except one. Give clues, spot the fake, and roast the round.", "/img/scenes/stall-imposter.webp"),
     "/tierlist": ("Tier List Night", "Rank anime, characters or anything else together. Watch the reveal show and get roasted by AI.", "/img/scenes/stall-tierlist.webp"),
@@ -242,6 +242,7 @@ def inject_og(raw_bytes, path, qs, proto, host):
         f'\n<script>window.__AGN_VER__="{APP_VERSION}";</script>'
         f'\n<script src="/juice.js?v={APP_VERSION}"></script>'
         f'\n<script src="/i18n.js?v={APP_VERSION}"></script>'
+        f'\n<script src="/animefilter.js?v={APP_VERSION}"></script>'
     ).encode("utf-8")
     out = raw_bytes
     low = out.lower()
@@ -571,6 +572,144 @@ def random_avatar(room):
     taken = {p.get("avatar") for p in room["players"].values()}
     free = [c["img"] for c in chars if c["img"] not in taken]
     return random.choice(free or [c["img"] for c in chars])
+
+
+# ---------- Universal Anime Catalog, Per-Anime Characters & Portrait Resolver ----------
+SHOW_BY_SEARCH_QUERY = """query ($q: String) {
+  Media(search: $q, type: ANIME, sort: [SEARCH_MATCH, POPULARITY_DESC]) {
+    title { english romaji } genres seasonYear
+    characters(sort: [FAVOURITES_DESC], perPage: 24) {
+      nodes { name { full } favourites image { large } }
+    }
+  }
+}"""
+_show_chars_cache = {}
+_portrait_cache = {}
+_portrait_lock = threading.Lock()
+
+
+def characters_for_animes(anime_names):
+    """Fetch & cache up to 24 portrait-rich AniList characters for each included anime series."""
+    names = media.clean_anime_list(anime_names)
+    if not names:
+        return []
+    out, seen = [], set()
+    for nm in names[:6]:
+        key = nm.lower()
+        cached = _show_chars_cache.get(key)
+        if cached is None:
+            mdata = (anilist_post(SHOW_BY_SEARCH_QUERY, {"q": nm}) or {}).get("Media") or {}
+            t = mdata.get("title") or {}
+            show_title = t.get("english") or t.get("romaji") or nm
+            genres = mdata.get("genres") or []
+            year = mdata.get("seasonYear")
+            rows = []
+            for c in ((mdata.get("characters") or {}).get("nodes") or []):
+                img = (c.get("image") or {}).get("large") or ""
+                cn = (c.get("name") or {}).get("full") or ""
+                if img.startswith(AVATAR_HOST) and "default" not in img and cn and cn not in SKIP_CHARACTERS:
+                    rows.append({
+                        "name": cn, "show": show_title, "img": img,
+                        "favs": c.get("favourites") or 0, "genres": genres, "year": year,
+                    })
+            _show_chars_cache[key] = rows
+            cached = rows
+        for c in cached:
+            if c["img"] not in seen:
+                seen.add(c["img"])
+                out.append(c)
+    return out
+
+
+def resolve_portrait(name, kind="character"):
+    """Resolve a real portrait URL for any character, anime, movie, or pop-culture figure (cached)."""
+    clean = " ".join(str(name or "").split()).strip()
+    if not clean:
+        return None
+    ckey = (kind, clean.lower())
+    with _portrait_lock:
+        if ckey in _portrait_cache:
+            return _portrait_cache[ckey]
+    low = clean.lower()
+    # 1. Instant 0ms check against cached AniList character & anime galleries
+    for c in (_avatars.get("list") or []):
+        cn = (c.get("name") or "").lower()
+        if cn == low or low in cn or (len(cn) >= 4 and cn in low):
+            img = c.get("img")
+            if img:
+                with _portrait_lock:
+                    _portrait_cache[ckey] = img
+                return img
+    for a in (_anime_gal.get("list") or []):
+        an = (a.get("name") or "").lower()
+        al = (a.get("alias") or "").lower()
+        if an == low or (al and al == low):
+            img = a.get("img")
+            if img:
+                with _portrait_lock:
+                    _portrait_cache[ckey] = img
+                return img
+    # 2. Live AniList search (fast for anime characters & series)
+    img = None
+    try:
+        hits = search(clean, 3, "anime" if kind == "anime_title" else "character")
+        for h in hits:
+            if h.get("img") and "default" not in h["img"]:
+                img = h["img"]
+                break
+    except Exception:
+        pass
+    # 3. Wikipedia REST summary thumbnail fallback (great for movies, cartoons, athletes, objects!)
+    if not img:
+        try:
+            q_enc = urllib.parse.quote(clean.replace(" ", "_"))
+            req = urllib.request.Request(
+                f"https://en.wikipedia.org/api/rest_v1/page/summary/{q_enc}",
+                headers={"User-Agent": "AnimeGameNight/2.6", "Accept": "application/json"},
+            )
+            with urllib.request.urlopen(req, timeout=4) as r:
+                j = json.loads(r.read().decode("utf-8"))
+                img = (j.get("thumbnail") or {}).get("source")
+        except Exception:
+            pass
+    with _portrait_lock:
+        _portrait_cache[ckey] = img
+    return img
+
+
+POPULAR_ANIMES = [
+    "Detective Conan", "Dragon Ball Z", "Naruto", "One Piece", "Attack on Titan",
+    "Jujutsu Kaisen", "Demon Slayer", "Death Note", "Bleach", "Hunter x Hunter",
+    "Fullmetal Alchemist", "My Hero Academia", "Chainsaw Man", "Spy x Family",
+    "One Punch Man", "Tokyo Ghoul", "JoJo's Bizarre Adventure", "Solo Leveling",
+    "Haikyuu!!", "Code Geass", "Steins;Gate", "Sword Art Online", "Mob Psycho 100",
+    "Vinland Saga", "Frieren", "Oshi no Ko", "Black Clover", "Fairy Tail",
+    "Blue Lock", "Dandadan", "Tokyo Revengers", "Neon Genesis Evangelion",
+    "Cowboy Bebop", "Gintama", "Re:Zero", "Kaguya-sama: Love is War",
+    "Bocchi the Rock!", "Berserk", "Monster", "Sailor Moon", "Pokemon",
+]
+
+
+def anime_catalog():
+    """Clean, deduplicated list of popular anime titles available across all games."""
+    out, seen = [], set()
+
+    def add(title):
+        s = " ".join(str(title or "").split())
+        k = media._norm_anime(s)
+        if s and k and k not in seen and len(s) <= 44:
+            seen.add(k)
+            out.append(s)
+
+    for nm in POPULAR_ANIMES:
+        add(nm)
+    for row in getattr(op_game, "ANIME_OPS", []):
+        add(row[1])
+    for c in (_avatars.get("list") or []):
+        add(c.get("show"))
+    for a in (_anime_gal.get("list") or []):
+        add(a.get("name"))
+    return out
 
 
 def character_option(c):
@@ -1160,6 +1299,9 @@ class Handler(BaseHTTPRequestHandler):
         if parts == ["api", "avatars"]:
             return self.send_json({"avatars": avatar_gallery()}, cache="public, max-age=300")
 
+        if parts == ["api", "animes"]:
+            return self.send_json({"animes": anime_catalog()}, cache="public, max-age=300")
+
         # the site's art: Werewolf role cards and festival scenes (made offline, see art/gen.py)
         if len(parts) == 3 and parts[0] == "img" and parts[1] in IMG_DIRS and re.fullmatch(r"[a-z0-9-]+\.(webp|jpg)", parts[2]):
             path = os.path.join(HERE, "img", parts[1], parts[2])
@@ -1639,6 +1781,7 @@ STATIC = {  # files the pages load: cached with ETag + gzip for instant zero-rel
     "/howto.js": ("text/javascript; charset=utf-8", "public, max-age=120, stale-while-revalidate=86400"),
     "/juice.js": ("text/javascript; charset=utf-8", "public, max-age=120, stale-while-revalidate=86400"),
     "/i18n.js": ("text/javascript; charset=utf-8", "public, max-age=120, stale-while-revalidate=86400"),
+    "/animefilter.js": ("text/javascript; charset=utf-8", "public, max-age=120, stale-while-revalidate=86400"),
     "/sw.js": ("text/javascript; charset=utf-8", "no-cache"),
     "/festival.css": ("text/css; charset=utf-8", "public, max-age=120, stale-while-revalidate=86400"),
     "/manifest.webmanifest": ("application/manifest+json", "public, max-age=3600"),
@@ -1662,9 +1805,13 @@ def main():
     for game in GAMES.values():
         game.setup(rooms, lock, changed, rid)
     codenames_game.gallery = avatar_gallery  # anime characters for the picture cards
+    codenames_game.chars_for_animes = characters_for_animes
     silhouette_game.gallery = avatar_gallery
+    silhouette_game.chars_for_animes = characters_for_animes
     mask_game.gallery = avatar_gallery
     mask_game.anime_gallery = anime_gallery
+    mask_game.chars_for_animes = characters_for_animes
+    mask_game.resolve_portrait = resolve_portrait
     for code, room in rooms.items():  # resume unfinished poster lookups; older rooms predate modes
         room.setdefault("mode", "classic")
         room.setdefault("phase", "ranking")

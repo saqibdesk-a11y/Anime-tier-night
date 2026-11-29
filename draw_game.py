@@ -9,6 +9,7 @@ import threading
 import time
 
 import ai
+import media
 from media import IMAGES, Refuse
 
 # set by server.setup_games()
@@ -71,6 +72,8 @@ def create(room, b):
         "drawSec": max(30, min(300, int(b.get("drawSec") or 90))),
         "rateSec": 90,
         "category": b.get("category") if b.get("category") in CATEGORIES or b.get("category") == "custom" else "mix",
+        "includeAnime": media.clean_anime_list(b.get("includeAnime", [])),
+        "excludeAnime": media.clean_anime_list(b.get("excludeAnime", [])),
         "theme": (b.get("theme") or "").strip()[:200],  # what the host typed for a custom category
         "spice": b.get("spice") if b.get("spice") in SPICE else "spicy",
         "teams": [{"id": "t1", "name": "Red team"}, {"id": "t2", "name": "Blue team"}],
@@ -133,10 +136,11 @@ def make_prompts(room):
         about, backup = f"this, as described by the host: {room['theme']}", CATEGORIES["mix"][2]
     else:
         _, about, backup = CATEGORIES.get(cat, CATEGORIES["mix"])
+    clause = media.anime_prompt_clause(room.get("includeAnime"), room.get("excludeAnime"))
     try:
         out, _, _ = ai.ask_builtin(
             "You write prompts for a party drawing game played by friends.",
-            f"Write {n + 2} drawing prompts about {about}. Each must be drawable in {room['drawSec']} seconds by an "
+            f"Write {n + 2} drawing prompts about {about}.{clause} Each must be drawable in {room['drawSec']} seconds by an "
             "average person, recognizable once drawn, 1-7 words, and no two alike. Mix easy ones with a few that are fun to attempt. "
             'Return only JSON: {"prompts": ["...", "..."]}', timeout=25)
         prompts = [str(x).strip()[:80] for x in out.get("prompts", []) if str(x).strip()]
@@ -410,7 +414,7 @@ def chat_rules(room, pid):
     return {"read": chans, "write": chans, "names": names}
 
 
-HOST_ACTIONS = ("start", "shuffle", "teams", "addtime", "end", "slide", "nextround", "finish", "rejudge", "playagain", "kick")
+HOST_ACTIONS = ("start", "settings", "shuffle", "teams", "addtime", "end", "slide", "nextround", "finish", "rejudge", "playagain", "kick")
 
 
 def player_action(room, action, b, pid):
@@ -491,7 +495,14 @@ def player_action(room, action, b, pid):
 
 
 def host_action(room, action, b):
-    if action == "start":
+    if action == "settings":
+        if room["phase"] != "lobby":
+            raise Refuse("Settings lock once the game starts.")
+        if "includeAnime" in b:
+            room["includeAnime"] = media.clean_anime_list(b.get("includeAnime"))
+        if "excludeAnime" in b:
+            room["excludeAnime"] = media.clean_anime_list(b.get("excludeAnime"))
+    elif action == "start":
         if room["phase"] != "lobby":
             raise Refuse("The game already started.")
         if len(room["players"]) < 1:

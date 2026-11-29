@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Game Night">
-<title>Caption Clash</title>
+<title>Quiplash</title>
 <link rel="stylesheet" href="/festival.css">
 <style>
 :root{
@@ -110,7 +110,7 @@ body.has-hostbar{--chat-lift:66px}
 <body>
 <header class="top noren">
   <a class="noren-back" href="/" aria-label="Back to all games">&larr; Arcade</a>
-  <h1>Caption Clash</h1>
+  <h1>Quiplash</h1>
   <button type="button" class="code" id="hCode" title="Copy invite link" aria-label="Copy invite link" hidden></button>
   <span class="spacer"></span>
   <span class="timer" id="timer" hidden></span>
@@ -153,7 +153,7 @@ const face = (pid, cls="mini") => `<span class="${cls}" data-pid="${esc(pid)}" s
 function home(){
   $("#hCode").hidden = true; $("#timer").hidden = true; $("#hostbar").hidden = true;
   document.body.classList.remove("has-hostbar"); curView="home";
-  $("#stage").innerHTML = `<div class="fadeup" style="margin-top:3vh"><div class="eyebrow">The Comedy Battle Stage</div><h1 class="title">Caption Clash</h1>
+  $("#stage").innerHTML = `<div class="fadeup" style="margin-top:3vh"><div class="eyebrow">The Comedy Battle Stage</div><h1 class="title">Quiplash</h1>
     <p class="sub">Write the funniest answer to unhinged prompts, go head-to-head for the room's votes, and let the AI roast the losers!</p></div>
     <div class="row2 fadeup" style="margin-top:20px">
       <form class="panel" id="createForm"><h2>Host a clash</h2>
@@ -165,7 +165,7 @@ function home(){
         <div class="err" id="jErr"></div><button class="btn wide">Join</button></form>
     </div><div class="fadeup">${HowTo.button("clash")}</div>`;
   $("#createForm").onsubmit = async e=>{ e.preventDefault(); const n=$("#cName").value.trim(); if(!n) return $("#cErr").textContent="Enter your name.";
-    try{ const r=await api("/api/rooms",{game:"clash",title:"Caption Clash"}); const m=await api(`/api/rooms/${r.code}/join`,{name:n}); store("cc:"+r.code,{me:m,hostKey:r.hostKey}); history.replaceState({},"","/clash?room="+r.code); openRoom(r.code); }catch(err){ $("#cErr").textContent=err.message; } };
+    try{ const r=await api("/api/rooms",{game:"clash",title:"Quiplash"}); const m=await api(`/api/rooms/${r.code}/join`,{name:n}); store("cc:"+r.code,{me:m,hostKey:r.hostKey}); history.replaceState({},"","/clash?room="+r.code); openRoom(r.code); }catch(err){ $("#cErr").textContent=err.message; } };
   $("#joinForm").onsubmit = async e=>{ e.preventDefault(); const c=$("#jCode").value.trim().toUpperCase(), n=$("#jName").value.trim(); if(!c||!n) return $("#jErr").textContent="Enter code and name.";
     try{ const m=await api(`/api/rooms/${c}/join`,{name:n}); store("cc:"+c,{me:m,hostKey:null}); history.replaceState({},"","/clash?room="+c); openRoom(c); }catch(err){ $("#jErr").textContent=err.message; } };
 }
@@ -203,7 +203,7 @@ function render(){
 }
 function gate(){
   if($("#gate")) return; curView="gate";
-  $("#stage").innerHTML=`<form class="panel fadeup" id="gate" style="margin-top:8vh"><h2 style="text-align:center">Join Caption Clash</h2>
+  $("#stage").innerHTML=`<form class="panel fadeup" id="gate" style="margin-top:8vh"><h2 style="text-align:center">Join Quiplash</h2>
     <input type="text" id="gName" placeholder="Your name" maxlength="16" autocomplete="nickname"><div class="err" id="gErr"></div><button class="btn primary wide">Take the stage</button></form>`;
   $("#gate").onsubmit = async e=>{ e.preventDefault(); const n=$("#gName").value.trim(); if(!n) return;
     try{ me=await api(`/api/rooms/${code}/join`,{name:n}); store("cc:"+code,{me,hostKey}); curView=""; poll(++pollGen,-1); }catch(err){ $("#gErr").textContent=err.message; } };

@@ -17,6 +17,7 @@ import time
 import urllib.parse
 import urllib.request
 
+import media
 from media import Refuse
 
 rooms = lock = changed = rid = None
@@ -208,6 +209,8 @@ def clean_settings(b, old=None):
     return {
         "pack": pack,
         "sub": sub,
+        "includeAnime": media.clean_anime_list(pick("includeAnime", [])),
+        "excludeAnime": media.clean_anime_list(pick("excludeAnime", [])),
         "custom": str(pick("custom", "")).strip()[:120],
         "input": inp,
         "rounds": max(5, min(20, int(pick("rounds", 10)))),
@@ -339,8 +342,14 @@ def build_tracks(settings):
         pool_answers = [x["answer"] for x in uniq]
     elif pack == "anime_op":
         sub = settings["sub"]
+        inc = settings.get("includeAnime") or []
+        exc = settings.get("excludeAnime") or []
         pool = [x for x in ANIME_OPS if sub == "all" or x[4] == sub]
-        if len(pool) < n:
+        if inc or exc:
+            fpool = media.filter_anime(ANIME_OPS if inc else pool, inc, exc, get_names=lambda x: [x[1], x[2], x[3]])
+            if fpool:
+                pool = fpool
+        if not pool:
             pool = ANIME_OPS[:]
         random.shuffle(pool)
         sample = pool[:min(len(pool), n + 6)]
@@ -354,7 +363,7 @@ def build_tracks(settings):
                 chosen.append(t)
             if len(chosen) >= n:
                 break
-        pool_answers = list({x[1] for x in ANIME_OPS})
+        pool_answers = list({x[1] for x in (pool if len({x[1] for x in pool}) >= 4 else ANIME_OPS)})
     else:
         if pack == "mix_songs":
             raw_pool = [x for xs in SONG_PLAYLISTS.values() for x in xs]

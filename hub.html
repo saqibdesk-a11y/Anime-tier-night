@@ -285,7 +285,7 @@ html[dir="rtl"] .hero p,html[dir="rtl"] .gcard p{line-height:1.65}
 </main>
 <footer style="width:min(1200px,100%);margin:0 auto;padding:6px 24px calc(32px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center">
   <button type="button" id="verPill" style="border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--muted);border-radius:999px;padding:7px 16px;font:700 12.5px var(--mono);cursor:pointer;display:inline-flex;align-items:center;gap:8px">
-    <span data-no-i18n="1">⚡ v2.5.1</span><span>·</span><span>What's New</span>
+    <span data-no-i18n="1">⚡ v2.6</span><span>·</span><span>What's New</span>
   </button>
 </footer>
 
@@ -296,22 +296,22 @@ html[dir="rtl"] .hero p,html[dir="rtl"] .gcard p{line-height:1.65}
 const GAMES = [
   {slug:"op", title:"Guess the OP", cat:"quiz", tag:"Music Quiz", players:"1–12P", meta:"Anime OPs & Normal Songs", acc:"#C084FC", img:"/img/scenes/arcade-op.jpg?v=1",
     desc:"Blast live 30-second previews of iconic Anime Openings—or switch to Global Pop, Hip-Hop, K-Pop, Rock, Bollywood, or any Custom Artist!"},
-  {slug:"lantern", title:"Last Card", cat:"cards", tag:"Card Table", players:"2–10P", meta:"Fast Uno · Speed mode", acc:"#38BDF8", img:"/img/scenes/arcade-lantern.jpg?v=1",
-    desc:"Match the colour or symbol and empty your hand first. Stack +2s and catch anyone who forgets their last card."},
-  {slug:"bluff", title:"Fox's Bluff", cat:"cards", tag:"Bluff Table", players:"2–8P", meta:"Pure mind games", acc:"#FF4D6D", img:"/img/scenes/arcade-bluff.jpg?v=1",
-    desc:"Hide Sakura Blossoms or your Cursed Fox Mask face-down, raise the bid, and flip coasters without hitting a trap."},
-  {slug:"forged", title:"Forged Brush", cat:"draw", tag:"Fake Artist", players:"3–10P", meta:"1 stroke per turn", acc:"#A855F7", img:"/img/scenes/arcade-forged.jpg?v=1",
-    desc:"Everyone draws the same secret subject together—one stroke each—except the Forger, who has to fake it."},
-  {slug:"scroll", title:"Broken Scroll", cat:"draw", tag:"Telephone", players:"2–12P", meta:"3 modes · Comic export", acc:"#FF4D9D", img:"/img/scenes/arcade-scroll.jpg?v=1",
+  {slug:"lantern", title:"UNO", cat:"cards", tag:"Card Table", players:"2–10P", meta:"Stack +2s · Speed mode", acc:"#38BDF8", img:"/img/scenes/arcade-lantern.jpg?v=1",
+    desc:"Match the colour or symbol and empty your hand first. Stack +2s and catch anyone who forgets to call UNO on their last card."},
+  {slug:"bluff", title:"Skull", cat:"cards", tag:"Bluff Table", players:"2–8P", meta:"Pure mind games", acc:"#FF4D6D", img:"/img/scenes/arcade-bluff.jpg?v=1",
+    desc:"Hide Roses or your Skull face-down, raise the bid, and flip coasters without hitting a trap."},
+  {slug:"forged", title:"Fake Artist", cat:"draw", tag:"Draw & Deduce", players:"3–10P", meta:"1 stroke per turn", acc:"#A855F7", img:"/img/scenes/arcade-forged.jpg?v=1",
+    desc:"Everyone draws the same secret subject together—one stroke each—except the Fake Artist, who has to blend in."},
+  {slug:"scroll", title:"Gartic Phone", cat:"draw", tag:"Telephone", players:"2–12P", meta:"3 modes · Comic export", acc:"#FF4D9D", img:"/img/scenes/arcade-scroll.jpg?v=1",
     desc:"Write a wild prompt, draw it, guess the drawing, repeat—then watch every chain derail in the reveal theater."},
-  {slug:"clash", title:"Caption Clash", cat:"draw", tag:"Comedy Battle", players:"3–10P", meta:"2× Finale · AI Roast", acc:"#F43F8E", rh:"-18deg", img:"/img/scenes/stall-clash.jpg?v=1", legacy:true,
+  {slug:"clash", title:"Quiplash", cat:"draw", tag:"Comedy Battle", players:"3–10P", meta:"2× Finale · AI Roast", acc:"#F43F8E", rh:"-18deg", img:"/img/scenes/stall-clash.jpg?v=1", legacy:true,
     desc:"Secretly write the funniest reply to unhinged prompts, vote head-to-head, and watch the AI roast the losers."},
   {slug:"silhouette", title:"Guess the Silhouette", cat:"quiz", tag:"Speed Quiz", players:"1–12P", meta:"Reveal · Higher/Lower · AI", acc:"#00E0FF", img:"/img/scenes/arcade-silhouette.jpg?v=1",
     desc:"Name anime characters as shadows, blurs, or zooms clear up—or play Higher or Lower and AI speed trivia."},
-  {slug:"dial", title:"Spectrum Dial", cat:"quiz", tag:"Spectrum", players:"2–12P", meta:"Zero typing for guessers", acc:"#FF9F43", img:"/img/scenes/arcade-dial.jpg?v=1",
+  {slug:"dial", title:"Wavelength", cat:"quiz", tag:"Spectrum", players:"2–12P", meta:"Zero typing for guessers", acc:"#FF9F43", img:"/img/scenes/arcade-dial.jpg?v=1",
     desc:"One Psychic sees a hidden target on a wild spectrum and gives one clue. Everyone else slides the dial to match."},
-  {slug:"mask", title:"Forehead Mask", cat:"social", tag:"Who Am I?", players:"2–10P", meta:"Anime & Characters · Hints", acc:"#1FE6A8", img:"/img/scenes/arcade-mask.jpg?v=1",
-    desc:"Play Which Character Am I? or Which Anime Am I? with genre filters. Unlock progressive hints or ask Yes/No questions!"},
+  {slug:"mask", title:"Who Am I?", cat:"social", tag:"Tabletop", players:"2–10P", meta:"Seated table · Anime & Mix", acc:"#1FE6A8", img:"/img/scenes/arcade-mask.jpg?v=1",
+    desc:"Sit around the table seeing everyone's card except your own. Slide Yes/No questions across the table—or ask on Discord VC!"},
   {slug:"codenames", title:"Codenames", cat:"social", tag:"Team Spy", players:"2+P", meta:"AI Spymaster optional", acc:"#FF6B4A", img:"/img/scenes/arcade-codenames.jpg?v=1",
     desc:"Two teams, one grid of words or anime characters. Give one-word clues and find all your agents before the assassin."},
   {slug:"werewolf", title:"Werewolf", cat:"social", tag:"Hidden Roles", players:"4+P", meta:"13 roles · Built-in chat", acc:"#818CF8", rh:"-10deg", img:"/img/scenes/stall-werewolf.webp?v=4", legacy:true,

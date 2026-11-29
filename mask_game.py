@@ -15,11 +15,14 @@ import threading
 import time
 
 import ai
+import media
 from media import Refuse
 
 rooms = lock = changed = rid = None
-gallery = None        # server.py sets this to avatar_gallery (characters)
-anime_gallery = None  # server.py sets this to anime_gallery (anime series)
+gallery = None           # server.py sets this to avatar_gallery (characters)
+anime_gallery = None     # server.py sets this to anime_gallery (anime series)
+chars_for_animes = None  # server.py sets this to characters_for_animes
+resolve_portrait = None  # server.py sets this to resolve_portrait
 
 HOST_ACTIONS = ("start", "settings", "next", "skip", "award", "kick", "playagain")
 MIN_PLAYERS, MAX_PLAYERS = 2, 10
@@ -157,6 +160,8 @@ def clean_settings(b, old=None):
         "mode": raw_mode,
         "category": raw_mode,  # kept for compatibility
         "genres": genres,
+        "includeAnime": media.clean_anime_list(pick("includeAnime", [])),
+        "excludeAnime": media.clean_anime_list(pick("excludeAnime", [])),
         "custom": str(pick("custom", "")).strip()[:160],
         "assign": assign,
         "hints": hints,
@@ -299,18 +304,71 @@ def filter_by_genres(items, genres):
     return matched if len(matched) >= 2 else items
 
 
+def hydrate_cards_portraits(cards, kind_default="character"):
+    """Fill missing portraits concurrently using AniList / Wikipedia resolver so cards show real art."""
+    if not resolve_portrait:
+        return cards
+    missing = [c for c in cards if c and not c.get("img") and c.get("name")]
+    if not missing:
+        return cards
+    threads = []
+    for card in missing:
+        k = "anime_title" if card.get("kind") == "anime_title" else kind_default
+
+        def _work(c=card, kk=k):
+            try:
+                img = resolve_portrait(c["name"], kk)
+                if img:
+                    c["img"] = img
+            except Exception:
+                pass
+
+        t = threading.Thread(target=_work, daemon=True)
+        t.start()
+        threads.append(t)
+    for t in threads:
+        t.join(timeout=4.5)
+    return cards
+
+
+def hydrate_room_card_async(code, target_pid, card_name, kind="character"):
+    if not resolve_portrait or not card_name:
+        return
+
+    def _run():
+        img = resolve_portrait(card_name, kind)
+        if not img:
+            return
+        with lock:
+            room = rooms.get(code)
+            g = room and room.get("g")
+            card = g and g.get("cards", {}).get(target_pid)
+            if card and card.get("name") == card_name and not card.get("img"):
+                card["img"] = img
+                changed(room)
+
+    threading.Thread(target=_run, daemon=True).start()
+
+
 def build_cards(settings, n):
     mode = settings["mode"]
     genres = settings.get("genres") or []
+    inc = settings.get("includeAnime") or []
+    exc = settings.get("excludeAnime") or []
 
     if mode == "anime_title":
         live = [a for a in (anime_gallery() if anime_gallery else []) if a.get("img")]
         pool = filter_by_genres(live, genres) if len(live) >= n else []
+        if inc or exc:
+            fpool = media.filter_anime(pool or live, inc, exc, get_names=lambda a: [a.get("name", ""), a.get("alias", "")] + list(a.get("synonyms") or []))
+            if len(fpool) >= min(n, 2):
+                pool = fpool
         if len(pool) < n:
             fb = filter_by_genres(FALLBACK_ANIME, genres)
-            pool = fb if len(fb) >= n else FALLBACK_ANIME[:]
+            fb_f = media.filter_anime(fb, inc, exc, get_names=lambda a: [a.get("name", ""), a.get("alias", "")])
+            pool = fb_f if len(fb_f) >= min(n, 2) else (fb if len(fb) >= n else FALLBACK_ANIME[:])
         chosen = random.sample(pool, min(n, len(pool)))
-        return [{
+        cards = [{
             "name": clean_card_name(a["name"]),
             "alias": a.get("alias", ""),
             "synonyms": a.get("synonyms") or [],
@@ -322,10 +380,22 @@ def build_cards(settings, n):
             "img": a.get("img"),
             "kind": "anime_title",
         } for a in chosen]
+        return hydrate_cards_portraits(cards, "anime_title")
 
     if mode == "characters":
         chars = [c for c in (gallery() if gallery else []) if c.get("img")]
-        pool = filter_by_genres(chars, genres) if len(chars) >= n else []
+        if inc and chars_for_animes:
+            extra = chars_for_animes(inc)
+            seen_img = {c["img"] for c in chars}
+            for c in extra:
+                if c.get("img") and c["img"] not in seen_img:
+                    seen_img.add(c["img"])
+                    chars.append(c)
+        if inc or exc:
+            fchars = media.filter_anime(chars, inc, exc, get_names=lambda c: [c.get("show", ""), c.get("name", "")])
+            if len(fchars) >= min(n, 2):
+                chars = fchars
+        pool = filter_by_genres(chars, genres) if len(chars) >= n else chars
         if len(pool) >= n:
             return [{
                 "name": clean_card_name(c["name"]),
@@ -337,15 +407,21 @@ def build_cards(settings, n):
                 "kind": "characters",
             } for c in random.sample(pool, n)]
         fb = filter_by_genres(FALLBACK["characters"], genres)
+        if inc or exc:
+            fb_f = media.filter_anime(fb, inc, exc, get_names=lambda c: [c.get("show", ""), c.get("name", "")])
+            if len(fb_f) >= min(n, 2):
+                fb = fb_f
         if len(fb) < n:
             fb = FALLBACK["characters"][:]
-        return [{**x, "img": None, "kind": "characters"} for x in random.sample(fb, min(n, len(fb)))]
+        cards = [{**x, "img": None, "kind": "characters"} for x in random.sample(fb, min(n, len(fb)))]
+        return hydrate_cards_portraits(cards, "character")
 
     if mode == "custom" and settings["custom"]:
         try:
+            clause = media.anime_prompt_clause(inc, exc)
             res, _, _ = ai.ask_builtin(
                 "You pick well-known secret identities for the party game Headbands / Who Am I.",
-                f"Pick {n + 4} famous, easily guessable names/things about: {settings['custom']}. "
+                f"Pick {n + 4} famous, easily guessable names/things about: {settings['custom']}.{clause} "
                 'Return only JSON: {"items":[{"name":"...","show":"short category","genres":["vibe1","vibe2"]}]}',
                 timeout=25, text_first=True)
             out = [{
@@ -356,13 +432,18 @@ def build_cards(settings, n):
             } for x in (res.get("items") or []) if isinstance(x, dict) and str(x.get("name") or "").strip()]
             if len(out) >= n:
                 random.shuffle(out)
-                return out[:n]
+                return hydrate_cards_portraits(out[:n], "character")
         except (ai.AIError, ValueError, TypeError, AttributeError):
             pass
 
     pool = FALLBACK.get(mode, FALLBACK["mix"])[:]
+    if inc or exc:
+        fpool = media.filter_anime(pool, inc, exc, get_names=lambda c: [c.get("show", ""), c.get("name", "")])
+        if len(fpool) >= min(n, 2):
+            pool = fpool
     random.shuffle(pool)
-    return [{**x, "img": None, "kind": mode} for x in pool[:n]]
+    cards = [{**x, "img": None, "kind": mode} for x in pool[:n]]
+    return hydrate_cards_portraits(cards, "character")
 
 
 def begin_round_thread(code, rnd):
@@ -489,7 +570,9 @@ def finish_assign(room):
     random.shuffle(backup)
     for i, target in enumerate(order):
         if target not in g["cards"]:
-            g["cards"][target] = {**backup[i % len(backup)], "img": None, "kind": "friends"}
+            card = {**backup[i % len(backup)], "img": None, "kind": "friends"}
+            g["cards"][target] = card
+            hydrate_room_card_async(room["code"], target, card["name"])
     room["phase"] = "play"
     g["turnStage"] = "choose"
     set_turn_timer(room)
@@ -582,6 +665,7 @@ def player_action(room, action, b, pid):
         vibe = " ".join(str(b.get("show") or "").split())[:32]
         g["cards"][target] = {"name": text, "show": vibe or ("Picked by " + name(room, pid)), "img": None, "kind": "friends"}
         g["assignedBy"][target] = pid
+        hydrate_room_card_async(room["code"], target, text)
         if all(p in g["cards"] for p in g["order"]):
             finish_assign(room)
         return True

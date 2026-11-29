@@ -504,6 +504,7 @@ function lobby(){
     </div>
     ${s.pack === "anime_op" ? `<div><label>Anime OP Vibe</label>
       <div class="chips">${ANIME_SUBS.map(([v,t])=>`<button type="button" class="${s.sub===v?"on":""}" data-sub="${v}" ${H?"":"disabled"}>${t}</button>`).join("")}</div>
+      <div style="margin-top:8px">${window.AnimeFilter ? AnimeFilter.button(s, H) : ""}</div>
     </div>` : ""}
     ${s.pack === "custom" ? `<div><label for="sCust">Search Any Artist, Anime, or Genre</label>
       <input type="text" id="sCust" maxlength="120" value="${esc(s.custom)}" ${H?"":"disabled"} placeholder="e.g. Taylor Swift, Naruto, Eminem, Studio Ghibli, Arijit Singh">
@@ -526,6 +527,7 @@ function lobby(){
   ${HowTo.button("op")}`;
 
   $("#photoBtn").onclick = () => Avatars.open(act, mine);
+  if(window.AnimeFilter) AnimeFilter.bind($("#stage"), s, H, patch => act("settings", patch).catch(e=>toast(e.message)));
   if(H){
     const save = patch => { if(window.Juice) Juice.sfx.click(); act("settings", patch).catch(e=>toast(e.message)); };
     document.querySelectorAll("[data-pack]").forEach(b => b.onclick = () => save({pack: b.dataset.pack}));

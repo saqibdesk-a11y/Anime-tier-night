@@ -9,6 +9,7 @@ import threading
 import time
 
 import ai
+import media
 from media import Refuse
 
 rooms = lock = changed = rid = None
@@ -52,6 +53,8 @@ def clean_settings(b, old=None):
         pack = "mix"
     return {
         "pack": pack,
+        "includeAnime": media.clean_anime_list(pick("includeAnime", [])),
+        "excludeAnime": media.clean_anime_list(pick("excludeAnime", [])),
         "custom": str(pick("custom", "")).strip()[:160],
         "rounds": max(2, min(12, int(pick("rounds", 6)))),
         "clueSec": max(20, min(120, int(pick("clueSec", 45)))),
@@ -81,10 +84,11 @@ def build_deck(settings):
     n = settings["rounds"] + 2
     out = []
     if settings["pack"] == "custom" and settings["custom"]:
+        clause = media.anime_prompt_clause(settings.get("includeAnime"), settings.get("excludeAnime"))
         try:
             res, _, _ = ai.ask_builtin(
                 "You create opposite-end spectrum pairs for the party game Wavelength.",
-                f"Make {n} funny, debate-sparking opposite spectrum pairs about: {settings['custom']}. "
+                f"Make {n} funny, debate-sparking opposite spectrum pairs about: {settings['custom']}.{clause} "
                 "Keep each side 1-3 words (e.g. ['Overrated', 'Underrated']). "
                 'Return only JSON: {"pairs":[["Left","Right"],...]}', timeout=25, text_first=True)
             for pair in (res.get("pairs") or []):

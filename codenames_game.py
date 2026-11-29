@@ -103,6 +103,8 @@ def clean_settings(b, old=None):
     pack = pick("pack", "classic")
     return {
         "pack": pack if pack in PACKS else "classic",
+        "includeAnime": media.clean_anime_list(pick("includeAnime", [])),
+        "excludeAnime": media.clean_anime_list(pick("excludeAnime", [])),
         "custom": str(pick("custom", "")).strip()[:200],
         "size": 16 if int(pick("size", 25)) == 16 else 25,
         "assassins": 2 if int(pick("assassins", 1)) == 2 else 1,
@@ -183,7 +185,8 @@ def say(room, text):
     media.chat_say(room, text)
 
 
-gallery = None  # server.py plugs in the anime character list for picture cards
+gallery = None           # server.py plugs in the anime character list for picture cards
+chars_for_animes = None  # server.py plugs in characters_for_animes
 
 
 TEAM_NAME = {"red": "Red", "blue": "Blue"}
@@ -234,7 +237,20 @@ def make_words(settings, n):
             pass
         pack = "mix"
     if pack == "pictures":
+        inc = settings.get("includeAnime") or []
+        exc = settings.get("excludeAnime") or []
         chars = [c for c in (gallery() if gallery else []) if c.get("img")]
+        if inc and chars_for_animes:
+            extra = chars_for_animes(inc)
+            seen_img = {c["img"] for c in chars}
+            for c in extra:
+                if c.get("img") and c["img"] not in seen_img:
+                    seen_img.add(c["img"])
+                    chars.append(c)
+        if inc or exc:
+            fchars = media.filter_anime(chars, inc, exc, get_names=lambda c: [c.get("show", ""), c.get("name", "")])
+            if len(fchars) >= n:
+                chars = fchars
         if len(chars) >= n:
             picked = random.sample(chars, n)
             return [{"w": (c.get("alias") or c["name"].split(" (")[0]), "img": c["img"], "show": c.get("show", "")} for c in picked]

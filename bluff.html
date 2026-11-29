@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Game Night">
-<title>Fox's Bluff</title>
+<title>Skull</title>
 <link rel="stylesheet" href="/festival.css">
 <style>
 /* Fox's Bluff — Overhead Circular Neon Tokyo Bluffing Table:
@@ -286,7 +286,7 @@ body.has-hostbar{--chat-lift:66px}
 <body>
 <header class="top noren">
   <a class="noren-back" href="/" aria-label="Back to all games">&larr; Arcade</a>
-  <h1>Fox's Bluff</h1>
+  <h1>Skull</h1>
   <button type="button" class="code" id="hCode" title="Copy invite link" aria-label="Copy invite link" hidden></button>
   <span class="spacer"></span>
   <span class="timer" id="timer" hidden></span>
@@ -333,7 +333,7 @@ const face = (pid, cls="face") => `<span class="${cls}" data-pid="${esc(pid)}" s
 function home(){
   $("#hCode").hidden = true; $("#timer").hidden = true; $("#hostbar").hidden = true;
   document.body.classList.remove("has-hostbar");
-  $("#stage").innerHTML = `<div class="fadeup" style="margin-top:3vh"><div class="eyebrow">Circular Mind-Game Table</div><h1 class="title">Fox's Bluff</h1>
+  $("#stage").innerHTML = `<div class="fadeup" style="margin-top:3vh"><div class="eyebrow">Circular Mind-Game Table</div><h1 class="title">Skull</h1>
     <p class="sub">3 Sakura Blossoms, 1 Cursed Fox Trap. Stack coasters face-down around the table, bluff your friends into bidding too high, and survive the flips!</p></div>
     <div class="row2 fadeup" style="margin-top:20px">
       <form class="panel" id="createForm"><h2>Host a table</h2>
@@ -345,7 +345,7 @@ function home(){
         <div class="err" id="jErr"></div><button class="btn wide">Join</button></form>
     </div><div class="fadeup">${HowTo.button("bluff")}</div>`;
   $("#createForm").onsubmit = async e=>{ e.preventDefault(); const n=$("#cName").value.trim(); if(!n) return $("#cErr").textContent="Enter your name.";
-    try{ const r=await api("/api/rooms",{game:"bluff",title:"Fox's Bluff"}); const m=await api(`/api/rooms/${r.code}/join`,{name:n}); store("fb2:"+r.code,{me:m,hostKey:r.hostKey}); history.replaceState({},"","/bluff?room="+r.code); openRoom(r.code); }catch(err){ $("#cErr").textContent=err.message; } };
+    try{ const r=await api("/api/rooms",{game:"bluff",title:"Skull"}); const m=await api(`/api/rooms/${r.code}/join`,{name:n}); store("fb2:"+r.code,{me:m,hostKey:r.hostKey}); history.replaceState({},"","/bluff?room="+r.code); openRoom(r.code); }catch(err){ $("#cErr").textContent=err.message; } };
   $("#joinForm").onsubmit = async e=>{ e.preventDefault(); const c=$("#jCode").value.trim().toUpperCase(), n=$("#jName").value.trim(); if(!c||!n) return $("#jErr").textContent="Enter code and name.";
     try{ const m=await api(`/api/rooms/${c}/join`,{name:n}); store("fb2:"+c,{me:m,hostKey:null}); history.replaceState({},"","/bluff?room="+c); openRoom(c); }catch(err){ $("#jErr").textContent=err.message; } };
 }
@@ -420,7 +420,7 @@ function render(){
 }
 function gate(){
   if($("#gate")) return;
-  $("#stage").innerHTML=`<form class="panel fadeup" id="gate" style="margin:8vh auto 0;max-width:420px"><h2 style="text-align:center">Join Fox's Bluff</h2>
+  $("#stage").innerHTML=`<form class="panel fadeup" id="gate" style="margin:8vh auto 0;max-width:420px"><h2 style="text-align:center">Join Skull</h2>
     <input type="text" id="gName" placeholder="Your name" maxlength="16" autocomplete="nickname"><div class="err" id="gErr"></div><button class="btn primary wide">Take a seat</button></form>`;
   $("#gate").onsubmit = async e=>{ e.preventDefault(); const n=$("#gName").value.trim(); if(!n) return;
     try{ me=await api(`/api/rooms/${code}/join`,{name:n}); store("fb2:"+code,{me,hostKey}); poll(++pollGen,-1); }catch(err){ $("#gErr").textContent=err.message; } };
@@ -461,7 +461,7 @@ function tableView(){
   const wonRound = (ph === "roundover" && t.outcome?.win) || ph === "final";
 
   let statusText = "", statusCls = "";
-  if(ph === "final"){ statusText = `👑 ${P(t.winner).name} wins Fox's Bluff!`; statusCls = "win"; }
+  if(ph === "final"){ statusText = `👑 ${P(t.winner).name} wins Skull!`; statusCls = "win"; }
   else if(ph === "place"){
     statusText = mine && !mine.placed ? "Place 1 coaster face-down" : "Waiting for everyone to place…";
     if(mine && !mine.placed) statusCls = "mine";

@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Game Night">
-<title>Spectrum Dial</title>
+<title>Wavelength</title>
 <link rel="stylesheet" href="/festival.css">
 <style>
 :root{
@@ -69,17 +69,22 @@ select option{background:var(--night)}
 
 /* the interactive semicircular dial */
 .dial-card{background:var(--glass);border:1px solid var(--line);border-radius:20px;padding:18px 14px 20px;margin:14px auto;max-width:580px;display:grid;gap:14px}
+.dial-meter{direction:ltr;display:grid;gap:14px}
 .clue-banner{background:var(--paper);color:var(--ink);border-radius:14px;padding:12px 16px;text-align:center;box-shadow:0 12px 26px -14px #000}
 .clue-banner small{display:block;font-size:12px;font-weight:800;color:var(--ink-2)}
 .clue-banner b{font-family:var(--display);font-size:clamp(24px,6vw,36px);line-height:1.15;display:block;margin-top:2px}
 .dial-svg{width:100%;max-width:460px;margin:0 auto;display:block;touch-action:none;user-select:none}
 .dial-svg.drag{cursor:grab}
 .dial-svg.drag:active{cursor:grabbing}
-.poles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:-6px}
+.poles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:-6px;direction:ltr}
 .pole{background:var(--paper);color:var(--ink);border-radius:12px;padding:10px 12px;font-weight:900;font-size:clamp(14px,3.6vw,17px);line-height:1.2;text-align:center}
 .pole.l{border-left:5px solid #3F6FD8} .pole.r{border-right:5px solid var(--lantern)}
-.slider-row{display:flex;align-items:center;gap:10px}
-.slider-row input[type=range]{flex:1;accent-color:var(--lantern);height:32px}
+.slider-row{display:flex;align-items:center;gap:10px;direction:ltr}
+.slider-row input[type=range]{flex:1;accent-color:var(--lantern);height:32px;direction:ltr}
+.pin-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:7px}
+.pin-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:999px;background:rgba(255,255,255,.07);border:1.5px solid var(--line);font:800 12.5px var(--body)}
+.pin-chip .mini{width:24px;height:24px;border-width:2px}
+.pin-chip b{font-family:var(--mono,monospace);color:var(--amber);font-size:12px}
 .clue-form{display:flex;gap:8px}
 .scores{display:grid;gap:8px;margin-top:12px}
 .srow{display:grid;grid-template-columns:34px 30px 1fr auto auto;gap:10px;align-items:center;background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-weight:800}
@@ -96,7 +101,7 @@ body.has-hostbar{--chat-lift:66px}
 <body>
 <header class="top noren">
   <a class="noren-back" href="/" aria-label="Back to all games">&larr; Arcade</a>
-  <h1>Spectrum Dial</h1>
+  <h1>Wavelength</h1>
   <button type="button" class="code" id="hCode" title="Copy invite link" aria-label="Copy invite link" hidden></button>
   <span class="spacer"></span>
   <span class="timer" id="timer" hidden></span>
@@ -139,7 +144,7 @@ const face = (pid, cls="mini") => `<span class="${cls}" data-pid="${esc(pid)}" s
 function home(){
   $("#hCode").hidden = true; $("#timer").hidden = true; $("#hostbar").hidden = true;
   document.body.classList.remove("has-hostbar"); curView="home";
-  $("#stage").innerHTML = `<div class="fadeup" style="margin-top:3vh"><div class="eyebrow">Psychic Spectrum Game</div><h1 class="title">Spectrum Dial</h1>
+  $("#stage").innerHTML = `<div class="fadeup" style="margin-top:3vh"><div class="eyebrow">Psychic Spectrum Game</div><h1 class="title">Wavelength</h1>
     <p class="sub">The Psychic gives one clue for a hidden spot on a spectrum. Slide the dial to match their mind!</p></div>
     <div class="row2 fadeup" style="margin-top:20px">
       <form class="panel" id="createForm"><h2>Host a game</h2>
@@ -151,7 +156,7 @@ function home(){
         <div class="err" id="jErr"></div><button class="btn wide">Join</button></form>
     </div><div class="fadeup">${HowTo.button("dial")}</div>`;
   $("#createForm").onsubmit = async e=>{ e.preventDefault(); const n=$("#cName").value.trim(); if(!n) return $("#cErr").textContent="Enter your name.";
-    try{ const r=await api("/api/rooms",{game:"dial",title:"Spectrum Dial"}); const m=await api(`/api/rooms/${r.code}/join`,{name:n}); store("dl:"+r.code,{me:m,hostKey:r.hostKey}); history.replaceState({},"","/dial?room="+r.code); openRoom(r.code); }catch(err){ $("#cErr").textContent=err.message; } };
+    try{ const r=await api("/api/rooms",{game:"dial",title:"Wavelength"}); const m=await api(`/api/rooms/${r.code}/join`,{name:n}); store("dl:"+r.code,{me:m,hostKey:r.hostKey}); history.replaceState({},"","/dial?room="+r.code); openRoom(r.code); }catch(err){ $("#cErr").textContent=err.message; } };
   $("#joinForm").onsubmit = async e=>{ e.preventDefault(); const c=$("#jCode").value.trim().toUpperCase(), n=$("#jName").value.trim(); if(!c||!n) return $("#jErr").textContent="Enter code and name.";
     try{ const m=await api(`/api/rooms/${c}/join`,{name:n}); store("dl:"+c,{me:m,hostKey:null}); history.replaceState({},"","/dial?room="+c); openRoom(c); }catch(err){ $("#jErr").textContent=err.message; } };
 }
@@ -195,15 +200,32 @@ function dialSVG({target=null, showTarget=false, needle=null, guesses=null, drag
     const x2 = CX + R*Math.cos(a), y2 = CY - R*Math.sin(a);
     return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="rgba(30,26,46,.22)" stroke-width="${i===5?3:1.5}"/>`;
   }).join("");
-  let pins = "";
+  let defs = "", pins = "";
   if(guesses){
-    for(const [pid, val] of Object.entries(guesses)){
-      const a = valToRad(val), x = CX + (R-24)*Math.cos(a), y = CY - (R-24)*Math.sin(a);
+    // Sort guesses along the arc so nearby pins stagger cleanly and never hide each other
+    const sorted = Object.entries(guesses).sort((a, b) => a[1] - b[1]);
+    const placed = [];
+    sorted.forEach(([pid, val], i) => {
+      let tier = 0;
+      while(placed.some(p => Math.abs(p.val - val) < 10 && p.tier === tier) && tier < 3) tier++;
+      placed.push({val, tier});
+      const rPin = R - 24 - tier * 30;
+      const a = valToRad(val), x = CX + rPin * Math.cos(a), y = CY - rPin * Math.sin(a);
       const col = hue(P(pid).name);
-      pins += `<line x1="${CX}" y1="${CY}" x2="${(CX+R*Math.cos(a)).toFixed(1)}" y2="${(CY-R*Math.sin(a)).toFixed(1)}" stroke="${col}" stroke-width="2.5" opacity=".75"/>
-        <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="12" fill="${col}" stroke="#1E1A2E" stroke-width="2"/>
-        <text x="${x.toFixed(1)}" y="${(y+4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="900" fill="#1E1A2E">${esc((P(pid).name||"?")[0].toUpperCase())}</text>`;
-    }
+      const src = window.Avatars ? Avatars.src(P(pid)) : null;
+      const cid = `dp_${i}_${String(pid).replace(/[^a-zA-Z0-9]/g, "")}`;
+      const pr = 14;
+      if(src){
+        defs += `<clipPath id="${cid}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${pr}"/></clipPath>`;
+      }
+      pins += `<g><title>${esc(P(pid).name)}: ${val}/100</title>
+        <line x1="${CX}" y1="${CY}" x2="${(CX+R*Math.cos(a)).toFixed(1)}" y2="${(CY-R*Math.sin(a)).toFixed(1)}" stroke="${col}" stroke-width="2.5" opacity=".78"/>
+        <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${pr+2}" fill="#12172B" stroke="${col}" stroke-width="2.6"/>
+        ${src
+          ? `<image href="${esc(src)}" x="${(x-pr).toFixed(1)}" y="${(y-pr).toFixed(1)}" width="${pr*2}" height="${pr*2}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${cid})"/>`
+          : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${pr}" fill="${col}"/><text x="${x.toFixed(1)}" y="${(y+4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="900" fill="#1E1A2E">${esc((P(pid).name||"?").slice(0,2).toUpperCase())}</text>`}
+      </g>`;
+    });
   }
   const nd = needle != null ? (()=>{
     const a = valToRad(needle), x = CX + (R-8)*Math.cos(a), y = CY - (R-8)*Math.sin(a);
@@ -211,6 +233,7 @@ function dialSVG({target=null, showTarget=false, needle=null, guesses=null, drag
       <circle id="dialKnob" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10" fill="#D6456B" stroke="#FFFDF8" stroke-width="3"/>`;
   })() : "";
   return `<svg class="dial-svg ${draggable?"drag":""}" id="dialSvg" viewBox="0 0 360 205" aria-label="Spectrum dial">
+    ${defs ? `<defs>${defs}</defs>` : ""}
     <path d="M ${CX-R} ${CY} A ${R} ${R} 0 0 1 ${CX+R} ${CY} Z" fill="${showTarget?"#F3EBDD":"#252A5E"}" stroke="#D9A441" stroke-width="4"/>
     ${wedges}${ticks}
     ${!showTarget ? `<text x="${CX}" y="${CY-58}" text-anchor="middle" fill="#B4B0D2" font-size="15" font-weight="700">HIDDEN TARGET</text>` : ""}
@@ -232,7 +255,7 @@ function render(){
 }
 function gate(){
   if($("#gate")) return; curView="gate";
-  $("#stage").innerHTML=`<form class="panel fadeup" id="gate" style="margin-top:8vh"><h2 style="text-align:center">Join Spectrum Dial</h2>
+  $("#stage").innerHTML=`<form class="panel fadeup" id="gate" style="margin-top:8vh"><h2 style="text-align:center">Join Wavelength</h2>
     <input type="text" id="gName" placeholder="Your name" maxlength="16" autocomplete="nickname"><div class="err" id="gErr"></div><button class="btn primary wide">Join</button></form>`;
   $("#gate").onsubmit = async e=>{ e.preventDefault(); const n=$("#gName").value.trim(); if(!n) return;
     try{ me=await api(`/api/rooms/${code}/join`,{name:n}); store("dl:"+code,{me,hostKey}); curView=""; poll(++pollGen,-1); }catch(err){ $("#gErr").textContent=err.message; } };
@@ -249,6 +272,7 @@ function lobby(){
     <div class="panel" style="margin-top:16px"><h2>${H?"Game settings":"Settings"}</h2>
       <div><label>Spectrum pack</label><div class="chips">${[["mix","Mix"],["anime","Anime"],["everyday","Everyday"],["custom","Custom (AI)"]].map(([v,t])=>`<button type="button" class="${s.pack===v?"on":""}" data-pack="${v}" ${H?"":"disabled"}>${t}</button>`).join("")}</div></div>
       ${s.pack==="custom" ? `<div><label for="sCust">Custom spectrum theme</label><input type="text" id="sCust" maxlength="160" value="${esc(s.custom)}" ${H?"":"disabled"} placeholder="e.g. Video games, School life, Pakistani food"></div>` : ""}
+      ${(s.pack==="anime" || s.pack==="mix" || s.pack==="custom") && window.AnimeFilter ? `<div>${AnimeFilter.button(s, H)}</div>` : ""}
       <div class="row3">
         <div><label for="sRounds">Turns</label>${sel("sRounds",[[4,"4"],[6,"6"],[8,"8"],[10,"10"],[12,"12"]], s.rounds)}</div>
         <div><label for="sClue">Clue timer</label>${sel("sClue",[[30,"30s"],[45,"45s"],[60,"60s"],[90,"90s"]], s.clueSec)}</div>
@@ -257,6 +281,7 @@ function lobby(){
       ${H ? `<button class="btn primary wide" data-host="start" ${ps.length<2?"disabled":""}>${ps.length<2?"Need 1 more player":"Open the fan"}</button>` : '<p class="hint" style="text-align:center">Waiting for host to start.</p>'}
     </div>${HowTo.button("dial")}`;
   $("#photoBtn").onclick = ()=>Avatars.open(act);
+  if(window.AnimeFilter) AnimeFilter.bind($("#stage"), s, H, x => act("settings", x).catch(err=>toast(err.message)));
   if(H){
     const send = x => act("settings", x).catch(err=>toast(err.message));
     document.querySelectorAll("[data-pack]").forEach(b=>b.onclick=()=>send({pack:b.dataset.pack}));
@@ -278,10 +303,13 @@ function playView(){
       <h1 class="title">${ph==="clue" ? (isPsy ? "Give a clue" : `${esc(P(c.psychic).name)} is thinking…`) : ph==="guess" ? (isPsy ? "Watch them guess!" : "Slide the dial!") : "Target revealed!"}</h1>
       <div class="dial-card">
         ${c.clue ? `<div class="clue-banner"><small>${esc(P(c.psychic).name)}'s clue</small><b>"${esc(c.clue)}"</b></div>` : ""}
-        ${dialSVG({target:c.target, showTarget: ph==="reveal" || isPsy, needle: canDrag ? lockedVal : null, guesses: ph==="reveal" ? c.guesses : null, draggable: canDrag})}
-        <div class="poles"><div class="pole l">&larr; ${esc(c.left)}</div><div class="pole r">${esc(c.right)} &rarr;</div></div>
+        <div class="dial-meter" dir="ltr">
+          ${dialSVG({target:c.target, showTarget: ph==="reveal" || isPsy, needle: canDrag ? lockedVal : null, guesses: ph==="reveal" ? c.guesses : null, draggable: canDrag})}
+          <div class="poles"><div class="pole l">&larr; ${esc(c.left)}</div><div class="pole r">${esc(c.right)} &rarr;</div></div>
+          ${canDrag ? `<div class="slider-row"><input type="range" id="dialRange" min="0" max="100" value="${lockedVal}"><button type="button" class="btn primary" id="lockDial">${c.myGuess!=null?"Update":"Lock in"}</button></div>` : ""}
+        </div>
+        ${ph==="reveal" && c.guesses && Object.keys(c.guesses).length ? `<div class="pin-legend">${Object.entries(c.guesses).sort((a,b)=>a[1]-b[1]).map(([pid,val])=>`<span class="pin-chip" style="border-color:${hue(P(pid).name)}" data-no-i18n="1">${face(pid,"mini")}<span>${esc(P(pid).name)}</span><b>${val}</b></span>`).join("")}</div>` : ""}
         ${ph==="clue" && isPsy ? `<form class="clue-form" id="clueForm"><input type="text" id="clueIn" maxlength="60" autocomplete="off" placeholder="One clue pointing at the golden target…"><button class="btn primary">Send</button></form>` : ""}
-        ${canDrag ? `<div class="slider-row"><input type="range" id="dialRange" min="0" max="100" value="${lockedVal}"><button type="button" class="btn primary" id="lockDial">${c.myGuess!=null?"Update":"Lock in"}</button></div>` : ""}
         <p class="hint" id="dStatus" style="text-align:center"></p>
       </div>
       ${ph==="reveal" ? scoreRows(c.points) : ""}

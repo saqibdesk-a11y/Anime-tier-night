@@ -1,6 +1,7 @@
 """Bits every game shares: uploaded pictures (drawings, player photos), the room chat, and the
 error a game raises to refuse a move."""
 import random
+import re
 import string
 import time
 
@@ -213,3 +214,128 @@ def online_pids(room, now=None):
     now = time.time() if now is None else now
     code = room["code"]
     return [pid for pid in room.get("players", {}) if is_online(code, pid, now)]
+
+
+# ---------- Shared Anime Include / Exclude Filter (used across all anime games) ----------
+ANIME_ALIASES = (
+    ("detective conan", "case closed", "meitantei conan"),
+    ("attack on titan", "shingeki no kyojin", "aot"),
+    ("demon slayer", "kimetsu no yaiba"),
+    ("my hero academia", "boku no hero academia", "mha"),
+    ("jujutsu kaisen", "jjk"),
+    ("fullmetal alchemist", "fullmetal alchemist brotherhood", "hagane no renkinjutsushi", "fmab"),
+    ("hunter x hunter", "hxh"),
+    ("dragon ball", "dragon ball z", "dragon ball super", "dbz"),
+    ("naruto", "naruto shippuden", "naruto shippuuden"),
+    ("one piece",),
+    ("bleach", "bleach thousand year blood war"),
+    ("death note",),
+    ("one punch man", "one-punch man"),
+    ("jojo", "jojo's bizarre adventure", "jojos bizarre adventure"),
+    ("spy x family", "spy family"),
+    ("chainsaw man",),
+    ("tokyo ghoul",),
+    ("tokyo revengers",),
+    ("sword art online", "sao"),
+    ("code geass", "code geass lelouch of the rebellion"),
+    ("steins gate", "steins;gate"),
+    ("haikyu", "haikyuu", "haikyu!!", "haikyuu!!"),
+    ("frieren", "frieren beyond journeys end", "sousou no frieren"),
+    ("solo leveling", "ore dake level up na ken"),
+    ("oshi no ko",),
+    ("mob psycho", "mob psycho 100"),
+    ("vinland saga",),
+    ("neon genesis evangelion", "evangelion"),
+    ("cowboy bebop",),
+    ("fairy tail",),
+    ("black clover",),
+    ("blue lock",),
+    ("dandadan", "dan da dan"),
+    ("kaguya sama", "kaguya-sama love is war"),
+    ("re zero", "re:zero"),
+    ("bocchi the rock",),
+    ("sailor moon",),
+    ("pokemon", "pokémon"),
+    ("gintama",),
+    ("berserk",),
+    ("monster",),
+    ("your name", "kimi no na wa"),
+    ("spirited away",),
+)
+
+
+def _norm_anime(s):
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", str(s or "").lower()).split())
+
+
+def _anime_terms(name):
+    n = _norm_anime(name)
+    if not n:
+        return []
+    terms = {n}
+    for group in ANIME_ALIASES:
+        gn = [_norm_anime(x) for x in group]
+        if any(n == x or (len(n) >= 4 and (n in x or x in n)) for x in gn):
+            terms.update(gn)
+    return [t for t in terms if len(t) >= 2]
+
+
+def clean_anime_list(raw):
+    if not isinstance(raw, (list, tuple)):
+        return []
+    out, seen = [], set()
+    for x in raw:
+        s = " ".join(str(x or "").split())[:48]
+        k = _norm_anime(s)
+        if s and k and k not in seen:
+            seen.add(k)
+            out.append(s)
+        if len(out) >= 16:
+            break
+    return out
+
+
+def anime_matches_any(haystack_strings, filter_names):
+    if not filter_names:
+        return False
+    hays = [_norm_anime(s) for s in haystack_strings if s]
+    hays = [h for h in hays if h]
+    if not hays:
+        return False
+    for fname in filter_names:
+        for term in _anime_terms(fname):
+            for h in hays:
+                if term == h or (len(term) >= 4 and (term in h or h in term)):
+                    return True
+    return False
+
+
+def filter_anime(items, include=None, exclude=None, get_names=None):
+    """Filter a list of anime items/characters/OPs using include (whitelist) and exclude (blacklist)."""
+    inc = clean_anime_list(include)
+    exc = clean_anime_list(exclude)
+    if not inc and not exc:
+        return list(items)
+    if get_names is None:
+        get_names = lambda x: [x.get("show", ""), x.get("name", ""), x.get("alias", "")] + list(x.get("synonyms") or [])
+    out = []
+    for item in items:
+        names = get_names(item)
+        if exc and anime_matches_any(names, exc):
+            continue
+        if inc and not anime_matches_any(names, inc):
+            continue
+        out.append(item)
+    return out
+
+
+def anime_prompt_clause(include=None, exclude=None):
+    """Extra instruction snippet for AI-generated anime prompts/words."""
+    inc = clean_anime_list(include)
+    exc = clean_anime_list(exclude)
+    parts = []
+    if inc:
+        parts.append("ONLY draw from these specific anime series: " + ", ".join(inc) + ".")
+    if exc:
+        parts.append("NEVER use characters, titles, items, or references from these excluded anime: " + ", ".join(exc) + ".")
+    return (" " + " ".join(parts)) if parts else ""

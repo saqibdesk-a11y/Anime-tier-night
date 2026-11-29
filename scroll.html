@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Game Night">
-<title>Broken Scroll</title>
+<title>Gartic Phone</title>
 <link rel="stylesheet" href="/festival.css">
 <style>
 /* Layout: the scroll relay stall. Everyone writes a prompt, draws the last one, guesses the drawing,
@@ -194,7 +194,7 @@ body.has-hostbar .stage{padding-bottom:calc(168px + env(safe-area-inset-bottom,0
 <body>
 <header class="top noren">
   <a class="noren-back" href="/" aria-label="Back to all games">&larr; Arcade</a>
-  <h1>Broken Scroll</h1>
+  <h1>Gartic Phone</h1>
   <button type="button" class="code" id="hCode" title="Copy invite link" aria-label="Copy invite link" hidden></button>
   <span class="spacer"></span>
   <span class="timer" id="timer" hidden></span>
@@ -290,7 +290,7 @@ function home(){
       <div class="tile">🎨</div><span class="arr">&rarr;</span>
       <div class="tile">😂</div>
     </div>
-    <div class="fadeup"><div class="eyebrow">Drawing Telephone Game</div><h1 class="title">Broken Scroll</h1>
+    <div class="fadeup"><div class="eyebrow">Drawing Telephone Game</div><h1 class="title">Gartic Phone</h1>
       <p class="sub">Write a prompt, pass the scroll, draw what you read, guess what you see—then watch every scroll derail in the reveal theater.</p></div>
     <div class="row2 fadeup" style="margin-top:20px">
       <form class="panel" id="createForm"><h2>Host a game</h2>
@@ -308,7 +308,7 @@ function home(){
     e.preventDefault(); $("#cErr").textContent = "";
     const n = $("#cName").value.trim(); if(!n) return $("#cErr").textContent = "Enter your name.";
     try{
-      const r = await api("/api/rooms", {game:"scroll", title:"Broken Scroll"});
+      const r = await api("/api/rooms", {game:"scroll", title:"Gartic Phone"});
       const m = await api(`/api/rooms/${r.code}/join`, {name:n});
       store("bs:"+r.code, {me:m, hostKey:r.hostKey});
       history.replaceState({}, "", "/scroll?room="+r.code);
@@ -398,7 +398,7 @@ function render(){
 function gate(){
   if($("#gate")) return;
   curView = "gate";
-  $("#stage").innerHTML = `<form class="panel fadeup" id="gate" style="margin-top:8vh"><div class="eyebrow">Unroll a scroll</div><h2 style="text-align:center">Join Broken Scroll</h2>
+  $("#stage").innerHTML = `<form class="panel fadeup" id="gate" style="margin-top:8vh"><div class="eyebrow">Drawing Telephone</div><h2 style="text-align:center">Join Gartic Phone</h2>
     <input type="text" id="gName" placeholder="Your name" maxlength="16" autocomplete="nickname"><div class="err" id="gErr"></div><button class="btn primary wide">Join the table</button></form>`;
   $("#gate").onsubmit = async e=>{
     e.preventDefault(); const n = $("#gName").value.trim(); if(!n) return;
@@ -816,7 +816,7 @@ function galleryView(){
   const award = room.ai?.award || "";
   $("#stage").innerHTML = `<div class="fadeup">
     <div class="eyebrow">All scrolls unrolled</div>
-    <h1 class="title">Gallery of Broken Scrolls</h1>
+    <h1 class="title">Gartic Phone Gallery</h1>
     ${award ? `<div class="award-box"><span class="medal">🏆</span><div><b style="color:var(--amber)">AI Scroll Critic's Pick</b><div style="margin-top:2px">${esc(award)}</div></div></div>` : ""}
     <div class="gal-grid">${chains.map((ch,ci)=>{
       const line = room.ai?.lines?.[String(ci)] || "";
@@ -871,7 +871,7 @@ async function exportStrip(ci){
   // header
   ctx.fillStyle = "#D6456B"; ctx.fillRect(0, 0, W, 84);
   ctx.fillStyle = "#F3EBDD"; ctx.font = "700 32px Georgia, serif";
-  ctx.fillText(`BROKEN SCROLL · ${P(ch.owner).name}'s Chain`, PAD, 54);
+  ctx.fillText(`GARTIC PHONE · ${P(ch.owner).name}'s Chain`, PAD, 54);
   let y = 108;
   for(const b of blocks){
     const e = b.e;

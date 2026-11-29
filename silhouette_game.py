@@ -13,10 +13,12 @@ import threading
 import time
 
 import ai
+import media
 from media import Refuse
 
 rooms = lock = changed = rid = None
-gallery = None  # server.py sets this to avatar_gallery
+gallery = None           # server.py sets this to avatar_gallery
+chars_for_animes = None  # server.py sets this to characters_for_animes
 
 HOST_ACTIONS = ("start", "settings", "next", "skip", "kick", "playagain")
 MIN_PLAYERS, MAX_PLAYERS = 1, 12
@@ -97,6 +99,8 @@ def clean_settings(b, old=None):
         "style": style,
         "input": input_mode,
         "topic": topic,
+        "includeAnime": media.clean_anime_list(pick("includeAnime", [])),
+        "excludeAnime": media.clean_anime_list(pick("excludeAnime", [])),
         "custom": str(pick("custom", "")).strip()[:160],
         "rounds": max(3, min(15, int(pick("rounds", 8)))),
         "sec": max(10, min(30, int(pick("sec", 18)))),
@@ -148,8 +152,21 @@ def char_matches(guess, answer, alias=""):
 def build_questions(settings):
     n = settings["rounds"]
     mode = settings["mode"]
+    inc = settings.get("includeAnime") or []
+    exc = settings.get("excludeAnime") or []
     chars = [c for c in (gallery() if gallery else []) if c.get("img")]
-    if mode == "reveal" and len(chars) >= 6:
+    if inc and chars_for_animes:
+        extra = chars_for_animes(inc)
+        seen_img = {c["img"] for c in chars}
+        for c in extra:
+            if c.get("img") and c["img"] not in seen_img:
+                seen_img.add(c["img"])
+                chars.append(c)
+    if inc or exc:
+        fchars = media.filter_anime(chars, inc, exc, get_names=lambda c: [c.get("show", ""), c.get("name", "")])
+        if len(fchars) >= 4:
+            chars = fchars
+    if mode == "reveal" and len(chars) >= 4:
         pool = random.sample(chars, min(len(chars), n))
         styles = ["silhouette", "blur", "zoom"]
         qs = []
@@ -196,10 +213,11 @@ def build_questions(settings):
     # Trivia mode (or fallback if AniList gallery hasn't loaded yet)
     qs = []
     topic_txt = settings["custom"] if settings["topic"] == "custom" and settings["custom"] else settings["topic"]
+    clause = media.anime_prompt_clause(inc, exc)
     try:
         out, _, _ = ai.ask_builtin(
             "You write fun, punchy multiple-choice trivia questions for a friends' game night.",
-            f"Write {n} distinct multiple-choice trivia questions about: {topic_txt}. "
+            f"Write {n} distinct multiple-choice trivia questions about: {topic_txt}.{clause} "
             "Each question has 4 short choices and 1 indisputable right answer. Keep questions under 110 characters. "
             'Return only JSON: {"questions":[{"q":"...","options":["A","B","C","D"],"answer":0}]}',
             timeout=25, text_first=True)

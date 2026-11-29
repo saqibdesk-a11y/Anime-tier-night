@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Game Night">
-<title>Forged Brush</title>
+<title>Fake Artist</title>
 <link rel="stylesheet" href="/festival.css">
 <style>
 /* Layout: the forgery stall. One shared rice-paper canvas in the center where every artist paints in
@@ -209,7 +209,7 @@ body.has-hostbar .stage{padding-bottom:calc(168px + env(safe-area-inset-bottom,0
 <body>
 <header class="top noren">
   <a class="noren-back" href="/" aria-label="Back to all games">&larr; Arcade</a>
-  <h1>Forged Brush</h1>
+  <h1>Fake Artist</h1>
   <button type="button" class="code" id="hCode" title="Copy invite link" aria-label="Copy invite link" hidden></button>
   <span class="spacer"></span>
   <span class="timer" id="timer" hidden></span>
@@ -310,7 +310,7 @@ function home(){
         <path d="M88 38 C154 28 178 106 112 146" stroke="#9333EA" stroke-width="7"/>
       </svg>
     </div>
-    <div class="fadeup"><div class="eyebrow">Fake Artist Game</div><h1 class="title">Forged Brush</h1>
+    <div class="fadeup"><div class="eyebrow">Draw & Deduce</div><h1 class="title">Fake Artist</h1>
       <p class="sub">Everyone draws the same secret subject—one brushstroke per turn—except the Forger, who has to fake it.</p></div>
     <div class="row2 fadeup" style="margin-top:20px">
       <form class="panel" id="createForm"><h2>Host a gallery</h2>
@@ -328,7 +328,7 @@ function home(){
     e.preventDefault(); $("#cErr").textContent = "";
     const n = $("#cName").value.trim(); if(!n) return $("#cErr").textContent = "Enter your name.";
     try{
-      const r = await api("/api/rooms", {game:"forged", title:"Forged Brush"});
+      const r = await api("/api/rooms", {game:"forged", title:"Fake Artist"});
       const m = await api(`/api/rooms/${r.code}/join`, {name:n});
       store("fb:"+r.code, {me:m, hostKey:r.hostKey});
       history.replaceState({}, "", "/forged?room="+r.code);
@@ -513,7 +513,7 @@ function render(prev){
 function gate(){
   if($("#gate")) return;
   curView = "gate";
-  $("#stage").innerHTML = `<form class="panel fadeup" id="gate" style="margin-top:8vh"><div class="eyebrow">Pick up a brush</div><h2 style="text-align:center">Join Forged Brush</h2>
+  $("#stage").innerHTML = `<form class="panel fadeup" id="gate" style="margin-top:8vh"><div class="eyebrow">Pick up a brush</div><h2 style="text-align:center">Join Fake Artist</h2>
     <input type="text" id="gName" placeholder="Your name" maxlength="16" autocomplete="nickname"><div class="err" id="gErr"></div><button class="btn primary wide">Sit at the easel</button></form>`;
   $("#gate").onsubmit = async e=>{
     e.preventDefault(); const n = $("#gName").value.trim(); if(!n) return;
@@ -547,9 +547,11 @@ function lobby(){
         <div><label for="sDiscuss">Discussion</label>${sel("sDiscuss", [[45,"45 sec"],[60,"1 min"],[90,"90 sec"],[120,"2 min"]], s.discussSec)}</div>
         <div><label for="sSpice">AI critic</label>${sel("sSpice", [["wholesome","Wholesome"],["spicy","Spicy"],["unhinged","Unhinged"]], s.spice)}</div>
       </div>
+      ${(s.category==="anime" || s.category==="mix" || s.category==="custom") && window.AnimeFilter ? `<div>${AnimeFilter.button(s, H)}</div>` : ""}
       ${H ? `<button class="btn primary wide" data-host="start" ${ps.length<3?"disabled":""}>${ps.length<3?`Waiting for ${3-ps.length} more`:"Prepare the canvas"}</button>` : '<p class="hint" style="text-align:center">The host starts when everyone is ready.</p>'}</div>
     ${HowTo.button("forged")}`;
   $("#photoBtn").onclick = ()=>Avatars.open(act);
+  if(window.AnimeFilter) AnimeFilter.bind($("#stage"), s, H, x => act("settings", x).catch(err=>toast(err.message)));
   if(H){
     const send = x => act("settings", x).catch(err=>toast(err.message));
     document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>send({mode:b.dataset.mode}));

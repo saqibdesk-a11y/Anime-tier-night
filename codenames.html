@@ -491,6 +491,7 @@ function lobby(){
       <div><label>Words</label><div class="chips">${packs.map(([v,t])=>`<button type="button" class="${s.pack===v?"on":""}" data-pack="${v}" ${H?"":"disabled"}>${esc(t)}</button>`).join("")}</div></div>
       ${s.pack==="custom" ? `<div><label for="sCustom">Words about</label><input type="text" id="sCustom" maxlength="200" value="${esc(s.custom)}" ${H?"":"disabled"} placeholder="e.g. Marvel, football, our school, Pakistan"><p class="hint" style="margin-top:6px">The AI makes a fresh board on this topic every game.</p></div>` : ""}
       ${s.pack==="pictures" ? `<p class="hint">The cards are anime characters. Clue by their show, powers, look or vibe.</p>` : ""}
+      ${(s.pack==="pictures" || s.pack==="anime") && window.AnimeFilter ? `<div>${AnimeFilter.button(s, H)}</div>` : ""}
       <div><label>Board</label><div class="seg">
         <button type="button" class="${s.size===25?"on":""}" data-size="25" ${H?"":"disabled"}><b>5 × 5 classic</b><small>9 vs 8 agents</small></button>
         <button type="button" class="${s.size===16?"on":""}" data-size="16" ${H?"":"disabled"}><b>4 × 4 quick</b><small>6 vs 5 agents, faster games</small></button></div></div>
@@ -507,6 +508,7 @@ function lobby(){
       ${H ? `<button class="btn primary wide" data-host="start" ${n<2?"disabled":""}>${n<2 ? "Waiting for one more agent" : "Deal the board"}</button>` : `<p class="hint" style="text-align:center">The host deals when everyone's in.</p>`}</div>
     ${HowTo.button("codenames")}</div>`;
   $("#photoBtn").onclick = ()=>Avatars.open(act);
+  if(window.AnimeFilter) AnimeFilter.bind($("#stage"), s, H, x => act("settings", x).catch(err=>toast(err.message)));
   if(H){
     const send = x => act("settings", x).catch(err=>toast(err.message));
     document.querySelectorAll("[data-pack]").forEach(b=>b.onclick=()=>send({pack:b.dataset.pack}));

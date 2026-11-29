@@ -17,6 +17,7 @@ import threading
 import time
 
 import ai
+import media
 from media import Refuse
 
 rooms = lock = changed = rid = None
@@ -108,6 +109,8 @@ def clean_settings(b, old=None):
         "mode": "decoy" if pick("mode", "clueless") == "decoy" else "clueless",
         "rounds": max(1, min(8, int(pick("rounds", 3)))),
         "category": cat if cat in CATEGORIES or cat == "custom" else "mix",
+        "includeAnime": media.clean_anime_list(pick("includeAnime", [])),
+        "excludeAnime": media.clean_anime_list(pick("excludeAnime", [])),
         "custom": str(pick("custom", "")).strip()[:200],
         "strokeRounds": max(1, min(3, int(pick("strokeRounds", 2)))),
         "strokeSec": max(10, min(60, int(pick("strokeSec", 20)))),
@@ -201,10 +204,11 @@ def make_pairs(settings, n):
     s = settings
     about = (f"this, as described by the host: {s['custom']}" if s["category"] == "custom" and s["custom"]
              else CATEGORIES.get(s["category"], CATEGORIES["mix"])[1])
+    clause = media.anime_prompt_clause(s.get("includeAnime"), s.get("excludeAnime"))
     try:
         out, _, _ = ai.ask_builtin(
             "You make drawable subject pairs for a Fake Artist party drawing game.",
-            f"Make {n + 2} pairs of concrete, visually recognizable things about {about} that friends can sketch together "
+            f"Make {n + 2} pairs of concrete, visually recognizable things about {about}{clause} that friends can sketch together "
             "in a few simple strokes. Each pair should be two different things that share similar visual shapes (like Guitar/Violin, "
             "Pikachu/Eevee, Pizza/Pie, Eiffel Tower/Lighthouse) so a decoy sketch blends in at first. 1-3 words each, well known, no repeats. "
             'Return only JSON: {"pairs": [["subject", "similar subject"], ...]}', timeout=25, text_first=True)

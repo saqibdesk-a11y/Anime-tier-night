@@ -17,6 +17,7 @@ import threading
 import time
 
 import ai
+import media
 from media import Refuse
 
 rooms = lock = changed = rid = None
@@ -66,6 +67,8 @@ def clean_settings(b, old=None):
         "mode": "clueless" if pick("mode", "undercover") == "clueless" else "undercover",
         "rounds": max(1, min(10, int(pick("rounds", 3)))),
         "category": cat if cat in CATEGORIES or cat == "custom" else "mix",
+        "includeAnime": media.clean_anime_list(pick("includeAnime", [])),
+        "excludeAnime": media.clean_anime_list(pick("excludeAnime", [])),
         "custom": str(pick("custom", "")).strip()[:200],
         "clueRounds": max(1, min(3, int(pick("clueRounds", 1)))),
         "clueSec": max(15, min(90, int(pick("clueSec", 30)))),
@@ -131,10 +134,11 @@ def make_pairs(settings, n):
     s = settings
     about = (f"this, as described by the host: {s['custom']}" if s["category"] == "custom" and s["custom"]
              else CATEGORIES.get(s["category"], CATEGORIES["mix"])[1])
+    clause = media.anime_prompt_clause(s.get("includeAnime"), s.get("excludeAnime"))
     try:
         out, _, _ = ai.ask_builtin(
             "You make word pairs for the party game Imposter (also called Undercover).",
-            f"Make {n + 2} word pairs about {about}. In each pair the two words must be different things that are similar "
+            f"Make {n + 2} word pairs about {about}.{clause} In each pair the two words must be different things that are similar "
             "enough that a vague clue fits both (like Ramen/Udon or Batman/Superman), but different enough that a sharp clue "
             "separates them. Everyone should know both words. 1-3 words each, no repeats. "
             'Return only JSON: {"pairs": [["word", "similar word"], ...]}', timeout=25, text_first=True)
