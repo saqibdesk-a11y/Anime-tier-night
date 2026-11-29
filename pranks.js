@@ -84,7 +84,7 @@
 
   /* ---------- sound: effects from /sounds, played through Web Audio ---------- */
   let sound = (()=>{ try{ return localStorage.getItem("gn:prankSound") !== "off"; }catch(e){ return true; } })(), ctx = null;
-  const buffers = {}, VOL = {whoosh:.35};
+  const buffers = {}, VOL = {whoosh:.35, bomb:.85}, MAX_DUR = {bomb: 2.1};
   function audio(){
     if(!ctx){ try{ ctx = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){ return null; } }
     if(ctx.state === "suspended") ctx.resume().catch(()=>{});
@@ -101,8 +101,15 @@
     const c = audio(); if(!c) return;
     const buf = await load(name); if(!buf) return;
     const src = c.createBufferSource(), g = c.createGain();
-    src.buffer = buf; g.gain.value = VOL[name] ?? 1;
+    const vol = VOL[name] ?? 1;
+    const cap = MAX_DUR[name] || 0;
+    src.buffer = buf; g.gain.setValueAtTime(vol, c.currentTime);
+    if(cap > 0 && buf.duration > cap){
+      g.gain.setValueAtTime(vol, c.currentTime + Math.max(0.1, cap - 0.3));
+      g.gain.linearRampToValueAtTime(0.0001, c.currentTime + cap);
+    }
     src.connect(g); g.connect(c.destination); src.start();
+    if(cap > 0 && buf.duration > cap) src.stop(c.currentTime + cap + 0.03);
   }
   const SOUND = new Proxy({}, {get: (_, name) => () => playSound(name)});
 
