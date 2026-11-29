@@ -317,6 +317,9 @@
     "Mute sound": "كتم الصوت",
     "Unmute sound": "تشغيل الصوت",
     "Fart": "فرقعة",
+    "Bomb": "قنبلة",
+    "Duck": "بطة",
+    "Pigeon": "حمامة",
     "Firecracker": "مفرقعة نارية",
     "Water balloon": "بالون ماء",
     "Curse charm": "تعويذة لعنة",
@@ -1881,7 +1884,7 @@
   }
 
   /* ---------- Site Version, Silent Auto-Update & Major-Release "What's New" Popup ---------- */
-  const APP_VERSION = window.__AGN_VER__ || "2.7.2";
+  const APP_VERSION = window.__AGN_VER__ || "2.7.3";
   const CHANGELOG_VER = "2.7"; // Only bump for major feature drops — silent hotfixes never spam What's New!
   const CHANGELOG = {
     version: APP_VERSION,

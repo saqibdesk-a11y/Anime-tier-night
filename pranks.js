@@ -9,7 +9,9 @@
 (function(){
   const KINDS = {
     fart:        {e:"💨", name:"Fart",          verb:"farted on"},
-    firecracker: {e:"🧨", name:"Firecracker",   verb:"lit a firecracker under"},
+    bomb:        {e:"💣", name:"Bomb",          verb:"dropped a bomb on"},
+    duck:        {e:"🦆", name:"Duck",          verb:"threw a duck at"},
+    pigeon:      {e:"🕊️", name:"Pigeon",        verb:"fed a pigeon to"},
     balloon:     {e:"💦", name:"Water balloon", verb:"soaked"},
     curse:       {e:"📜", name:"Curse charm",   verb:"cursed"},
     goldfish:    {e:"🐟", name:"Goldfish",      verb:"slapped a goldfish on"},
@@ -77,7 +79,7 @@
   let act = null, seatOf = pid => anyFace(pid), room = null, me = null, seen = null, close = null, backBtn = null;
   const fab = document.createElement("button");
   fab.className = "pk-fab"; fab.type = "button"; fab.hidden = true; fab.title = "Prank someone"; fab.setAttribute("aria-label", "Prank someone");
-  fab.innerHTML = '<span>🧨</span><b hidden></b>';
+  fab.innerHTML = '<span>💣</span><b hidden></b>';
   const feed = document.createElement("div"); feed.className = "pk-feed"; feed.setAttribute("aria-live", "polite");
 
   /* ---------- sound: effects from /sounds, played through Web Audio ---------- */
@@ -143,8 +145,12 @@
 
   const IMPACT = {
     fart(p, pid){ burst(p, ["💨","☁️"], 9, p.w*.9, 1400, 10); mark(pid, '<span style="font-size:22px;position:absolute;right:-10px;top:-10px">🤢</span>', 4000); },
-    firecracker(p, pid){ burst(p, ["✨","💥","🔸"], 14, p.w*1.2, 800); shake(pid);
-      mark(pid, '', 6000, "pk-soot"); },
+    bomb(p, pid){ burst(p, ["💥","🔥","💣","💨"], 18, p.w*1.45, 950, 15); shake(pid);
+      mark(pid, '<span style="font-size:24px;position:absolute;right:-8px;top:-10px">💥</span>', 6000, "pk-soot"); },
+    duck(p, pid){ shake(pid); burst(p, ["🦆","🪶","💦"], 10, p.w*1.05, 1100, 25);
+      mark(pid, '<span style="position:absolute;left:50%;top:-34%;transform:translateX(-50%);font-size:28px;animation:pkbob .8s ease-in-out infinite">🦆</span>', 6500); },
+    pigeon(p, pid){ shake(pid); burst(p, ["🕊️","🪶","🍞","🌾"], 12, p.w*1.1, 1250, 35);
+      mark(pid, '<span style="position:absolute;left:50%;top:-34%;transform:translateX(-50%);font-size:28px;animation:pkbob .9s ease-in-out infinite">🕊️</span><span style="position:absolute;right:-6px;bottom:-6px;font-size:18px">🍞</span>', 6500); },
     balloon(p, pid){ burst(p, ["💧","💦"], 12, p.w, 900); mark(pid, '<span style="position:absolute;inset:0;border-radius:50%;background:linear-gradient(180deg,rgba(90,170,255,.55),rgba(90,170,255,.15));"></span><span style="position:absolute;bottom:-14px;left:40%;font-size:16px">💧</span>', 5000); },
     curse(p, pid){ mark(pid, '<span style="position:absolute;left:50%;top:-6%;transform:translateX(-50%) rotate(-6deg);width:34%;height:96%;background:#F7EED7;border:2px solid #B3261E;border-radius:3px;box-shadow:0 4px 10px rgba(0,0,0,.4);display:grid;place-items:center;color:#B3261E;font:900 14px/1 serif;writing-mode:vertical-rl">呪</span>', 8000);
       burst(p, ["💜","✴️"], 6, p.w*.8, 1200); },
