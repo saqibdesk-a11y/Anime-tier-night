@@ -282,6 +282,10 @@ def begin_game(code):
     with lock:
         room = rooms.get(code)
         settings = dict(room["settings"]) if room else None
+        if room and settings and not settings.get("includeAnime"):
+            w, _ = media.room_watched_anime(room, settings.get("excludeAnime"))
+            if w:
+                settings["includeAnime"] = w
     if not settings:
         return
     words = make_words(settings, settings["size"])

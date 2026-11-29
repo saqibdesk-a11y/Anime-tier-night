@@ -545,7 +545,7 @@ function renderLobby(){
     <div><span>Drawing</span><span style="text-align:right">${esc(room.categoryLabel)}</span></div></div>
     ${room.visionAI.length ? "" : '<p class="hint" style="color:var(--danger)">No AI that can see pictures is set up on this server, so AI scoring and roasts will not work.</p>'}
     <div class="me-row">${avatar(room.players[me.pid].name)}<div><b>${esc(room.players[me.pid].name)}</b><div><button class="btn small" id="avBtn" type="button">${Avatars.src(room.players[me.pid]) ? "Change avatar" : "Choose your avatar"}</button></div></div></div>
-    ${(room.category==="anime" || room.category==="mix" || room.category==="custom") && window.AnimeFilter ? `<div>${AnimeFilter.button(room, !!hostKey)}</div>` : ""}
+    ${(room.category==="anime" || room.category==="mix" || room.category==="custom") && window.AnimeFilter ? `<div style="display:flex;gap:8px;flex-wrap:wrap">${AnimeFilter.playerButton(room.players[me.pid], room)}${AnimeFilter.button(room, !!hostKey)}</div>` : ""}
     ${hostKey ? `<button class="btn primary" data-h="start">Start the game</button>` : '<p class="hint">Waiting for the host to start.</p>'}${HowTo.button("draw","margin-top:0")}</div>`;
   let people;
   if(room.mode === "team"){
@@ -558,7 +558,10 @@ function renderLobby(){
   }
   $("#vLobby").innerHTML = `<div class="lobby-grid">${rules}${people}</div>`;
   $("#avBtn").onclick = ()=>Avatars.open(act);
-  if(window.AnimeFilter) AnimeFilter.bind($("#vLobby"), room, !!hostKey, x => act("settings", x).catch(err=>toast(err.message)));
+  if(window.AnimeFilter){
+    AnimeFilter.bind($("#vLobby"), room, !!hostKey, x => act("settings", x).catch(err=>toast(err.message)));
+    AnimeFilter.bindPlayer($("#vLobby"), room.players[me.pid], animes => act("myanimes", {animes}));
+  }
 }
 
 /* ---------- drawing ----------

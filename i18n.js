@@ -146,6 +146,18 @@
     "Turn Timer": "مؤقت الدور",
     "Hints": "التلميحات",
     "3 Hints": "3 تلميحات",
+    "Questions": "عدد الأسئلة",
+    "2 Easy": "2 سهل",
+    "3 Med": "3 وسط",
+    "5 Hard": "5 صعب",
+    "Extra Hints": "تلميحات إضافية",
+    "Your Info:": "معلوماتك:",
+    "Final Guess!": "التخمين الأخير!",
+    "🎯 Final Guess! (0 questions left)": "🎯 التخمين الأخير! (0 أسئلة متبقية)",
+    "Time to lock in your guess!": "حان وقت تأكيد تخمينك!",
+    "Out of guesses this round — cheer on the rest of the table!": "انتهت محاولاتك هذه الجولة — شجّع البقية!",
+    "Thinking…": "يفكّر…",
+    "Sign in": "دخول",
     "Deal Cards & Sit Down": "وزّع البطاقات واجلسوا",
     "Waiting for at least 2 players…": "بانتظار لاعبين على الأقل…",
     "Waiting for the host to deal the cards…": "بانتظار المضيف لتوزيع البطاقات…",
@@ -1869,28 +1881,28 @@
   }
 
   /* ---------- Site Version, Silent Auto-Update & Major-Release "What's New" Popup ---------- */
-  const APP_VERSION = window.__AGN_VER__ || "2.6";
-  const CHANGELOG_VER = "2.6"; // Only bump for major feature drops — silent hotfixes never spam What's New!
+  const APP_VERSION = window.__AGN_VER__ || "2.7";
+  const CHANGELOG_VER = "2.7"; // Only bump for major feature drops — silent hotfixes never spam What's New!
   const CHANGELOG = {
     version: APP_VERSION,
     en: {
       title: "What's New in Game Night",
       cta: "Awesome, let's play!",
       items: [
-        ["🪑", "Brand-New Who Am I? Tabletop", "Everyone around the circular table literally becomes their secret character—except you (?). Questions & glowing Discord VC cards glide cleanly onto the center felt."],
-        ["❓", "Mid-Game Rules Button Everywhere", "Tap the new ? icon in the top bar of any running game to view crystal-clear, simplified instructions in English & Arabic anytime."],
-        ["🏷️", "Classic Famous Game Names", "Renamed games to their iconic names so everyone knows them instantly: UNO, Skull, Fake Artist, Gartic Phone, Quiplash, Wavelength & Who Am I?"],
-        ["🎯", "Include / Exclude Animes & Wavelength Fix", "Filter specific animes in or out across every anime game (with saved group defaults!), plus fixed Arabic RTL sliders and real avatar pins in Wavelength."],
+        ["🚫", "Finally: Ban Shows Like Detective Conan!", "Tired of staring at a Detective Conan character nobody in the call has ever seen? Ban shows like Detective Conan—or let every player pick 3+ animes they actually know (no max!) right in the lobby."],
+        ["👤", "Optional Accounts & Watched Anime", "Sign up with just a username, password & security question (no email!) and save your watched anime so games always deal characters & songs you recognize."],
+        ["🪑", "Who Am I? Tabletop & Smart Question Budget", "Set 2, 3, 5, or ∞ questions per player with auto-scaled difficulty + automatic Starter Info for everyone around the circular table."],
+        ["❓", "Mid-Game Rules, Famous Names & Wavelength Fixes", "Always-on ? rules button in every game, famous names (UNO, Skull, Fake Artist, Gartic Phone, Quiplash, Wavelength), and fixed Arabic RTL slider + avatar pins."],
       ],
     },
     ar: {
       title: "جديد ليلة ألعاب الأنمي",
       cta: "رائع، لنلعب!",
       items: [
-        ["🪑", "طاولة جديدة كلياً للعبة من أنا؟", "كل لاعب حول الطاولة الدائرية يتحوّل لشخصيته السرية — ما عداك أنت (؟). تنزلق بطاقات الأسئلة وبطاقة ديسكورد الصوتية بسلاسة إلى منتصف الطاولة."],
-        ["❓", "زر التعليمات متاح أثناء اللعب دائماً", "اضغط على أيقونة ? الجديدة في الشريط العلوي بأي لعبة لقراءة شرح مبسّط وواضح بالعربية والإنجليزية في أي وقت."],
-        ["🏷️", "أسماء الألعاب الشهيرة المعروفة", "تحديث أسماء الألعاب لأسمائها الأصلية المعروفة: أونو، سكال، الرسام المزوّر، جارتيك فون، كويبلاش، ويف لينث، ومن أنا؟"],
-        ["🎯", "فلتر تضمين واستبعاد الأنميات وإصلاح ويف لينث", "استبعد أو اختر أنميات محددة في جميع ألعاب الأنمي (مع حفظ إعدادات مجموعتك!)، بالإضافة لإصلاح مؤشر العربية وإظهار صور اللاعبين في ويف لينث."],
+        ["🚫", "وأخيراً: احظر أنميات مثل المحقق كونان!", "تعبت من ظهور شخصيات المحقق كونان التي لم يشاهدها أحد في المكالمة؟ احظر أنميات مثل المحقق كونان — أو دع كل لاعب يختار 3 أنميات فأكثر يعرفها (بدون حد أقصى!) مباشرة في الردهة."],
+        ["👤", "حسابات اختيارية وقائمة الأنميات المشاهدة", "سجّل باسم مستخدم وكلمة مرور وسؤال أمان فقط (بدون بريد!) واحفظ الأنميات التي شاهدتها لتظهر لك شخصيات وأغانٍ تعرفها فعلاً."],
+        ["🪑", "من أنا؟ بعدد الأسئلة ومعلومات البداية التلقائية", "اختر 2 أو 3 أو 5 أسئلة لكل لاعب مع تعديل الصعوبة تلقائياً ومعلومات بداية مجانية للجميع حول الطاولة الدائرية."],
+        ["❓", "التعليمات أثناء اللعب وأسماء الألعاب وإصلاح ويف لينث", "زر ? للتعليمات داخل كل لعبة، الأسماء الشهيرة (أونو، سكال، جارتيك فون، كويبلاش، ويف لينث)، وإصلاح مؤشر العربية وصور اللاعبين."],
       ],
     },
   };

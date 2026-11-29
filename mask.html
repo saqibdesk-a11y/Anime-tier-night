@@ -461,6 +461,21 @@ main.stage{
 }
 .qchip:hover{border-color:var(--acc);color:var(--fg)}
 
+/* Default Starter Info Banner shown automatically above dock */
+.starter-bar{
+  width:min(580px,100%);box-sizing:border-box;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding:10px 14px;border-radius:15px;
+  background:linear-gradient(135deg,rgba(var(--acc-rgb),.14),rgba(14,165,233,.08));
+  border:1px solid rgba(var(--acc-rgb),.38);
+  font:700 13px/1.35 var(--body);color:#D9FFF1;
+}
+.starter-bar .sb-q{
+  flex:none;font:800 12px var(--mono);padding:4px 10px;border-radius:999px;
+  background:rgba(6,12,24,.7);border:1px solid rgba(255,209,92,.48);color:#FFE494;
+}
+.starter-bar .sb-q.zero{border-color:#FF4D6D;background:rgba(255,77,109,.22);color:#FFD0D9}
+
 /* Compact wrong-guess override banner */
 .wrong-pill{
   width:min(580px,100%);box-sizing:border-box;
@@ -901,6 +916,7 @@ function renderLobby(){
       <div class="row" style="justify-content:space-between">
         <div class="row" style="gap:6px">
           <button type="button" class="btn sm ${deckKey === "custom" ? "pri" : "ghost"}" id="customToggle" ${host ? "" : "disabled"}>✨ Custom AI Topic</button>
+          ${window.AnimeFilter ? AnimeFilter.playerButton(P(me.pid), room) : ""}
           ${window.AnimeFilter ? AnimeFilter.button(s, host) : ""}
         </div>
         ${isAnime ? `<button type="button" class="btn sm ghost" id="genreToggle">🏷️ Anime Genres ${selGenres.length ? `(${selGenres.length})` : ""}</button>` : ""}
@@ -920,9 +936,9 @@ function renderLobby(){
 
       <div class="opt-bar">
         <div class="opt-box">
-          <label>Rounds</label>
+          <label>Questions</label>
           <div class="seg">
-            ${[1,2,3].map(n => `<button type="button" class="${s.rounds === n ? "on" : ""}" data-set="rounds" data-val="${n}" ${host ? "" : "disabled"}>${n}</button>`).join("")}
+            ${[[2,"2 Easy"],[3,"3 Med"],[5,"5 Hard"],[0,"∞"]].map(([v,lbl]) => `<button type="button" class="${(s.maxQuestions ?? 5) === v ? "on" : ""}" data-set="maxQuestions" data-val="${v}" ${host ? "" : "disabled"}>${lbl}</button>`).join("")}
           </div>
         </div>
         <div class="opt-box">
@@ -932,9 +948,9 @@ function renderLobby(){
           </div>
         </div>
         <div class="opt-box">
-          <label>Hints</label>
+          <label>Extra Hints</label>
           <div class="seg">
-            <button type="button" class="${hintsOn ? "on" : ""}" data-set="hints" data-val="helpful" ${host ? "" : "disabled"}>3 Hints</button>
+            <button type="button" class="${hintsOn ? "on" : ""}" data-set="hints" data-val="helpful" ${host ? "" : "disabled"}>On</button>
             <button type="button" class="${!hintsOn ? "on" : ""}" data-set="hints" data-val="off" ${host ? "" : "disabled"}>Off</button>
           </div>
         </div>
@@ -986,7 +1002,10 @@ function renderLobby(){
   }
   const gt = $("#genreToggle");
   if(gt) gt.onclick = () => { showGenres = !showGenres; renderLobby(); };
-  if(window.AnimeFilter) AnimeFilter.bind($("#stage"), s, host, next => doAct("settings", next));
+  if(window.AnimeFilter){
+    AnimeFilter.bind($("#stage"), s, host, next => doAct("settings", next));
+    AnimeFilter.bindPlayer($("#stage"), P(me.pid), animes => act("myanimes", {animes}));
+  }
 }
 
 /* ---------- 2. Loading ---------- */
@@ -1072,12 +1091,18 @@ function renderTable(){
   const fy = (Math.sin(activePos.rad) * 125).toFixed(1) + "px";
 
   const solvedSet = new Set(t.solved || []);
+  const finSet = new Set(t.finished || []);
+  const maxQ = t.maxQuestions ?? 5;
+  const qAskedMap = t.questionsAsked || {};
+  const myAsked = qAskedMap[me.pid] || 0;
+  const myQLeft = maxQ > 0 ? Math.max(0, maxQ - myAsked) : null;
   const myCard = (t.cards || {})[me.pid] || {};
   const myHintsUsed = myCard.hintsUsed || 0;
   const myMaxHints = myCard.maxHints || 0;
   const mySolved = solvedSet.has(me.pid);
+  const myFinished = finSet.has(me.pid);
   const inRound = order.includes(me.pid);
-  const myTurn = inRound && t.turnPid === me.pid && !mySolved;
+  const myTurn = inRound && t.turnPid === me.pid && !mySolved && !myFinished;
   const myLogCount = (t.myLog || []).length + (t.myHints || []).length + (t.myNudges || []).length;
 
   // Build Big Identity Seats (no separate profile pics — everyone literally BECOMES their card!)
@@ -1153,13 +1178,21 @@ function renderTable(){
       </div>`;
   } else {
     const turnName = activePid ? (activePid === me.pid ? "Your Turn!" : P(activePid).name) : "Round Complete";
+    const activeLeft = (activePid && maxQ > 0) ? Math.max(0, maxQ - (qAskedMap[activePid] || 0)) : null;
     centerHtml = `
       <div class="idle-medallion">
-        <span class="rnd">Round ${(room.round || 0) + 1} / ${(room.settings || {}).rounds || 2}</span>
+        <span class="rnd">${maxQ > 0 ? (activeLeft === 0 ? "Final Guess!" : `${activeLeft}/${maxQ} Qs left`) : `Round ${(room.round || 0) + 1}`}</span>
         <span class="who" ${activePid && activePid !== me.pid ? `data-no-i18n="1"` : ""}>${esc(turnName)}</span>
-        <span class="sub-hint">${activePid === me.pid ? "Ask, Guess, or ask on VC" : "Thinking of a question…"}</span>
+        <span class="sub-hint">${activePid === me.pid ? (activeLeft === 0 ? "Time to lock in your guess!" : "Ask, Guess, or ask on VC") : "Thinking…"}</span>
       </div>`;
   }
+
+  // Default Starter Info Banner (shown automatically to every unsolved player!)
+  const starterHtml = (inRound && !mySolved && t.myStarter) ? `
+    <div class="starter-bar">
+      <span>📋 <b>Your Info:</b> <span data-no-i18n="1">${esc(t.myStarter)}</span></span>
+      ${maxQ > 0 ? `<span class="sb-q ${myQLeft === 0 ? "zero" : ""}">${myQLeft === 0 ? "Final Guess!" : `${myQLeft}/${maxQ} Qs left`}</span>` : ""}
+    </div>` : "";
 
   // Wrong-guess quick Host override pill
   const lastWrong = (t.wrongGuesses || []).slice(-1)[0];
@@ -1170,7 +1203,7 @@ function renderTable(){
     </div>` : "";
 
   // Focused Bottom Dock (1 clean state at a time!)
-  const dockHtml = buildDock(t, myTurn, mySolved, inRound, myHintsUsed, myMaxHints);
+  const dockHtml = buildDock(t, myTurn, mySolved, myFinished, inRound, myHintsUsed, myMaxHints, myQLeft, maxQ);
 
   $("#stage").innerHTML = `
     <div class="play-wrap">
@@ -1192,6 +1225,7 @@ function renderTable(){
         ${seatsHtml}
       </div>
 
+      ${starterHtml}
       ${wrongHtml}
       ${dockHtml}
     </div>`;
@@ -1199,11 +1233,11 @@ function renderTable(){
   wireTableEvents(t);
 }
 
-function buildDock(t, myTurn, mySolved, inRound, myHintsUsed, myMaxHints){
+function buildDock(t, myTurn, mySolved, myFinished, inRound, myHintsUsed, myMaxHints, myQLeft, maxQ){
   const q = t.question;
   const stage = t.turnStage || "choose";
   const hintsLeft = Math.max(0, myMaxHints - myHintsUsed);
-  const hintBtn = (!mySolved && inRound && hintsLeft > 0)
+  const hintBtn = (!mySolved && !myFinished && inRound && hintsLeft > 0)
     ? `<button type="button" class="btn sm ghost" id="hintBtn">💡 Hint (${hintsLeft})</button>` : "";
 
   // Case A: Someone else asked a question -> BIG 3-button Yes / Kinda / No voting dock!
@@ -1235,15 +1269,32 @@ function buildDock(t, myTurn, mySolved, inRound, myHintsUsed, myMaxHints){
       </div>`;
   }
 
-  // Case C: YOUR turn to choose (Ask / Guess / Asked on VC)
+  // Case C: YOUR turn to choose (Ask / Guess / Asked on VC, OR Final Guess if 0 Qs left!)
   if(myTurn && stage === "choose"){
+    const mustGuess = maxQ > 0 && myQLeft === 0;
+    if(mustGuess || dockMode === "guess"){
+      return `
+        <form class="dock your-turn" id="guessForm">
+          <div class="dock-head">
+            <span class="dock-title">${mustGuess ? "🎯 Final Guess! (0 questions left)" : "🎯 Who do you think you are?"}</span>
+            <div class="row" style="gap:6px">
+              ${hintBtn}
+              ${mustGuess ? "" : `<button type="button" class="btn sm ghost" id="cancelDock">✕</button>`}
+            </div>
+          </div>
+          <div class="row">
+            <input class="inp" id="guessInp" maxlength="50" placeholder="Type the character or anime name…" autofocus required style="flex:1">
+            <button type="submit" class="btn gold">Lock Guess!</button>
+          </div>
+        </form>`;
+    }
     if(dockMode === "ask"){
       const s = room.settings || {};
       const chipKey = s.assign === "friends" ? "friends" : (QUICK_Q[s.mode] ? s.mode : "mix");
       return `
         <form class="dock your-turn" id="askForm">
           <div class="dock-head">
-            <span class="dock-title">💬 Slide a Yes/No Question</span>
+            <span class="dock-title">💬 Slide a Yes/No Question ${maxQ > 0 ? `(${myQLeft}/${maxQ} left)` : ""}</span>
             <button type="button" class="btn sm ghost" id="cancelDock">✕</button>
           </div>
           <div class="qchips">
@@ -1255,23 +1306,10 @@ function buildDock(t, myTurn, mySolved, inRound, myHintsUsed, myMaxHints){
           </div>
         </form>`;
     }
-    if(dockMode === "guess"){
-      return `
-        <form class="dock your-turn" id="guessForm">
-          <div class="dock-head">
-            <span class="dock-title">🎯 Who do you think you are?</span>
-            <button type="button" class="btn sm ghost" id="cancelDock">✕</button>
-          </div>
-          <div class="row">
-            <input class="inp" id="guessInp" maxlength="50" placeholder="Type the character or anime name…" autofocus required style="flex:1">
-            <button type="submit" class="btn gold">Lock Guess!</button>
-          </div>
-        </form>`;
-    }
     return `
       <div class="dock your-turn">
         <div class="dock-head">
-          <span class="dock-title">✨ Your turn at the table</span>
+          <span class="dock-title">✨ Your turn ${maxQ > 0 ? `(${myQLeft}/${maxQ} Qs left)` : ""}</span>
           <div class="row" style="gap:6px">
             ${hintBtn}
             <button type="button" class="btn sm ghost" id="skipSelfBtn">Skip</button>
@@ -1285,15 +1323,16 @@ function buildDock(t, myTurn, mySolved, inRound, myHintsUsed, myMaxHints){
       </div>`;
   }
 
-  // Case D: Waiting / Unmasked / Spectating
+  // Case D: Waiting / Unmasked / Finished / Spectating
   const who = t.turnPid ? P(t.turnPid).name : "";
   const msg = mySolved ? "👑 You unmasked yourself! Cheer on the table."
+    : myFinished ? "Out of guesses this round — cheer on the rest of the table!"
     : !inRound ? "Watching this round — you'll sit in next round!"
-    : `Waiting for ${who}… (tap any friend's card to zoom or send a 1-word hint)`;
+    : `Waiting for ${who}… (tap any friend's portrait to zoom or send a 1-word hint)`;
   return `
     <div class="dock">
       <div class="dock-sub">
-        <span style="font:700 13.5px var(--body);color:var(--muted)" ${!mySolved && inRound ? `data-no-i18n="1"` : ""}>${esc(msg)}</span>
+        <span style="font:700 13.5px var(--body);color:var(--muted)" ${!mySolved && !myFinished && inRound ? `data-no-i18n="1"` : ""}>${esc(msg)}</span>
         <div class="row" style="gap:6px">
           ${hintBtn}
           ${isHost() ? `<button type="button" class="btn sm ghost" id="hostSkipBtn">Skip turn</button>` : ""}
@@ -1476,12 +1515,13 @@ function renderRoundOver(){
           </div>`).join("")}
       </div>
       ${isHost()
-        ? `<button type="button" class="btn pri" id="nextRndBtn">${more ? "Next Round →" : "Final Results 🏆"}</button>`
+        ? `<div class="row"><button type="button" class="btn pri" id="nextRndBtn" style="flex:1">Next Round →</button><button type="button" class="btn ghost" id="finishBtn">Final Results 🏆</button></div>`
         : `<div class="sub">Waiting for the host…</div>`}
     </div>`;
 
   document.querySelectorAll("[data-award]").forEach(b => b.onclick = () => doAct("award", {pid: b.dataset.award}));
   const nb = $("#nextRndBtn"); if(nb) nb.onclick = () => doAct("next");
+  const fb = $("#finishBtn"); if(fb) fb.onclick = () => doAct("finish");
 }
 
 /* ---------- 6. Final Podium ---------- */

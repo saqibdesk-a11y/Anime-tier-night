@@ -280,7 +280,7 @@ def _anime_terms(name):
     return [t for t in terms if len(t) >= 2]
 
 
-def clean_anime_list(raw):
+def clean_anime_list(raw, limit=60):
     if not isinstance(raw, (list, tuple)):
         return []
     out, seen = [], set()
@@ -290,7 +290,7 @@ def clean_anime_list(raw):
         if s and k and k not in seen:
             seen.add(k)
             out.append(s)
-        if len(out) >= 16:
+        if limit and len(out) >= limit:
             break
     return out
 
@@ -339,3 +339,37 @@ def anime_prompt_clause(include=None, exclude=None):
     if exc:
         parts.append("NEVER use characters, titles, items, or references from these excluded anime: " + ", ".join(exc) + ".")
     return (" " + " ".join(parts)) if parts else ""
+
+
+def room_watched_anime(room, exclude=None):
+    """Smart group watched-anime list for all active players in a room who set watchedAnime.
+    Prioritizes anime watched by 2+ players (shared knowledge!), then includes remaining watched shows."""
+    players = (room or {}).get("players") or {}
+    exc = clean_anime_list(exclude)
+    counts, label_for = {}, {}
+    contributors = 0
+    for p in players.values():
+        if p.get("wantSitout") or p.get("sitout"):
+            continue
+        wl = p.get("watchedAnime") or []
+        if not wl:
+            continue
+        contributors += 1
+        seen_p = set()
+        for nm in wl:
+            k = _norm_anime(nm)
+            if not k or k in seen_p:
+                continue
+            if exc and anime_matches_any([nm], exc):
+                continue
+            seen_p.add(k)
+            counts[k] = counts.get(k, 0) + 1
+            label_for.setdefault(k, nm)
+    if not counts:
+        return [], contributors
+    ranked = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
+    shared = [label_for[k] for k, c in ranked if c >= 2]
+    all_w = [label_for[k] for k, _ in ranked]
+    # Prefer shared shows when 3+ shared shows exist; otherwise use union so pool stays rich!
+    chosen = shared if len(shared) >= 3 else all_w
+    return chosen[:60], contributors

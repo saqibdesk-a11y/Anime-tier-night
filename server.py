@@ -18,6 +18,7 @@ import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import accounts
 import bluff_game
 import clash_game
 import codenames_game
@@ -42,7 +43,7 @@ GAMES = {
 }  # every game module has the same hooks
 
 PORT = int(os.environ.get("PORT", "8000"))
-APP_VERSION = "2.6"
+APP_VERSION = "2.7"
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(HERE, "rooms.json")
 TIERS = ["S", "A", "B", "C", "D", "F"]
@@ -243,6 +244,7 @@ def inject_og(raw_bytes, path, qs, proto, host):
         f'\n<script src="/juice.js?v={APP_VERSION}"></script>'
         f'\n<script src="/i18n.js?v={APP_VERSION}"></script>'
         f'\n<script src="/animefilter.js?v={APP_VERSION}"></script>'
+        f'\n<script src="/account.js?v={APP_VERSION}"></script>'
     ).encode("utf-8")
     out = raw_bytes
     low = out.lower()
@@ -589,12 +591,16 @@ _portrait_lock = threading.Lock()
 
 
 def characters_for_animes(anime_names):
-    """Fetch & cache up to 24 portrait-rich AniList characters for each included anime series."""
-    names = media.clean_anime_list(anime_names)
+    """Fetch & cache up to 24 portrait-rich AniList characters for included anime series."""
+    names = media.clean_anime_list(anime_names, limit=60)
     if not names:
         return []
+    sample = list(names)
+    if len(sample) > 8:
+        random.shuffle(sample)
+        sample = sample[:8]
     out, seen = [], set()
-    for nm in names[:6]:
+    for nm in sample:
         key = nm.lower()
         cached = _show_chars_cache.get(key)
         if cached is None:
@@ -1302,6 +1308,10 @@ class Handler(BaseHTTPRequestHandler):
         if parts == ["api", "animes"]:
             return self.send_json({"animes": anime_catalog()}, cache="public, max-age=300")
 
+        if parts == ["api", "auth", "me"]:
+            tok = self.headers.get("X-Auth-Token") or (qs.get("token") or [""])[0]
+            return self.send_json({"user": accounts.get_by_token(tok), "questions": accounts.SECURITY_QUESTIONS})
+
         # the site's art: Werewolf role cards and festival scenes (made offline, see art/gen.py)
         if len(parts) == 3 and parts[0] == "img" and parts[1] in IMG_DIRS and re.fullmatch(r"[a-z0-9-]+\.(webp|jpg)", parts[2]):
             path = os.path.join(HERE, "img", parts[1], parts[2])
@@ -1400,6 +1410,41 @@ class Handler(BaseHTTPRequestHandler):
             except AIError as e:
                 return self.err(f"{PROVIDER_NAMES[provider]}: {e}", 502)
 
+        if len(parts) >= 3 and parts[:2] == ["api", "auth"]:
+            tok = self.headers.get("X-Auth-Token") or b.get("token") or ""
+            try:
+                if parts == ["api", "auth", "signup"]:
+                    res = accounts.signup(b.get("username"), b.get("password"), b.get("secQuestion"), b.get("secAnswer"), b.get("watchedAnime"))
+                    return self.send_json(res)
+                if parts == ["api", "auth", "login"]:
+                    return self.send_json(accounts.login(b.get("username"), b.get("password")))
+                if parts == ["api", "auth", "logout"]:
+                    accounts.logout(tok)
+                    return self.send_json({"ok": True})
+                if parts == ["api", "auth", "reset", "question"]:
+                    return self.send_json(accounts.reset_question(b.get("username")))
+                if parts == ["api", "auth", "reset", "confirm"]:
+                    return self.send_json(accounts.reset_password(b.get("username"), b.get("secAnswer"), b.get("newPassword")))
+                if parts == ["api", "auth", "profile"]:
+                    res = accounts.update_profile(tok, b.get("watchedAnime"), b.get("useWatched"), b.get("secQuestion"), b.get("secAnswer"))
+                    u = res["user"]
+                    uname_l = u["username"].lower()
+                    wl = u["watchedAnime"] if u["useWatched"] else []
+                    # Live-sync updated watchedAnime into any rooms this user is currently seated in!
+                    with lock:
+                        for rm in rooms.values():
+                            touched = False
+                            for p in rm.get("players", {}).values():
+                                if (p.get("account") or "").lower() == uname_l:
+                                    p["watchedAnime"] = list(wl)
+                                    touched = True
+                            if touched:
+                                changed(rm)
+                    return self.send_json(res)
+            except media.Refuse as e:
+                return self.err(str(e), e.status)
+            return self.err("Not found", 404)
+
         if parts == ["api", "rooms"]:
             with lock:
                 code = rid(4, "ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
@@ -1447,8 +1492,12 @@ class Handler(BaseHTTPRequestHandler):
                     return self.err("This room is full (30 players).")
                 pid = rid(8)
                 first_player = len(room["players"]) == 0
+                auth_u = accounts.get_by_token(self.headers.get("X-Auth-Token") or b.get("authToken") or "")
                 room["players"][pid] = {"name": name, "key": rid(16), "tiers": {t: [] for t in TIERS},
                                         "joined": time.time(), "done": False}
+                if auth_u:
+                    room["players"][pid]["account"] = auth_u["username"]
+                    room["players"][pid]["watchedAnime"] = list(auth_u["watchedAnime"]) if auth_u.get("useWatched", True) else []
                 if is_host or (first_player and not room.get("hostPid")):
                     room["hostPid"] = pid
                 media.touch(code, pid)
@@ -1466,6 +1515,18 @@ class Handler(BaseHTTPRequestHandler):
                 player["wantSitout"] = bool(b.get("sitout"))
                 changed(room)
                 return self.send_json({"ok": True})
+
+            if action == "myanimes":
+                if not player:
+                    return self.err("You're not in this room. Rejoin with your name.", 403)
+                if room.get("phase") != "lobby":
+                    return self.err("You can only change your anime picks in the lobby.", 409)
+                picked = media.clean_anime_list(b.get("animes") or [], limit=120)
+                if 0 < len(picked) < 3:
+                    return self.err("Pick at least 3 anime (or clear all) so everyone gets a fun variety!")
+                player["watchedAnime"] = picked
+                changed(room)
+                return self.send_json({"ok": True, "animes": picked})
 
             if action == "votehost":
                 if not player:
@@ -1553,6 +1614,10 @@ class Handler(BaseHTTPRequestHandler):
                         nr["players"][pid_x].update(avatar=px["avatar"], avatarAuto=bool(px.get("avatarAuto")))
                     if px.get("photo"):
                         nr["players"][pid_x]["photo"] = px["photo"]
+                    if px.get("account"):
+                        nr["players"][pid_x]["account"] = px["account"]
+                    if px.get("watchedAnime"):
+                        nr["players"][pid_x]["watchedAnime"] = list(px["watchedAnime"])
                     media.touch(new_code, pid_x)
                     if to in GAMES:
                         GAMES[to].on_join(nr, pid_x)
@@ -1782,6 +1847,7 @@ STATIC = {  # files the pages load: cached with ETag + gzip for instant zero-rel
     "/juice.js": ("text/javascript; charset=utf-8", "public, max-age=120, stale-while-revalidate=86400"),
     "/i18n.js": ("text/javascript; charset=utf-8", "public, max-age=120, stale-while-revalidate=86400"),
     "/animefilter.js": ("text/javascript; charset=utf-8", "public, max-age=120, stale-while-revalidate=86400"),
+    "/account.js": ("text/javascript; charset=utf-8", "public, max-age=120, stale-while-revalidate=86400"),
     "/sw.js": ("text/javascript; charset=utf-8", "no-cache"),
     "/festival.css": ("text/css; charset=utf-8", "public, max-age=120, stale-while-revalidate=86400"),
     "/manifest.webmanifest": ("application/manifest+json", "public, max-age=3600"),
@@ -1802,6 +1868,7 @@ PAGES = {
 
 def main():
     load()
+    accounts.start_persistence()
     for game in GAMES.values():
         game.setup(rooms, lock, changed, rid)
     codenames_game.gallery = avatar_gallery  # anime characters for the picture cards

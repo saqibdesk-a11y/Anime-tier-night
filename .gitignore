@@ -1,3 +1,4 @@
 rooms.json
+users.json
 *.tmp
 __pycache__/

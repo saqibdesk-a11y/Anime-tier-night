@@ -24,7 +24,7 @@ anime_gallery = None     # server.py sets this to anime_gallery (anime series)
 chars_for_animes = None  # server.py sets this to characters_for_animes
 resolve_portrait = None  # server.py sets this to resolve_portrait
 
-HOST_ACTIONS = ("start", "settings", "next", "skip", "award", "kick", "playagain")
+HOST_ACTIONS = ("start", "settings", "next", "finish", "skip", "award", "kick", "playagain")
 MIN_PLAYERS, MAX_PLAYERS = 2, 10
 ANSWER_SEC = 15
 
@@ -156,6 +156,9 @@ def clean_settings(b, old=None):
     turn_sec = int(pick("turnSec", 30))
     if turn_sec not in (0, 20, 30, 45, 60):
         turn_sec = max(0, min(90, turn_sec))
+    max_q = int(pick("maxQuestions", 5))
+    if max_q not in (0, 2, 3, 5, 7):
+        max_q = max(0, min(10, max_q))
     return {
         "mode": raw_mode,
         "category": raw_mode,  # kept for compatibility
@@ -166,6 +169,7 @@ def clean_settings(b, old=None):
         "assign": assign,
         "hints": hints,
         "turnSec": turn_sec,
+        "maxQuestions": max_q,
         "rounds": max(1, min(5, int(pick("rounds", 2)))),
     }
 
@@ -280,6 +284,78 @@ def card_hints(card, settings):
     return [h1, h2, h3]
 
 
+def starter_clue(card, settings):
+    """Default info automatically shown to every player at round start, calibrated to maxQuestions difficulty.
+    - 2 questions (Easy): show/category + vibe + starting letter so 2 sharp questions can solve it
+    - 3 questions (Medium): genre/era + word length pattern
+    - 5+ or unlimited (Classic/Hard): subtle genre/era or broad category only"""
+    max_q = int(settings.get("maxQuestions", 5))
+    kind = card.get("kind") or settings.get("mode") or "characters"
+    gs = card.get("genres") or []
+    era = era_label(card.get("year"))
+    clean = clean_card_name(card.get("name") or "")
+    first_letter = clean[0].upper() if clean else ""
+
+    vibe_bits = []
+    if gs:
+        vibe_bits.append(" / ".join(gs[:2]))
+    if era:
+        vibe_bits.append(era)
+    vibe = " · ".join(vibe_bits)
+
+    if max_q == 2:
+        parts = []
+        if kind == "characters" and card.get("show"):
+            parts.append(f"From {card['show']}")
+        elif card.get("show") and kind != "anime_title":
+            parts.append(card["show"])
+        if vibe:
+            parts.append(vibe)
+        if first_letter:
+            parts.append(f"Starts with '{first_letter}'")
+        return " · ".join(parts) or "Famous icon"
+
+    if max_q == 3:
+        parts = []
+        if vibe:
+            parts.append(vibe)
+        elif card.get("show"):
+            parts.append(f"World: {card['show']}")
+        pat = word_pattern(clean)
+        if pat:
+            parts.append(pat)
+        return " · ".join(parts) or "Well-known character"
+
+    # 5+ or unlimited: keep it genuinely intriguing, not too easy!
+    if vibe:
+        return vibe
+    if card.get("show") and kind not in ("characters", "anime_title"):
+        return f"Category: {card['show']}"
+    return "Popular icon · Ask smart Yes/No questions!"
+
+
+def difficulty_slice(pool, max_q, need):
+    """Adjust pool difficulty based on question budget: fewer questions = more famous/iconic characters."""
+    if not pool or len(pool) <= max(need + 2, 6):
+        return list(pool)
+    # Sort by popularity if favs exists (keep AniList popularity order otherwise)
+    ordered = sorted(pool, key=lambda c: c.get("favs", 0), reverse=True) if any(c.get("favs") for c in pool) else list(pool)
+    total = len(ordered)
+    if max_q == 2:
+        cut = max(need + 4, min(total, max(14, int(total * 0.25))))
+        return ordered[:cut]
+    if max_q == 3:
+        cut = max(need + 6, min(total, max(28, int(total * 0.55))))
+        return ordered[:cut]
+    # 5+ questions or unlimited: mix deeper cuts & supporting fan-favorites so it actually takes 4-5 questions!
+    if total >= need + 16:
+        skip = min(12, total // 6)
+        deeper = ordered[skip:]
+        if len(deeper) >= need + 4:
+            return deeper
+    return ordered
+
+
 def scope_label(settings):
     mode = settings.get("mode", "characters")
     gs = settings.get("genres") or []
@@ -355,6 +431,7 @@ def build_cards(settings, n):
     genres = settings.get("genres") or []
     inc = settings.get("includeAnime") or []
     exc = settings.get("excludeAnime") or []
+    max_q = int(settings.get("maxQuestions", 5))
 
     if mode == "anime_title":
         live = [a for a in (anime_gallery() if anime_gallery else []) if a.get("img")]
@@ -367,6 +444,7 @@ def build_cards(settings, n):
             fb = filter_by_genres(FALLBACK_ANIME, genres)
             fb_f = media.filter_anime(fb, inc, exc, get_names=lambda a: [a.get("name", ""), a.get("alias", "")])
             pool = fb_f if len(fb_f) >= min(n, 2) else (fb if len(fb) >= n else FALLBACK_ANIME[:])
+        pool = difficulty_slice(pool, max_q, n)
         chosen = random.sample(pool, min(n, len(pool)))
         cards = [{
             "name": clean_card_name(a["name"]),
@@ -397,6 +475,7 @@ def build_cards(settings, n):
                 chars = fchars
         pool = filter_by_genres(chars, genres) if len(chars) >= n else chars
         if len(pool) >= n:
+            pool = difficulty_slice(pool, max_q, n)
             return [{
                 "name": clean_card_name(c["name"]),
                 "show": c.get("show", ""),
@@ -446,6 +525,49 @@ def build_cards(settings, n):
     return hydrate_cards_portraits(cards, "character")
 
 
+def build_cards_for_players(settings, pids, player_watched):
+    """Build one card per player. If a player has watchedAnime (and host didn't lock includeAnime),
+    deal THAT player a card from their own watched anime scaled by maxQuestions difficulty!"""
+    n = len(pids)
+    mode = settings["mode"]
+    max_q = int(settings.get("maxQuestions", 5))
+    host_inc = settings.get("includeAnime") or []
+    exc = settings.get("excludeAnime") or []
+
+    # Per-player personalized dealing when players have watchedAnime in anime modes!
+    if settings.get("assign") != "friends" and not host_inc and mode in ("characters", "anime_title") and any(player_watched.get(p) for p in pids):
+        base_cards = build_cards(settings, n)
+        used_names = set()
+        result = {}
+        for i, pid in enumerate(pids):
+            wl = media.clean_anime_list(player_watched.get(pid) or [])
+            wl = [w for w in wl if not (exc and media.anime_matches_any([w], exc))]
+            picked = None
+            if wl:
+                p_set = {**settings, "includeAnime": wl}
+                cands = build_cards(p_set, min(6, max(3, n)))
+                for c in cands:
+                    ck = norm(c.get("name"))
+                    if ck and ck not in used_names:
+                        picked = c
+                        break
+            if not picked:
+                for c in base_cards:
+                    ck = norm(c.get("name"))
+                    if ck and ck not in used_names:
+                        picked = c
+                        break
+            if not picked and base_cards:
+                picked = base_cards[i % len(base_cards)]
+            if picked:
+                used_names.add(norm(picked.get("name")))
+                result[pid] = picked
+        return result
+
+    cards = build_cards(settings, n)
+    return {pid: cards[i % len(cards)] for i, pid in enumerate(pids)} if cards else {}
+
+
 def begin_round_thread(code, rnd):
     with lock:
         room = rooms.get(code)
@@ -455,11 +577,12 @@ def begin_round_thread(code, rnd):
         pids = [pid for pid, p in room["players"].items() if not p.get("wantSitout")][:MAX_PLAYERS]
         if len(pids) < MIN_PLAYERS:
             pids = list(room["players"])[:MAX_PLAYERS]
-    cards = build_cards(settings, len(pids))
+        player_watched = {pid: list((room["players"].get(pid) or {}).get("watchedAnime") or []) for pid in pids}
+    card_map = build_cards_for_players(settings, pids, player_watched)
     with lock:
         room = rooms.get(code)
         if room and room["phase"] == "starting":
-            setup_round(room, rnd, pids, cards)
+            setup_round(room, rnd, pids, card_map)
             changed(room)
 
 
@@ -474,7 +597,7 @@ def set_turn_timer(room):
         room["deadline"] = (time.time() + sec + 1) if sec else None
 
 
-def setup_round(room, rnd, pids, cards):
+def setup_round(room, rnd, pids, card_map):
     pids = [p for p in pids if p in room["players"]]
     if len(pids) < MIN_PLAYERS:
         room["phase"] = "lobby"
@@ -485,9 +608,11 @@ def setup_round(room, rnd, pids, cards):
     room["round"] = rnd
     room["g"] = {
         "order": pids,
-        "cards": {pid: cards[i % len(cards)] for i, pid in enumerate(pids)} if room["settings"]["assign"] == "auto" else {},
+        "cards": {pid: card_map[pid] for pid in pids if pid in card_map} if room["settings"]["assign"] == "auto" else {},
         "assignedBy": {},
         "solved": [],
+        "finished": [],
+        "questionsAsked": {pid: 0 for pid in pids},
         "turn": 0,
         "turnStage": "choose",  # "choose" (ask 1 question OR guess) -> "answer" (others vote Yes/No/Kinda)
         "question": None,
@@ -506,7 +631,8 @@ def setup_round(room, rnd, pids, cards):
 
 def unsolved(room):
     g = room["g"]
-    return [pid for pid in g["order"] if pid in room["players"] and pid not in g["solved"]]
+    fin = set(g.get("finished") or [])
+    return [pid for pid in g["order"] if pid in room["players"] and pid not in g["solved"] and pid not in fin]
 
 
 def current_pid(room):
@@ -522,6 +648,8 @@ def award_player(room, pid, by_host=False):
     if pid in g["solved"] or pid not in g["order"]:
         return False
     g["solved"].append(pid)
+    if pid in (g.get("finished") or []):
+        g["finished"].remove(pid)
     rank = len(g["solved"])
     base_pts = {1: 5, 2: 3, 3: 2}.get(rank, 1)
     used = g["hintsUsed"].get(pid, 0)
@@ -613,6 +741,9 @@ def public(room, viewer):
         cards_out = {}
         my_hints = []
         max_hints = 0 if room["settings"]["hints"] == "off" else 1 if room["settings"]["hints"] == "subtle" else 3
+        max_q = int(room["settings"].get("maxQuestions", 5))
+        q_asked = g.get("questionsAsked") or {}
+        my_starter = ""
         for pid, c in g["cards"].items():
             if reveal_all or pid != viewer or pid in g["solved"]:
                 cards_out[pid] = c
@@ -620,17 +751,23 @@ def public(room, viewer):
                 used = g["hintsUsed"].get(pid, 0)
                 all_h = card_hints(c, room["settings"])
                 my_hints = all_h[:min(used, max_hints)]
+                my_starter = starter_clue(c, room["settings"])
                 cards_out[pid] = {
                     "hidden": True,
                     "kind": c.get("kind") or room["settings"]["mode"],
                     "hintsUsed": used,
                     "maxHints": max_hints,
+                    "starter": my_starter,
                 }
         voters_need = len([p for p in g["order"] if p in room["players"] and g.get("question") and p != g["question"]["pid"]]) if g.get("question") else 0
         out = {
             "order": g["order"],
             "cards": cards_out,
             "solved": g["solved"],
+            "finished": g.get("finished") or [],
+            "questionsAsked": {pid: q_asked.get(pid, 0) for pid in g["order"]},
+            "maxQuestions": max_q,
+            "myStarter": my_starter,
             "turnPid": current_pid(room) if room["phase"] == "play" else None,
             "turnStage": g.get("turnStage", "choose"),
             "question": g["question"],
@@ -698,12 +835,17 @@ def player_action(room, action, b, pid):
             raise Refuse("Wait for your turn to ask.", 409)
         if g.get("turnStage") != "choose":
             raise Refuse("One question per turn! Wait for answers or end your turn.", 409)
+        max_q = int(room["settings"].get("maxQuestions", 5))
+        q_asked = g.setdefault("questionsAsked", {})
+        if max_q > 0 and q_asked.get(pid, 0) >= max_q:
+            raise Refuse("You've used all your questions — time for your Final Guess!", 409)
         voice = bool(b.get("voice"))
         text = " ".join(str(b.get("text") or "").split())[:120]
         if not text:
             text = "Asked out loud on Discord voice" if voice else ""
         if not text:
             raise Refuse("Type a question or tap Asked on Voice.")
+        q_asked[pid] = q_asked.get(pid, 0) + 1
         g["question"] = {"id": rid(6), "pid": pid, "text": text, "voice": voice, "votes": {}}
         g["turnStage"] = "answer"
         set_turn_timer(room)
@@ -741,6 +883,9 @@ def player_action(room, action, b, pid):
             award_player(room, pid)
         else:
             g["wrongGuesses"].append({"id": rid(6), "pid": pid, "text": text})
+            max_q = int(room["settings"].get("maxQuestions", 5))
+            if max_q > 0 and (g.get("questionsAsked") or {}).get(pid, 0) >= max_q:
+                g.setdefault("finished", []).append(pid)
             advance_turn(room)
         return True
     raise Refuse("Unknown action")
@@ -766,6 +911,12 @@ def host_action(room, action, b):
         target = b.get("pid")
         if not target or not award_player(room, target, by_host=True):
             raise Refuse("That player is already unmasked or not in this round.", 409)
+    elif action == "finish":
+        if ph in ("play", "roundover"):
+            room["phase"] = "final"
+            room["deadline"] = None
+        else:
+            raise Refuse("Nothing to finish.")
     elif action in ("next", "skip"):
         if ph == "assign":
             finish_assign(room)
@@ -775,11 +926,8 @@ def host_action(room, action, b):
             else:
                 room["phase"] = "roundover"
         elif ph == "roundover":
-            if room["round"] + 1 < room["settings"]["rounds"]:
-                room["phase"] = "starting"
-                threading.Thread(target=begin_round_thread, args=(room["code"], room["round"] + 1), daemon=True).start()
-            else:
-                room["phase"] = "final"
+            room["phase"] = "starting"
+            threading.Thread(target=begin_round_thread, args=(room["code"], room["round"] + 1), daemon=True).start()
         else:
             raise Refuse("Nothing to advance.")
     elif action == "kick":

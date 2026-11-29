@@ -547,11 +547,14 @@ function lobby(){
         <div><label for="sDiscuss">Discussion</label>${sel("sDiscuss", [[45,"45 sec"],[60,"1 min"],[90,"90 sec"],[120,"2 min"]], s.discussSec)}</div>
         <div><label for="sSpice">AI critic</label>${sel("sSpice", [["wholesome","Wholesome"],["spicy","Spicy"],["unhinged","Unhinged"]], s.spice)}</div>
       </div>
-      ${(s.category==="anime" || s.category==="mix" || s.category==="custom") && window.AnimeFilter ? `<div>${AnimeFilter.button(s, H)}</div>` : ""}
+      ${(s.category==="anime" || s.category==="mix" || s.category==="custom") && window.AnimeFilter ? `<div style="display:flex;gap:8px;flex-wrap:wrap">${AnimeFilter.playerButton(mine, room)}${AnimeFilter.button(s, H)}</div>` : ""}
       ${H ? `<button class="btn primary wide" data-host="start" ${ps.length<3?"disabled":""}>${ps.length<3?`Waiting for ${3-ps.length} more`:"Prepare the canvas"}</button>` : '<p class="hint" style="text-align:center">The host starts when everyone is ready.</p>'}</div>
     ${HowTo.button("forged")}`;
   $("#photoBtn").onclick = ()=>Avatars.open(act);
-  if(window.AnimeFilter) AnimeFilter.bind($("#stage"), s, H, x => act("settings", x).catch(err=>toast(err.message)));
+  if(window.AnimeFilter){
+    AnimeFilter.bind($("#stage"), s, H, x => act("settings", x).catch(err=>toast(err.message)));
+    AnimeFilter.bindPlayer($("#stage"), mine, animes => act("myanimes", {animes}));
+  }
   if(H){
     const send = x => act("settings", x).catch(err=>toast(err.message));
     document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>send({mode:b.dataset.mode}));

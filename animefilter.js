@@ -282,5 +282,135 @@
     });
   }
 
-  window.AnimeFilter = {button, open, bind, loadCatalog};
+  /* ---------- Per-Player Lobby Anime Picker (min 3, unlimited max!) ---------- */
+  function playerButton(mePlayer, room){
+    const mine = (mePlayer && mePlayer.watchedAnime) || [];
+    const players = (room && room.players) ? Object.values(room.players) : [];
+    const pickedPlayers = players.filter(p => (p.watchedAnime || []).length >= 3).length;
+    const active = mine.length >= 3;
+    const label = active
+      ? T("My Animes", "أنمياتي")
+      : T("Pick My Animes (3+)", "اختر أنمياتك (+3)");
+    const extra = pickedPlayers > 0 && !active ? ` · ${pickedPlayers}/${players.length}` : "";
+    return `<button type="button" class="af-btn ${active ? "active" : ""}" data-af-player="1" data-no-i18n="1">
+      <span>📺 ${esc(label)}${esc(extra)}</span>
+      ${active ? `<span class="af-b inc">✓ ${mine.length}</span>` : ""}
+    </button>`;
+  }
+
+  function openPlayerPicker({selected=[], onSave}){
+    let picks = selected.slice();
+    let query = "";
+    let errMsg = "";
+    let busy = false;
+
+    const sc = document.createElement("div");
+    sc.className = "af-scrim";
+    sc.setAttribute("data-no-i18n", "1");
+    document.body.appendChild(sc);
+
+    const toggle = name => {
+      const clean = String(name || "").replace(/\s+/g, " ").trim().slice(0, 48);
+      if(!clean) return;
+      const k = norm(clean);
+      if(picks.some(x => norm(x) === k)) picks = picks.filter(x => norm(x) !== k);
+      else picks.push(clean);
+      errMsg = "";
+      if(window.Juice) Juice.sfx.click();
+      paint();
+    };
+
+    const paint = () => {
+      const qn = norm(query);
+      const list = (catalog || []).filter(nm => !qn || norm(nm).includes(qn));
+      const pSet = new Set(picks.map(norm));
+      const cnt = picks.length;
+      const valid = cnt === 0 || cnt >= 3;
+      const needMore = cnt > 0 && cnt < 3;
+
+      sc.innerHTML = `<div class="af-sheet" role="dialog" aria-modal="true" dir="${isAr() ? "rtl" : "ltr"}">
+        <div class="af-head">
+          <h3>📺 ${esc(T("Pick Your Animes", "اختر الأنميات التي تعرفها"))}</h3>
+          <button type="button" class="af-x" id="afpX">×</button>
+        </div>
+        <p class="af-sub">${esc(T("Choose at least 3 anime (no maximum!) so characters and questions come from shows you actually know.", "اختر 3 أنميات على الأقل (بدون حد أقصى!) لتظهر لك شخصيات وأسئلة من أنميات تعرفها فعلاً."))}</p>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+          <span style="font:800 12.5px var(--body,system-ui);padding:4px 11px;border-radius:999px;background:${cnt>=3?"rgba(31,230,168,.18)":needMore?"rgba(245,183,49,.2)":"rgba(255,255,255,.07)"};color:${cnt>=3?"#86FAD6":needMore?"#FDE047":"#97A3C6"}">
+            ${cnt >= 3
+              ? esc(T(`✓ ${cnt} selected (no max!)`, `✓ تم اختيار ${cnt} (بدون حد أقصى!)`))
+              : esc(T(`${cnt} / 3 minimum`, `${cnt} / 3 الحد الأدنى`))}
+          </span>
+          ${cnt > 0 ? `<button type="button" class="af-ghost" id="afpClear">${esc(T("Clear All", "مسح الكل"))}</button>` : ""}
+        </div>
+
+        <form class="af-srow" id="afpForm">
+          <input class="af-inp" id="afpSearch" value="${esc(query)}" placeholder="${esc(T("Search or type any anime name…", "ابحث أو اكتب اسم أي أنمي…"))}">
+          <button type="submit" class="af-add">+ ${esc(T("Add", "إضافة"))}</button>
+        </form>
+
+        ${cnt ? `<div class="af-sel">${picks.map(nm => `<button type="button" class="af-pill inc" data-afp-pick="${esc(nm)}">✓ ${esc(nm)} ×</button>`).join("")}</div>` : ""}
+
+        <div class="af-grid">
+          ${catalog === null ? `<span class="af-sub">${esc(T("Loading anime list…", "جارٍ تحميل القائمة…"))}</span>`
+          : list.length ? list.map(nm => `<button type="button" class="af-chip ${pSet.has(norm(nm)) ? "inc" : ""}" data-afp-pick="${esc(nm)}">${pSet.has(norm(nm)) ? "✓ " : ""}${esc(nm)}</button>`).join("")
+          : `<span class="af-sub">${esc(T("Press Enter or + Add to include this custom anime!", "اضغط Enter أو + إضافة لإدراج هذا الأنمي!"))}</span>`}
+        </div>
+
+        ${errMsg ? `<div style="color:#FF7B93;font:700 13px var(--body,system-ui)">${esc(errMsg)}</div>` : ""}
+
+        <div class="af-foot">
+          <span class="af-sub">${needMore ? esc(T(`Pick ${3 - cnt} more to save`, `اختر ${3 - cnt} إضافية للحفظ`)) : ""}</span>
+          <button type="button" class="af-done" id="afpSave" ${(valid && !busy) ? "" : "disabled"} style="${(valid && !busy) ? "background:linear-gradient(135deg,#1FE6A8,#0EA5E9);color:#06121C" : "opacity:.45;cursor:not-allowed"}">
+            ${cnt === 0 ? esc(T("Use All Animes", "استخدام كل الأنميات")) : esc(T(`Save ${cnt} Animes ✓`, `حفظ ${cnt} أنميات ✓`))}
+          </button>
+        </div>
+      </div>`;
+
+      const close = () => sc.remove();
+      sc.onclick = e => { if(e.target === sc) close(); };
+      sc.querySelector("#afpX").onclick = close;
+      sc.querySelectorAll("[data-afp-pick]").forEach(b => b.onclick = () => toggle(b.dataset.afpPick));
+      const clr = sc.querySelector("#afpClear");
+      if(clr) clr.onclick = () => { picks = []; errMsg = ""; paint(); };
+      const sInp = sc.querySelector("#afpSearch");
+      if(sInp) sInp.oninput = e => {
+        query = e.target.value;
+        const pos = e.target.selectionStart;
+        paint();
+        const s2 = sc.querySelector("#afpSearch");
+        if(s2){ s2.focus(); try{ s2.setSelectionRange(pos, pos); }catch(err){} }
+      };
+      sc.querySelector("#afpForm").onsubmit = e => {
+        e.preventDefault();
+        if(query.trim()){ const v = query.trim(); query = ""; toggle(v); }
+      };
+      sc.querySelector("#afpSave").onclick = async () => {
+        if(!valid || busy) return;
+        busy = true; errMsg = ""; paint();
+        try{
+          if(onSave) await onSave(picks.slice());
+          if(window.Juice) Juice.sfx.pop();
+          close();
+        }catch(err){
+          errMsg = err.message || "Could not save picks";
+          busy = false; paint();
+        }
+      };
+    };
+
+    paint();
+    loadCatalog().then(() => { if(sc.isConnected) paint(); });
+  }
+
+  function bindPlayer(root, mePlayer, onSave){
+    const btn = (root || document).querySelector("[data-af-player]");
+    if(!btn) return;
+    btn.onclick = () => openPlayerPicker({
+      selected: (mePlayer && mePlayer.watchedAnime) || [],
+      onSave,
+    });
+  }
+
+  window.AnimeFilter = {button, open, bind, playerButton, openPlayerPicker, bindPlayer, loadCatalog};
 })();

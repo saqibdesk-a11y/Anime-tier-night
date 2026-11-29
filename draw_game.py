@@ -136,7 +136,10 @@ def make_prompts(room):
         about, backup = f"this, as described by the host: {room['theme']}", CATEGORIES["mix"][2]
     else:
         _, about, backup = CATEGORIES.get(cat, CATEGORIES["mix"])
-    clause = media.anime_prompt_clause(room.get("includeAnime"), room.get("excludeAnime"))
+    inc = room.get("includeAnime") or []
+    if not inc:
+        inc, _ = media.room_watched_anime(room, room.get("excludeAnime"))
+    clause = media.anime_prompt_clause(inc, room.get("excludeAnime"))
     try:
         out, _, _ = ai.ask_builtin(
             "You write prompts for a party drawing game played by friends.",

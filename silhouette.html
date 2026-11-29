@@ -270,11 +270,14 @@ function lobby(){
         <div><label for="sRounds">Questions</label>${sel("sRounds",[[5,"5"],[8,"8"],[10,"10"],[12,"12"],[15,"15"]], s.rounds)}</div>
         <div><label for="sSec">Seconds per question</label>${sel("sSec",[[12,"12s (fast)"],[18,"18s"],[25,"25s"]], s.sec)}</div>
       </div>
-      <div>${window.AnimeFilter ? AnimeFilter.button(s, H) : ""}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">${window.AnimeFilter ? AnimeFilter.playerButton(mine, room) + AnimeFilter.button(s, H) : ""}</div>
       ${H ? `<button class="btn primary wide" data-host="start">Start quiz</button>` : '<p class="hint" style="text-align:center">Waiting for host to start.</p>'}
     </div>${HowTo.button("silhouette")}`;
   $("#photoBtn").onclick = ()=>Avatars.open(act);
-  if(window.AnimeFilter) AnimeFilter.bind($("#stage"), s, H, x => act("settings", x).catch(err=>toast(err.message)));
+  if(window.AnimeFilter){
+    AnimeFilter.bind($("#stage"), s, H, x => act("settings", x).catch(err=>toast(err.message)));
+    AnimeFilter.bindPlayer($("#stage"), mine, animes => act("myanimes", {animes}));
+  }
   if(H){
     const send = x => act("settings", x).catch(err=>toast(err.message));
     document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>send({mode:b.dataset.mode}));
