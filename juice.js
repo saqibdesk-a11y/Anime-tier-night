@@ -164,97 +164,142 @@
     o.start(t0); o.stop(t0 + dur + 0.03);
   }
 
+  /* ---------- Studio Sample Engine (Real Playing Cards + Expressive Game SFX) ---------- */
+  const SFX_KEYS = ["card","deal","flip","slide","clack","click","pop","turn","reverse","wild","warn","boom","tick","win"];
+  const rawBufs = {};   // key -> ArrayBuffer
+  const decBufs = {};   // key -> AudioBuffer
+  const loading = {};
+  let warmed = false;
+
+  function fetchSample(key){
+    if(rawBufs[key] || loading[key]) return loading[key] || Promise.resolve(rawBufs[key]);
+    loading[key] = fetch(`/sounds/sfx${key}`)
+      .then(r => r.ok ? r.arrayBuffer() : null)
+      .then(ab => {
+        if(ab){
+          rawBufs[key] = ab;
+          decodeIfReady(key);
+        }
+        return ab;
+      })
+      .catch(() => null);
+    return loading[key];
+  }
+
+  function decodeIfReady(key){
+    const c = ctx();
+    if(!c || !rawBufs[key] || decBufs[key]) return;
+    try{
+      // slice(0) so decodeAudioData never detaches our cached ArrayBuffer
+      c.decodeAudioData(rawBufs[key].slice(0), buf => { decBufs[key] = buf; }, () => {});
+    }catch(e){}
+  }
+
+  function warmSamples(){
+    if(warmed || muted) return;
+    warmed = true;
+    // Warm card + tactile UI samples first, then the rest
+    SFX_KEYS.forEach(k => fetchSample(k));
+  }
+  document.addEventListener("pointerdown", () => { if(!muted){ ctx(); warmSamples(); } }, {passive: true, once: true});
+
+  function playSample(key, vol=0.72, jitter=0.06){
+    if(muted) return;
+    const c = ctx();
+    const rate = jitter ? (1 + (Math.random() - 0.5) * jitter) : 1;
+    if(c && decBufs[key]){
+      try{
+        const src = c.createBufferSource();
+        src.buffer = decBufs[key];
+        src.playbackRate.value = rate;
+        const g = c.createGain();
+        g.gain.value = vol;
+        src.connect(g); g.connect(c.destination);
+        src.start(0);
+        return;
+      }catch(e){}
+    }
+    // Kick off Web Audio buffer load for subsequent zero-latency calls
+    fetchSample(key).then(() => decodeIfReady(key));
+    // Immediate real-MP3 fallback on very first cold tap (never falls back to ding-ding!)
+    try{
+      const a = new Audio(`/sounds/sfx${key}`);
+      a.volume = Math.min(1, vol);
+      a.playbackRate = rate;
+      a.play().catch(() => {});
+    }catch(e){}
+  }
+
   const sfx = {
-    // Crisp JRPG / Switch cursor sparkle-pip
+    // Tactile wooden-pop UI click
     click(){
       haptic("soft");
-      bell(880, 0.065, 0.085, 0, 1174.66, "sine");
-      sweepNoise(0.028, 0.04, 0, 3200, 5600, 2.5);
+      playSample("click", 0.52, 0.08);
     },
-    // Bouncy anime bubble-pop confirmation
+    // Warm bouncy bubble pop confirmation
     pop(){
       haptic("pop");
-      bell(587.33, 0.085, 0.10, 0, 880, "triangle");
-      bell(1174.66, 0.09, 0.055, 0.025, 1318.5, "sine");
+      playSample("pop", 0.68, 0.07);
     },
-    // Rapid crisp anime card-riffle deal
+    // Real playing card flick off the deck (UNO / Skull / Who Am I)
     deal(){
       haptic("soft");
-      sweepNoise(0.065, 0.11, 0, 1400, 4800, 1.5);
-      bell(440, 0.055, 0.065, 0.01, 660, "triangle");
+      playSample("deal", 0.78, 0.10);
     },
-    // Dramatic Yu-Gi-Oh / Persona card-whip + snap
+    // Real playing card placement slap on the felt!
     card(){
       haptic("card");
-      sweepNoise(0.11, 0.14, 0, 700, 4200, 1.6);
-      synth(220, 0.08, 0.11, 0.02, "triangle", 1400, 300, 95);
-      bell(784, 0.11, 0.075, 0.035, 1046.5, "sine");
+      playSample("card", 0.85, 0.09);
     },
-    // Anime katana-flash / magic shimmer 3D flip ("SHING!")
+    // Real crisp card deck hit / flip
     flip(){
       haptic("card");
-      sweepNoise(0.14, 0.11, 0, 2200, 7400, 2.8);
-      bell(1046.5, 0.18, 0.095, 0.01, 1567.98, "sine");
-      bell(1567.98, 0.22, 0.07, 0.045, 2093, "sine");
+      playSample("flip", 0.76, 0.08);
     },
-    // Japanese lacquer-wood / mahjong coaster clack!
+    // Crisp card glide across the tabletop felt
+    slide(){
+      haptic("card");
+      playSample("slide", 0.78, 0.08);
+    },
+    // Real tactile wooden coaster / tile clack
     clack(){
       haptic("card");
-      sweepNoise(0.032, 0.16, 0, 1900, 950, 3.2);
-      synth(310, 0.065, 0.14, 0, "triangle", 1800, 380, 145);
-      bell(940, 0.045, 0.06, 0, 760, "sine");
+      playSample("clack", 0.80, 0.09);
     },
-    // Bright Persona / JRPG "Your Turn!" chime chord (D5 -> F#5 -> A5 -> D6)
+    // Punchy game-show "Your Turn!" sting
     turn(){
       haptic("turn");
-      [587.33, 739.99, 880, 1174.66].forEach((f, i) => bell(f, 0.24, 0.105, i * 0.048, null, "triangle"));
+      playSample("turn", 0.66, 0.03);
     },
-    // Anime time-rewind / record-whip reverse
+    // Crisp physical air-whip reverse
     reverse(){
       haptic("card");
-      sweepNoise(0.16, 0.12, 0, 3600, 700, 2.0);
-      synth(660, 0.11, 0.11, 0, "sawtooth", 2400, 600, 310);
-      synth(330, 0.16, 0.12, 0.09, "sawtooth", 900, 3400, 784);
+      playSample("reverse", 0.72, 0.06);
     },
-    // Anime Power-Up / Limit Break rising pentatonic harp-synth sweep!
+    // Dramatic anime magic sparkle whoosh (Wild / +4 / Power play!)
     wild(){
       haptic("turn");
-      const notes = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1318.5];
-      notes.forEach((f, i) => bell(f, 0.22, 0.095, i * 0.038, null, "triangle"));
-      sweepNoise(0.24, 0.09, 0.04, 1000, 6400, 2.2);
+      playSample("wild", 0.74, 0.04);
     },
-    // Iconic Japanese Game-Show "BUBU!!" double wrong buzzer
+    // Expressive comedic game-show bass buzzer
     warn(){
       haptic("warn");
-      [0, 0.135].forEach(d => {
-        synth(196, 0.11, 0.13, d, "sawtooth", 1500, 650, 185);
-        synth(207.65, 0.11, 0.11, d, "square", 1200, 500, 196);
-      });
+      playSample("warn", 0.68, 0.04);
     },
-    // Anime JoJo Bass-Drop / Dramatic Vine-Boom + clash impact!
+    // Punchy dramatic impact boom (Skull trap / Assassin!)
     boom(){
       haptic("boom");
-      synth(150, 0.48, 0.24, 0, "sine", 900, 120, 34);
-      synth(118, 0.36, 0.15, 0, "sawtooth", 1800, 180, 38);
-      sweepNoise(0.28, 0.18, 0, 2600, 280, 1.1);
-      bell(1396.9, 0.16, 0.06, 0, 420, "triangle"); // metallic clash transient
+      playSample("boom", 0.76, 0.05);
     },
-    // Urgent anime countdown tick
+    // Authentic crisp mechanical clock tick
     tick(){
       haptic("soft");
-      bell(1046.5, 0.045, 0.075, 0, 987.77, "sine");
-      sweepNoise(0.02, 0.045, 0, 4000, 2400, 3);
+      playSample("tick", 0.52, 0.04);
     },
-    // Joyful JRPG Level-Up / Anime Arcade Clear Fanfare!
+    // Celebratory arcade game-show victory fanfare!
     win(){
       haptic("win");
-      const seq = [
-        [523.25, 0.00, 0.13], [659.25, 0.09, 0.13], [783.99, 0.18, 0.13],
-        [1046.5, 0.28, 0.36], [783.99, 0.28, 0.34], [1318.5, 0.37, 0.42], [1567.98, 0.45, 0.50]
-      ];
-      seq.forEach(([f, d, dur]) => bell(f, dur, 0.11, d, null, "triangle"));
-      synth(261.63, 0.55, 0.08, 0.28, "sawtooth", 1800, 600);
-      sweepNoise(0.28, 0.07, 0.28, 1800, 6800, 2.4);
+      playSample("win", 0.78, 0.02);
     },
   };
 

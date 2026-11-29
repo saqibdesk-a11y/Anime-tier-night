@@ -43,7 +43,7 @@ GAMES = {
 }  # every game module has the same hooks
 
 PORT = int(os.environ.get("PORT", "8000"))
-APP_VERSION = "2.7"
+APP_VERSION = "2.7.1"
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(HERE, "rooms.json")
 TIERS = ["S", "A", "B", "C", "D", "F"]
@@ -1327,7 +1327,7 @@ class Handler(BaseHTTPRequestHandler):
                 path = os.path.join(HERE, "sounds", f"{parts[1]}.{ext}")
                 if os.path.isfile(path):
                     raw, _, etag = read_cached_file(path, compress=False)
-                    return self.send_bytes(raw, ctype, "public, max-age=300", etag=etag)
+                    return self.send_bytes(raw, ctype, "public, max-age=86400", etag=etag)
             return self.err("Not found", 404)
 
         if u.path == "/manifest.webmanifest":
