@@ -13,6 +13,73 @@
 .timer{font:800 13px var(--mono);padding:5px 10px;border-radius:999px;background:var(--night-2);border:1px solid var(--line);min-width:44px;text-align:center}
 .timer.low{border-color:var(--danger);color:var(--danger)}
 
+/* ---------- base pieces this page uses (panels, buttons, fields, toast, host bar) ---------- */
+.fadeup{animation:gf-up .45s cubic-bezier(.22,1,.36,1) both}
+@keyframes gf-up{from{opacity:0;transform:translateY(10px)}}
+.panel{border-radius:20px;padding:18px;display:grid;gap:12px}
+.panel h2{margin:0;font:800 20px/1.2 var(--display)}
+.hint{margin:0;font-size:13px;color:var(--muted)}
+.err{color:var(--danger);font:700 13.5px var(--body);min-height:1.1em}
+.btn{border:1px solid var(--line-2);background:var(--night-3);color:var(--fg);border-radius:999px;padding:11px 18px;font:800 14.5px var(--body);cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:transform .12s,filter .15s}
+.btn:hover:not(:disabled){filter:brightness(1.1)}
+.btn:active:not(:disabled){transform:scale(.97)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--gold);color:var(--ink);border-color:transparent}
+.btn.wide{width:100%}
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:300;padding:10px 18px;border-radius:999px;font:800 13.5px var(--body);max-width:calc(100vw - 32px);text-align:center}
+.hostbar{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;justify-content:center;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}
+.hostbar .btn{padding:9px 16px;font-size:13.5px}
+body.has-hostbar .stage{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+
+/* ---------- home: a pond with a fresh book of 7s ---------- */
+.gf-hero{position:relative;text-align:center;padding:30px 8px 6px;margin-top:2vh;isolation:isolate}
+.gf-hero.small{padding-top:22px}
+.gf-water{position:absolute;left:50%;top:44px;width:min(420px,96vw);aspect-ratio:2.2;transform:translateX(-50%);z-index:-1;border-radius:50%;
+  background:radial-gradient(closest-side,color-mix(in srgb,var(--sea) 26%,transparent),transparent)}
+.gf-water i{position:absolute;inset:22% 30%;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--sea) 45%,transparent);opacity:0;animation:gf-ring 6s ease-out infinite}
+.gf-water i:nth-child(2){animation-delay:2s}.gf-water i:nth-child(3){animation-delay:4s}
+@keyframes gf-ring{0%{opacity:0;transform:scale(.5)}20%{opacity:.8}100%{opacity:0;transform:scale(1.6)}}
+.gf-fan{display:flex;justify-content:center;--cw:clamp(58px,15vw,74px);height:calc(var(--cw)*1.55);align-items:flex-end}
+.gf-fan .pc{margin-inline:calc(var(--cw)*-.16);transform-origin:50% 120%;animation:gf-deal .7s cubic-bezier(.3,1.3,.5,1) both}
+.gf-fan .pc:nth-child(1){--r:-18deg;animation-delay:.05s}
+.gf-fan .pc:nth-child(2){--r:-6deg;animation-delay:.12s}
+.gf-fan .pc:nth-child(3){--r:6deg;animation-delay:.19s}
+.gf-fan .pc:nth-child(4){--r:18deg;animation-delay:.26s}
+.gf-fan .pc{transform:rotate(var(--r))}
+@keyframes gf-deal{from{opacity:0;transform:translateY(30px) rotate(0deg)}}
+.gf-title{margin:14px 0 0;font:900 clamp(44px,12vw,72px)/1 var(--display);letter-spacing:-.03em}
+.gf-tag{margin:10px auto 0;max-width:34ch;color:var(--muted);font:600 15.5px/1.45 var(--body)}
+.gf-chips{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:14px}
+.gf-chips span{font:800 12px var(--body);color:var(--sea);background:color-mix(in srgb,var(--sea) 12%,transparent);border:1px solid color-mix(in srgb,var(--sea) 30%,transparent);border-radius:999px;padding:5px 11px}
+.gf-codechip{font-family:var(--mono);letter-spacing:.12em;color:var(--fg);background:var(--night-3);border-radius:8px;padding:2px 8px}
+
+/* the ticket: one card, two ways in */
+.gf-ticket{position:relative;max-width:420px;margin:22px auto 0;padding:16px 16px 18px;border-radius:22px;background:var(--night-2);border:1px solid var(--line);
+  display:grid;gap:14px;box-shadow:0 24px 50px -30px rgba(0,0,0,.8)}
+.gf-switch{position:relative;display:grid;grid-template-columns:1fr 1fr;background:var(--night);border:1px solid var(--line);border-radius:999px;padding:4px}
+.gf-switch button{position:relative;z-index:1;border:0;background:none;color:var(--muted);font:800 14px var(--body);padding:10px 8px;border-radius:999px;cursor:pointer;transition:color .2s}
+.gf-switch button.on{color:var(--ink)}
+.gf-switch-pill{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:var(--paper);transition:transform .3s cubic-bezier(.3,1.3,.5,1)}
+.gf-switch:has(button.on:nth-child(2)) .gf-switch-pill{transform:translateX(100%)}
+html[dir="rtl"] .gf-switch:has(button.on:nth-child(2)) .gf-switch-pill{transform:translateX(-100%)}
+.gf-field{display:grid;gap:7px}
+.gf-field[hidden]{display:none}
+.gf-field > span{font:800 12px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.gf-input,.gf-code{width:100%;box-sizing:border-box;border:1.5px solid var(--line-2);background:var(--night);color:var(--fg);border-radius:14px;outline:none;transition:border-color .15s,box-shadow .15s}
+.gf-input{padding:13px 15px;font:700 16px var(--body)}
+.gf-code{padding:12px 14px;text-align:center;font:900 28px/1.1 var(--mono);letter-spacing:.42em;text-indent:.42em;text-transform:uppercase}
+.gf-code::placeholder{color:var(--line-2);opacity:1}
+.gf-input:focus,.gf-code:focus{border-color:var(--sea);box-shadow:0 0 0 3px color-mix(in srgb,var(--sea) 22%,transparent)}
+.gf-go{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border:0;border-radius:16px;padding:15px 18px;cursor:pointer;
+  background:var(--gold);color:var(--ink);font:900 17px var(--display);transition:transform .12s,filter .15s}
+.gf-go svg{width:24px;height:24px;transition:transform .3s}
+.gf-go:hover:not(:disabled) svg{transform:translateX(4px) rotate(-8deg)}
+.gf-go:active:not(:disabled){transform:scale(.98)}
+.gf-go:disabled{opacity:.6;cursor:wait}
+.gf-ticket .err:empty{display:none}
+.gf-help{max-width:420px;margin:14px auto 0}
+
 /* ---------- shared bits ---------- */
 .face{display:inline-grid;place-items:center;border-radius:50%;overflow:hidden;color:#14161D;font-weight:800;flex:none;line-height:1}
 .face img{width:100%;height:100%;object-fit:cover;object-position:50% 20%}
@@ -311,72 +378,90 @@ function home(){
   curView = "home";
   $("#hCode").hidden = true; $("#timer").hidden = true; $("#hostbar").hidden = true;
   const savedName = (window.Account && Account.user()?.name) || store("agn:lastName") || "";
-  $("#stage").innerHTML = `<div class="fadeup" style="margin-top:4vh;text-align:center">
-    <div style="display:flex;justify-content:center;gap:0;margin-bottom:10px;--cw:58px">
-      ${cardHTML("7H","")}${cardHTML("7S","")}${cardHTML("7D","")}${cardHTML("7C","")}
+  const tab = store("gf:tab") === "join" ? "join" : "new";
+  $("#stage").innerHTML = `
+  <section class="gf-hero fadeup">
+    <div class="gf-water" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="gf-fan" aria-hidden="true">${["7H","7S","7D","7C"].map(c => cardHTML(c)).join("")}</div>
+    <h1 class="gf-title">Go Fish</h1>
+    <p class="gf-tag">Ask for cards. Collect all four. When they've got none, go fish.</p>
+    <div class="gf-chips"><span>2–8 players</span><span>Classic books</span><span>Quick pairs</span></div>
+  </section>
+
+  <form class="gf-ticket fadeup" id="homeForm" autocomplete="off">
+    <div class="gf-switch" role="tablist">
+      <button type="button" role="tab" class="${tab === "new" ? "on" : ""}" data-tab="new">New table</button>
+      <button type="button" role="tab" class="${tab === "join" ? "on" : ""}" data-tab="join">Join a table</button>
+      <span class="gf-switch-pill" aria-hidden="true"></span>
     </div>
-    <h1 class="title" style="font-size:clamp(40px,11vw,68px)">Go Fish</h1>
-    <p class="sub" style="margin:8px auto 0;max-width:440px">Ask friends for matching cards, collect sets of four, and fish from the pond when they say Go Fish!</p>
-  </div>
-  <div style="display:grid;gap:14px;margin:24px auto 0;max-width:500px">
-    <form class="panel" id="createForm">
-      <h2>Start a table</h2>
-      <div><label for="cName">Your name</label><input type="text" id="cName" maxlength="16" autocomplete="nickname" value="${esc(savedName)}"></div>
-      <div class="err" id="cErr"></div>
-      <button class="btn primary wide">Create table</button>
-      <p class="hint">2 to 8 players · Classic books or Quick Pairs.</p>
-    </form>
-    ${HowTo.button("gofish", "margin-top:0")}
-    <form class="panel" id="joinForm">
-      <h2>Join a table</h2>
-      <div class="row2">
-        <div><label for="jCode">Room code</label><input type="text" id="jCode" maxlength="6" autocomplete="off" style="text-transform:uppercase;letter-spacing:.18em"></div>
-        <div><label for="jName">Your name</label><input type="text" id="jName" maxlength="16" autocomplete="nickname" value="${esc(savedName)}"></div>
-      </div>
-      <div class="err" id="jErr"></div>
-      <button class="btn primary wide">Join</button>
-    </form>
-  </div>`;
-  // the four 7s fan out like a fresh book
-  document.querySelectorAll("#stage .fadeup .pc").forEach((el, i) => { el.style.transform = `rotate(${(i - 1.5) * 9}deg) translateY(${Math.abs(i - 1.5) * 5}px)`; el.style.marginInline = "-6px"; });
-  $("#createForm").onsubmit = async e => {
-    e.preventDefault();
-    const n = $("#cName").value.trim();
-    if(!n){ $("#cErr").textContent = "Enter your name."; return; }
-    store("agn:lastName", n);
-    try{
-      const r = await api("/api/rooms", {game:"gofish", title:"Go Fish"});
-      const m = await api(`/api/rooms/${r.code}/join`, {name:n});
-      store("gf:" + r.code, {hostKey: r.hostKey, me: m});
-      openRoom(r.code);
-    }catch(err){ $("#cErr").textContent = err.message; }
+    <label class="gf-field" id="codeField" ${tab === "join" ? "" : "hidden"}>
+      <span>Room code</span>
+      <input type="text" id="jCode" class="gf-code" maxlength="6" placeholder="ABCD" spellcheck="false" autocapitalize="characters">
+    </label>
+    <label class="gf-field">
+      <span>Your name</span>
+      <input type="text" id="hName" class="gf-input" maxlength="16" autocomplete="nickname" placeholder="What should we call you?" value="${esc(savedName)}">
+    </label>
+    <div class="err" id="hErr"></div>
+    <button class="gf-go" id="goBtn"><span>${tab === "join" ? "Join table" : "Deal me in"}</span>${FISH_SVG}</button>
+  </form>
+  <div class="gf-help fadeup">${HowTo.button("gofish", "margin-top:0")}</div>`;
+
+  let mode = tab;
+  const setTab = m => {
+    mode = m; store("gf:tab", m);
+    document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("on", b.dataset.tab === m));
+    $("#codeField").hidden = m !== "join";
+    $("#goBtn span").textContent = m === "join" ? "Join table" : "Deal me in";
+    $("#hErr").textContent = "";
+    if(window.I18n) I18n.apply($("#homeForm"));
+    (m === "join" ? $("#jCode") : $("#hName")).focus();
   };
-  $("#joinForm").onsubmit = async e => {
+  document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => setTab(b.dataset.tab));
+  $("#jCode").oninput = e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); };
+  $("#homeForm").onsubmit = async e => {
     e.preventDefault();
-    const c = $("#jCode").value.trim().toUpperCase(), n = $("#jName").value.trim();
-    if(!c || !n){ $("#jErr").textContent = "Enter the room code and your name."; return; }
+    const n = $("#hName").value.trim(), err = $("#hErr"), btn = $("#goBtn");
+    if(!n){ err.textContent = "Enter your name."; $("#hName").focus(); return; }
     store("agn:lastName", n);
+    btn.disabled = true;
     try{
-      const m = await api(`/api/rooms/${c}/join`, {name:n});
-      store("gf:" + c, {...(store("gf:" + c) || {}), me: m});
-      openRoom(c);
-    }catch(err){ $("#jErr").textContent = err.message; }
+      if(mode === "join"){
+        const c = $("#jCode").value.trim().toUpperCase();
+        if(!c){ err.textContent = "Enter the room code."; $("#jCode").focus(); btn.disabled = false; return; }
+        const m = await api(`/api/rooms/${c}/join`, {name:n});
+        store("gf:" + c, {...(store("gf:" + c) || {}), me: m});
+        openRoom(c);
+      }else{
+        const r = await api("/api/rooms", {game:"gofish", title:"Go Fish"});
+        const m = await api(`/api/rooms/${r.code}/join`, {name:n});
+        store("gf:" + r.code, {hostKey: r.hostKey, me: m});
+        openRoom(r.code);
+      }
+    }catch(x){ err.textContent = x.message; btn.disabled = false; }
   };
+  if(window.I18n) I18n.apply($("#stage"));
 }
 
 function joinGate(){
   curView = "join";
   const savedName = (window.Account && Account.user()?.name) || store("agn:lastName") || "";
-  $("#stage").innerHTML = `<div class="panel fadeup" style="max-width:440px;margin:6vh auto 0">
-    <h2>Join Go Fish</h2>
-    <p class="hint">Room <b data-no-i18n="1">${esc(code)}</b></p>
-    <form id="gForm" style="display:grid;gap:12px;margin-top:8px">
-      <div><label for="gName">Your name</label><input type="text" id="gName" maxlength="16" autocomplete="nickname" value="${esc(savedName)}"></div>
-      <div class="err" id="gErr"></div>
-      <button class="btn primary wide">Join table</button>
-    </form>
-    ${HowTo.button("gofish")}
-  </div>`;
+  $("#stage").innerHTML = `
+  <section class="gf-hero small fadeup">
+    <div class="gf-water" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="gf-fan" aria-hidden="true">${["7H","7S","7D","7C"].map(c => cardHTML(c)).join("")}</div>
+    <h1 class="gf-title">Go Fish</h1>
+    <p class="gf-tag">You've been invited to table <b class="gf-codechip" data-no-i18n="1">${esc(code)}</b></p>
+  </section>
+  <form class="gf-ticket fadeup" id="gForm">
+    <label class="gf-field">
+      <span>Your name</span>
+      <input type="text" id="gName" class="gf-input" maxlength="16" autocomplete="nickname" placeholder="What should we call you?" value="${esc(savedName)}">
+    </label>
+    <div class="err" id="gErr"></div>
+    <button class="gf-go"><span>Take a seat</span>${FISH_SVG}</button>
+  </form>
+  <div class="gf-help fadeup">${HowTo.button("gofish", "margin-top:0")}</div>`;
   $("#gForm").onsubmit = async e => {
     e.preventDefault();
     const n = $("#gName").value.trim();
@@ -389,6 +474,7 @@ function joinGate(){
       poll(++pollGen, -1);
     }catch(err){ $("#gErr").textContent = err.message; }
   };
+  if(window.I18n) I18n.apply($("#stage"));
 }
 
 function openRoom(c){
