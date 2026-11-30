@@ -141,22 +141,64 @@ html[dir="rtl"] .gf-switch:has(button.on:nth-child(2)) .gf-switch-pill{transform
   box-shadow:0 0 0 7px var(--night-3),0 0 0 8px var(--line-2),0 26px 50px -22px rgba(0,0,0,.8),inset 0 0 60px rgba(0,0,0,.45)}
 .felt::before{content:"";position:absolute;inset:9%;border-radius:50%;border:1px solid rgba(255,255,255,.06)}
 .felt::after{content:"";position:absolute;inset:23%;border-radius:50%;border:1px dashed rgba(255,255,255,.06)}
-.ripples{position:absolute;inset:0;pointer-events:none}
-.ripples i{position:absolute;left:50%;top:50%;width:30%;aspect-ratio:1;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--sea) 40%,transparent);transform:translate(-50%,-50%) scale(.6);opacity:0;animation:wave-ring 5.5s linear infinite}
-.ripples i:nth-child(2){animation-delay:1.8s}.ripples i:nth-child(3){animation-delay:3.6s}
-@keyframes wave-ring{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}15%{opacity:.7}100%{opacity:0;transform:translate(-50%,-50%) scale(2.6)}}
+.center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:7px;z-index:3}
 
-.center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:6px;z-index:3}
-.pond{position:relative;border:0;background:none;padding:0;width:clamp(52px,15cqw,80px);aspect-ratio:5/7;cursor:default;-webkit-tap-highlight-color:transparent;--cw:clamp(52px,15cqw,80px)}
-.pond .pc{position:absolute;inset:0;width:100%}
-.pond .pc:nth-child(1){transform:translate(5px,5px) rotate(7deg)}
-.pond .pc:nth-child(2){transform:translate(2px,2px) rotate(-4deg)}
-.pond.pulse-can{cursor:pointer}
-.pond.pulse-can .pc:last-child{animation:bob 1.3s ease-in-out infinite;outline:3px solid var(--gold);outline-offset:3px}
-@keyframes bob{50%{translate:0 -6px}}
-.pond.empty .pc{opacity:.25}
+/* ---------- the pond: a pool of water in the middle of the table ----------
+   Deep blue water with light dancing on it, slow rings rolling out, little fish circling under the
+   surface and the draw pile floating in the middle. When it's your turn to fish it glows and bobs. */
+.pool{--pw:clamp(118px,42cqw,236px);position:relative;width:var(--pw);aspect-ratio:1;border-radius:50%;isolation:isolate;overflow:hidden;
+  display:grid;place-items:center;
+  background:
+    radial-gradient(circle at 34% 26%,rgba(255,255,255,.28),transparent 22%),
+    radial-gradient(circle at 50% 42%,#5ED3F0 0%,#2C9DCB 32%,#1A74A2 60%,#0F4B70 85%,#0A3754 100%);
+  box-shadow:
+    0 0 0 4px rgba(150,220,240,.16),
+    0 0 0 10px rgba(76,192,224,.07),
+    inset 0 10px 22px rgba(190,240,255,.32),
+    inset 0 -16px 30px rgba(0,20,40,.55),
+    0 14px 30px -12px rgba(0,0,0,.7)}
+/* light rippling on the water */
+.pool .caustic{position:absolute;inset:-30%;z-index:0;pointer-events:none;opacity:.5;mix-blend-mode:screen;
+  background:
+    radial-gradient(ellipse 18% 10% at 30% 40%,rgba(210,250,255,.55),transparent 70%),
+    radial-gradient(ellipse 14% 9% at 66% 30%,rgba(210,250,255,.45),transparent 70%),
+    radial-gradient(ellipse 20% 11% at 58% 70%,rgba(210,250,255,.4),transparent 70%),
+    radial-gradient(ellipse 12% 8% at 26% 72%,rgba(210,250,255,.35),transparent 70%),
+    repeating-radial-gradient(circle at 50% 50%,rgba(255,255,255,.07) 0 2px,transparent 2px 13px);
+  animation:caustic 9s ease-in-out infinite alternate}
+.pool .caustic.b{animation-duration:13s;animation-direction:alternate-reverse;opacity:.35;transform:rotate(60deg)}
+@keyframes caustic{0%{translate:-6% -3%;scale:1}50%{translate:4% 5%;scale:1.08}100%{translate:-2% 6%;scale:.96}}
+/* rings rolling out from the middle */
+.pool .wave{position:absolute;left:50%;top:50%;width:34%;aspect-ratio:1;border-radius:50%;z-index:1;pointer-events:none;
+  border:1.5px solid rgba(220,250,255,.45);translate:-50% -50%;opacity:0;animation:pool-wave 4.8s ease-out infinite}
+.pool .wave:nth-of-type(2){animation-delay:1.6s}.pool .wave:nth-of-type(3){animation-delay:3.2s}
+@keyframes pool-wave{0%{opacity:0;scale:.7}15%{opacity:.75}100%{opacity:0;scale:2.9}}
+/* fish circling under the surface */
+.pool .swim{position:absolute;inset:0;z-index:1;pointer-events:none;animation:swim 16s linear infinite}
+.pool .swim.b{animation-duration:23s;animation-direction:reverse;inset:12%}
+.pool .swim svg{position:absolute;left:50%;top:5%;width:15%;color:#04223A;opacity:.6;translate:-50% 0;rotate:180deg}
+.pool .swim.b svg{top:auto;bottom:6%;width:12%;rotate:0deg;opacity:.42}
+@keyframes swim{to{rotate:360deg}}
+/* a splash when someone draws */
+.pool .splash{position:absolute;left:50%;top:50%;width:30%;aspect-ratio:1;border-radius:50%;z-index:2;pointer-events:none;
+  border:3px solid rgba(235,252,255,.9);translate:-50% -50%;animation:splash .8s ease-out forwards}
+@keyframes splash{from{opacity:1;scale:.5;border-width:4px}to{opacity:0;scale:3;border-width:1px}}
+/* the draw pile floats on the water */
+.pond{position:relative;z-index:3;border:0;background:none;padding:0;width:calc(var(--pw)*.3);aspect-ratio:5/7;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;--cw:calc(var(--pw)*.3);animation:float 3.6s ease-in-out infinite;touch-action:manipulation}
+.pond .pc{position:absolute;inset:0;width:100%;box-shadow:inset 0 0 0 calc(var(--cw)*.05) #EEF3F8,0 10px 14px -6px rgba(0,25,45,.8)}
+.pond .pc:nth-child(1){transform:translate(5px,5px) rotate(8deg)}
+.pond .pc:nth-child(2){transform:translate(2px,2px) rotate(-5deg)}
+@keyframes float{0%,100%{translate:0 0;rotate:-2deg}50%{translate:0 -4px;rotate:2deg}}
+.pool.pulse-can{box-shadow:0 0 0 4px var(--gold),0 0 0 11px color-mix(in srgb,var(--gold) 22%,transparent),inset 0 10px 22px rgba(190,240,255,.32),inset 0 -16px 30px rgba(0,20,40,.55),0 14px 30px -12px rgba(0,0,0,.7);
+  animation:pool-call 1.4s ease-in-out infinite}
+@keyframes pool-call{50%{box-shadow:0 0 0 4px var(--gold),0 0 0 16px color-mix(in srgb,var(--gold) 10%,transparent),inset 0 10px 22px rgba(190,240,255,.32),inset 0 -16px 30px rgba(0,20,40,.55),0 14px 30px -12px rgba(0,0,0,.7)}}
+.pool.pulse-can .pond{animation:float 1.2s ease-in-out infinite}
+.pool .tap{position:absolute;left:50%;bottom:12%;translate:-50% 0;z-index:4;pointer-events:none;background:var(--gold);color:var(--ink);font:900 11px/1 var(--body);padding:4px 9px;border-radius:999px;white-space:nowrap}
+.pool.empty .pond{opacity:.35}
+.pool.empty{filter:saturate(.6) brightness(.85)}
 .pond-n{font:800 12px var(--body);color:var(--muted);white-space:nowrap}
-.pond-n b{color:var(--fg)}
+.pond-n b{color:#7FD3EC}
 .booksbar{font:800 11.5px var(--body);color:var(--gold);background:color-mix(in srgb,var(--gold) 12%,var(--night));border:1px solid color-mix(in srgb,var(--gold) 35%,transparent);border-radius:999px;padding:3px 10px;white-space:nowrap}
 
 .seat{position:absolute;z-index:4;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:3px;width:min(25cqw,104px);text-align:center}
@@ -528,7 +570,20 @@ async function poll(gen, v){
 function say(pid, text, kind=""){
   bubbles[pid] = {text, kind, until: Date.now() + 3400};
   clearTimeout(bubbleTimer);
-  bubbleTimer = setTimeout(() => { if(curView === "playing") render(); }, 3500);
+  bubbleTimer = setTimeout(clearOldBubbles, 3500);
+}
+
+// old speech bubbles fade out in place; a full redraw here used to eat taps on the pond
+function clearOldBubbles(){
+  const now = Date.now();
+  for(const [pid, b] of Object.entries(bubbles)){
+    if(b.until > now) continue;
+    delete bubbles[pid];
+    const el = document.querySelector(`[data-seat="${CSS.escape(pid)}"] .say`);
+    if(el) el.animate([{opacity:1}, {opacity:0}], {duration:250}).onfinish = () => el.remove();
+  }
+  const next = Math.min(...Object.values(bubbles).map(b => b.until));
+  if(isFinite(next)) bubbleTimer = setTimeout(clearOldBubbles, Math.max(50, next - now + 20));
 }
 
 function react(prev){
@@ -585,9 +640,11 @@ function render(){
   if(!room) return;
   if(!me){ joinGate(); return; }
   const isHost = !!hostKey;
-  if(room.phase === "lobby") renderLobby(isHost);
-  else if(room.phase === "playing" && room.table) renderPlay();
-  else if(room.phase === "over" && room.table) renderOver(isHost);
+  try{
+    if(room.phase === "lobby") renderLobby(isHost);
+    else if(room.phase === "playing" && room.table) renderPlay();
+    else if(room.phase === "over" && room.table) renderOver(isHost);
+  }catch(err){ console.error(err); }  // one bad line of the table must not stop the host bar or the next update
   renderHostBar(isHost);
   if(window.I18n) I18n.apply($("#stage"));
 }
@@ -734,9 +791,15 @@ function renderPlay(){
   }).join("");
 
   const claimed = Object.values(t.books).reduce((a, b) => a + b.length, 0);
-  const pond = `<button type="button" class="pond ${canFish ? "pulse-can" : ""} ${t.pondCount ? "" : "empty"}" id="pond" ${canFish ? "" : "disabled"} aria-label="Pond">
-      ${t.pondCount > 2 ? backHTML() : ""}${t.pondCount > 1 ? backHTML() : ""}${backHTML()}
-    </button>`;
+  const pond = `<div class="pool ${canFish ? "pulse-can" : ""} ${t.pondCount ? "" : "empty"}" id="pool">
+      <span class="caustic"></span><span class="caustic b"></span>
+      <span class="wave"></span><span class="wave"></span><span class="wave"></span>
+      <span class="swim">${FISH_SVG}</span><span class="swim b">${FISH_SVG}</span>
+      <button type="button" class="pond" id="pond" aria-label="Draw from the pond">
+        ${t.pondCount > 2 ? backHTML() : ""}${t.pondCount > 1 ? backHTML() : ""}${t.pondCount ? backHTML() : ""}
+      </button>
+      ${canFish ? `<span class="tap">Tap to fish</span>` : ""}
+    </div>`;
 
   // one clear line telling you what to do
   let status = "", scls = "";
@@ -755,7 +818,9 @@ function renderPlay(){
 
   // recent moves: the memory part of Go Fish
   const logRows = (t.events || []).filter(e => ["ask_hit","ask_miss","fish","book"].includes(e.what) && !(e.what === "fish" && !e.matched)).slice(-5).reverse().map(e => {
-    const rk = PLURAL[e.rank] || e.rank;
+    // fish events name the rank as rankAsked (or carry the card), the others as rank
+    const r = e.rank || e.rankAsked || (e.card ? rankOf(e.card) : "");
+    const rk = PLURAL[r] || r || "card";
     if(e.what === "ask_hit") return `<div class="log-row"><span class="ic">✋</span><span><b data-no-i18n="1">${esc(nm(e.pid))}</b> took ${e.count === 1 ? esc(one(e.rank)) : `${e.count} ${esc(rk)}`} from <b data-no-i18n="1">${esc(nm(e.target, 1))}</b></span></div>`;
     if(e.what === "ask_miss") return `<div class="log-row"><span class="ic">🐟</span><span><b data-no-i18n="1">${esc(nm(e.pid))}</b> asked <b data-no-i18n="1">${esc(nm(e.target, 1))}</b> for ${esc(rk)}: Go Fish</span></div>`;
     if(e.what === "fish") return `<div class="log-row"><span class="ic">✨</span><span><b data-no-i18n="1">${esc(nm(e.pid))}</b> fished the ${esc(rk.replace(/s$/, ""))} ${e.pid === me?.pid ? "you" : "they"} wanted</span></div>`;
@@ -764,7 +829,7 @@ function renderPlay(){
 
   $("#stage").innerHTML = `<div class="${entering ? "fadeup" : ""}">
     <div class="arena" id="arena">
-      <div class="felt"><div class="ripples"><i></i><i></i><i></i></div></div>
+      <div class="felt"></div>
       <div class="center">
         <span class="booksbar">${room.bookSize === 2 ? "Pairs" : "Books"} ${claimed} / ${t.totalBooks}</span>
         ${pond}
@@ -809,10 +874,24 @@ function renderPlay(){
   });
   const cs = $("#clearSel"); if(cs) cs.onclick = () => { selRank = null; if(askable.length > 1) selTarget = null; renderPlay(); if(window.I18n) I18n.apply($("#stage")); };
   const pd = $("#pond");
-  if(pd && canFish) pd.onclick = async () => {
-    if(busy) return; busy = true; pd.disabled = true;
-    try{ await act("fish"); }catch(err){ toast(err.message); }finally{ busy = false; }
-  };
+  if(pd){
+    const fish = async e => {
+      e.preventDefault();
+      if(!canFish){
+        toast(!amPlayer ? "You're watching this game."
+          : !t.pondCount ? "The pond is empty."
+          : !myTurn ? `It's ${P(t.turn).name}'s turn.`
+          : "Ask someone for a card first. You fish when they say Go Fish!");
+        return;
+      }
+      if(busy) return;
+      busy = true;
+      splash();
+      try{ await act("fish"); }catch(err){ toast(err.message); }finally{ busy = false; }
+    };
+    pd.onpointerdown = fish;   // a touch-down lands even if the table redraws a moment later
+    pd.onclick = e => { if(e.detail === 0) fish(e); };   // keyboard Enter / Space
+  }
 
   updateTimerUI();
   fitBubbles();
@@ -874,6 +953,11 @@ function popAt(pid, text, gold){
   el.animate([{opacity:0, transform:"translate(-50%,-30%) scale(.6)"}, {opacity:1, transform:"translate(-50%,-50%) scale(1.06)", offset:.25}, {opacity:1, transform:"translate(-50%,-60%) scale(1)", offset:.75}, {opacity:0, transform:"translate(-50%,-90%) scale(.96)"}],
     {duration:1700, easing:"ease-out"}).onfinish = () => el.remove();
 }
+function splash(){
+  const pool = $("#pool"); if(!pool || calm) return;
+  const s = document.createElement("span"); s.className = "splash";
+  pool.appendChild(s); setTimeout(() => s.remove(), 850);
+}
 function runFx(){
   if(!fxQueue.length) return;
   const list = fxQueue.splice(0);
@@ -885,6 +969,7 @@ function runFx(){
       (e.cards || []).forEach((c, i) => flyCard(cardHTML(c), seatRect(e.target), dest(e.pid), d + i * 110));
       d += 120;
     }else if(e.what === "fish" || e.what === "refill"){
+      if(e.pid !== me?.pid) setTimeout(splash, d);
       flyCard(e.matched && e.card ? cardHTML(e.card) : backHTML(), pondR, dest(e.pid), d);
       d += 120;
     }else if(e.what === "deal"){
