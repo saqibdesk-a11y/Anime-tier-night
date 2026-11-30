@@ -63,18 +63,22 @@ Flip all safe blossoms = <b>+1 point</b> (first to 2 points wins!). Hit a trap =
 
   /* ---------- Who Am I? (/mask) ---------- */
   T.mask = {
-    en:`Everyone sits around the table with a secret character or anime card facing OUT — <b>you can see everyone else's card, but not your own!</b>
-On your turn, pick ONE move: <b>Ask 1 Yes/No Question</b> (typed or out loud on Discord VC) OR <b>Take a Guess</b> at who you are.
-Everyone else votes <b>Yes</b>, <b>Kinda</b>, or <b>No</b> on your question before the turn moves on.
-Stuck? Tap your <b>?</b> card to unlock a progressive <b>Hint</b>!
+    en:`Everyone gets a secret card. <b>You can see everyone's card except your own.</b>
+On your turn, ask <b>one yes/no question</b>. Type it and tap <b>Send</b>, or just ask on voice and tap <b>Asked out loud</b>.
+Everyone else taps <b>Yes</b>, <b>No</b> or <b>Maybe</b>. Then it's the next player's turn.
+Think you know? Tap <b>Guess who I am</b>. Type it, or say it on voice. If it's close or out loud, your friends tap <b>Right</b> or <b>Wrong</b>.
+Stuck? You get one free clue, and can buy two more for 1 point each. Or tap <b>Give up</b> to see your card.
+<b>Friends pick:</b> you choose the card for the next player round the table. Tap an idea or type any name.
 # How to win
-Unmask yourself first to earn the most points (<b>+5</b> for 1st, <b>+3</b> for 2nd). If you misspell your guess, the host can tap any friend's card to count it as correct!`,
-    ar:`يجلس الجميع حول الطاولة وأمام كل لاعب بطاقة شخصية أو أنمي — <b>ترى بطاقات الجميع، ما عدا بطاقتك أنت!</b>
-في دورك اختر خطوة واحدة فقط: <b>اسأل سؤال نعم/لا واحداً</b> (كتابة أو بصوتك في ديسكورد) أو <b>خمّن من أنت</b>.
-يصوّت الباقون بـ <b>نعم</b> أو <b>نوعاً ما</b> أو <b>لا</b> على سؤالك ثم ينتقل الدور للتالي.
-علقت؟ اضغط على بطاقتك <b>؟</b> لفتح <b>تلميح</b> تدريجي!
+Get your card first for <b>+5</b>, second <b>+3</b>, third <b>+2</b>, then <b>+1</b>. Most points after all rounds wins.`,
+    ar:`كل لاعب يحصل على بطاقة سرية. <b>ترى بطاقات الجميع ما عدا بطاقتك.</b>
+في دورك اسأل <b>سؤال نعم/لا واحداً</b>. اكتبه واضغط <b>أرسل</b>، أو اسأله بصوتك واضغط <b>سألت بصوتي</b>.
+الباقون يضغطون <b>نعم</b> أو <b>لا</b> أو <b>ربما</b>، ثم ينتقل الدور للاعب التالي.
+تظن أنك عرفت؟ اضغط <b>خمّن من أنا</b>. اكتبه أو قله بصوتك. إذا كان التخمين قريباً أو بالصوت، يضغط أصدقاؤك <b>صح</b> أو <b>خطأ</b>.
+علقت؟ لديك تلميح مجاني، ويمكنك أخذ تلميحين إضافيين مقابل نقطة لكل واحد. أو اضغط <b>استسلم</b> لترى بطاقتك.
+<b>الأصدقاء يختارون:</b> أنت تختار بطاقة اللاعب التالي حول الطاولة. اختر فكرة أو اكتب أي اسم.
 # كيف تفوز
-اكشف هويتك أولاً لتحصل على أعلى النقاط (<b>+5</b> للأول، <b>+3</b> للثاني). وإذا أخطأت بالإملاء يمكن للمضيف الضغط على بطاقتك لاحتسابها صحيحة!`,
+أول من يعرف بطاقته يحصل على <b>+5</b>، الثاني <b>+3</b>، الثالث <b>+2</b>، ثم <b>+1</b>. صاحب أعلى نقاط بعد كل الجولات يفوز.`,
   };
 
   /* ---------- Codenames ---------- */

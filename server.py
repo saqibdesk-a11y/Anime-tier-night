@@ -12,6 +12,7 @@ import random
 import re
 import string
 import threading
+import traceback
 import time
 import urllib.parse
 import urllib.error
@@ -43,7 +44,7 @@ GAMES = {
 }  # every game module has the same hooks
 
 PORT = int(os.environ.get("PORT", "8000"))
-APP_VERSION = "2.8.0"
+APP_VERSION = "2.9.0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(HERE, "rooms.json")
 TIERS = ["S", "A", "B", "C", "D", "F"]
@@ -170,7 +171,7 @@ STALL_META = {
     "/dial": ("Wavelength", "One Psychic sees the hidden target on a wild spectrum and gives one clue. Everyone else slides the dial to match.", "/img/scenes/arcade-dial.jpg"),
     "/clash": ("Quiplash", "Write the funniest answer to unhinged prompts, battle head-to-head in the vote, and get roasted by AI.", "/img/scenes/stall-clash.jpg"),
     "/bluff": ("Skull", "Place Roses or your Skull face-down, raise the stakes, and flip—or watch a bluff explode.", "/img/scenes/arcade-bluff.jpg"),
-    "/mask": ("Who Am I?", "Sit around the table seeing everyone's card except your own. Slide Yes/No questions across the table—or ask on Discord VC!", "/img/scenes/arcade-mask.jpg"),
+    "/mask": ("Who Am I?", "Everyone can see your card except you. Ask yes/no questions until you work out who you are.", "/img/scenes/arcade-mask.jpg"),
     "/werewolf": ("Werewolf", "Secret roles. Wolves hunt at night, the village votes by day. 13 roles with built-in chat.", "/img/scenes/stall-werewolf.webp"),
     "/imposter": ("Imposter", "Everyone gets the same secret word except one. Give clues, spot the fake, and roast the round.", "/img/scenes/stall-imposter.webp"),
     "/tierlist": ("Tier List Night", "Rank anime, characters or anything else together. Watch the reveal show and get roasted by AI.", "/img/scenes/stall-tierlist.webp"),
@@ -379,7 +380,7 @@ def hurry_offline_turn(room, now):
             turn_pid = bg.get("bidder") if room.get("phase") == "flip" else bg.get("turn")
     elif g == "mask" and room.get("phase") == "play":
         mg = room.get("g")
-        if mg and mg.get("turnStage") == "choose":
+        if mg and mg.get("stage") == "choose":
             turn_pid = mask_game.current_pid(room)
     elif g == "scroll" and room.get("phase") == "playing":
         # in Broken Scroll, if all online active players are done and remaining unfinished players are offline 15s+
@@ -1180,8 +1181,11 @@ def ticker():
                 if hurry_offline_turn(room, now):
                     changed(room, persist=False)
                 if room.get("game") in GAMES:
-                    if GAMES[room["game"]].tick(room):
-                        changed(room)
+                    try:
+                        if GAMES[room["game"]].tick(room):
+                            changed(room)
+                    except Exception:  # one broken room must never stop every other game's timers
+                        traceback.print_exc()
                     continue
                 if tick_tierlist(room):
                     changed(room)
