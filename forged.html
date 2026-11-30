@@ -17,7 +17,7 @@
 /* Layout: the forgery stall. One shared rice-paper canvas in the center where every artist paints in
    their own ink colour, one continuous stroke per turn. Colors come from festival.css. */
 :root{
-  --cloth:#7A4BC7; --on-cloth:#F3EBDD;
+  --cloth:#8B7BD8; --on-cloth:#F3EBDD;
   --line2:var(--line-2); --glass:color-mix(in srgb,var(--night-2) 92%,transparent);
   --glass2:rgba(243,235,221,.07); --amber:var(--gold); --red:var(--lantern); --green:var(--shrine);
 }
@@ -46,7 +46,7 @@ button{cursor:pointer}
 .btn{border:1px solid var(--line2);background:var(--glass2);border-radius:999px;padding:11px 20px;font-weight:700;transition:transform .12s,background .2s,box-shadow .2s;display:inline-flex;align-items:center;justify-content:center;gap:7px;text-decoration:none}
 .btn:active{transform:scale(.97)}
 .btn:disabled{opacity:.42;cursor:not-allowed}
-.btn.primary{background:var(--lantern);border-color:var(--lantern);color:var(--on-lantern);box-shadow:0 8px 24px -10px color-mix(in srgb,var(--lantern) 70%,transparent)}
+.btn.primary{background:var(--lantern);border-color:var(--lantern);color:var(--on-lantern);box-shadow:none}
 .btn.paper{background:var(--paper);border-color:var(--paper);color:var(--ink)}
 .btn.small{padding:6px 13px;font-size:13px}
 .btn.wide{width:100%}
@@ -87,7 +87,7 @@ select option{background:var(--night)}
 .tok .nm{font-weight:800;font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tok.pick{cursor:pointer}
 .tok.pick:hover{transform:translateY(-3px)}
-.tok.sel .face{box-shadow:0 0 0 4px color-mix(in srgb,var(--lantern) 45%,transparent),0 0 26px var(--lantern)}
+.tok.sel .face{box-shadow:0 0 0 4px color-mix(in srgb,var(--lantern) 45%,transparent)}
 .tok.off{opacity:.42;cursor:not-allowed}
 .voters{display:flex;justify-content:center;flex-wrap:wrap;gap:2px;min-height:22px}
 .voters .mini{animation:drop .35s cubic-bezier(.3,1.6,.5,1) backwards}
@@ -105,7 +105,7 @@ select option{background:var(--night)}
 .scroll .inkpill i{width:16px;height:16px;border-radius:50%;display:block;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .scroll.forger .paper .word{color:#9E2A5C}
 .scroll .pin{position:absolute;top:11%;right:9%;width:56px;height:56px;border-radius:50%;overflow:hidden;border:3px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.3);display:grid;place-items:center;font-weight:900;font-size:22px;color:var(--ink)}
-.scroll .cover{position:absolute;inset:0;transform-origin:left center;transition:transform .95s cubic-bezier(.4,1.2,.4,1);background:linear-gradient(160deg,#7A4BC7,#432578);border-radius:8px 16px 16px 8px;box-shadow:0 28px 60px -18px rgba(0,0,0,.95),inset 0 0 0 1px rgba(255,255,255,.18);display:grid;place-items:center;backface-visibility:hidden;z-index:2}
+.scroll .cover{position:absolute;inset:0;transform-origin:left center;transition:transform .95s cubic-bezier(.4,1.2,.4,1);background:#7A4BC7;border-radius:8px 16px 16px 8px;box-shadow:0 28px 60px -18px rgba(0,0,0,.95),inset 0 0 0 1px rgba(255,255,255,.18);display:grid;place-items:center;backface-visibility:hidden;z-index:2}
 .scroll .cover::before{content:"";position:absolute;left:12%;right:12%;top:64%;height:3px;background:var(--gold);border-radius:2px}
 .scroll .cover .seal{width:34%;color:var(--paper);margin-top:-12%}
 .scroll .cover .seal svg{display:block;width:100%}
@@ -121,10 +121,10 @@ select option{background:var(--night)}
 .turns .t span{font-size:12px;font-weight:700;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .turns .t.done{opacity:.82}
 .turns .t.now{opacity:1;transform:scale(1.12)}
-.turns .t.now .face{box-shadow:0 0 0 3px var(--night),0 0 0 5px var(--inkc),0 0 22px var(--inkc)}
+.turns .t.now .face{box-shadow:0 0 0 3px var(--night),0 0 0 5px var(--inkc)}
 
 .easel{position:relative;margin:10px auto 0;width:min(100%,calc((100dvh - 245px) * 4 / 3),700px);background:#FFFDF8;border-radius:16px;overflow:hidden;box-shadow:0 28px 64px -24px rgba(0,0,0,.95),0 0 0 3px rgba(243,235,221,.14);transition:box-shadow .25s}
-.easel.myturn{box-shadow:0 28px 64px -24px rgba(0,0,0,.95),0 0 0 3px var(--myink,var(--lantern)),0 0 36px -6px var(--myink,var(--lantern))}
+.easel.myturn{box-shadow:0 28px 64px -24px rgba(0,0,0,.95),0 0 0 3px var(--myink,var(--lantern))}
 .easel canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;touch-action:none;cursor:default}
 .easel.myturn canvas{cursor:crosshair}
 .easel.locked canvas{cursor:default}
@@ -150,7 +150,7 @@ select option{background:var(--night)}
 .achip{display:inline-flex;align-items:center;gap:7px;border:1.5px solid var(--line);background:var(--glass);border-radius:999px;padding:4px 12px 4px 5px;font-size:13px;font-weight:700;transition:transform .12s,border-color .15s,background .15s}
 .achip:active{transform:scale(.96)}
 .achip .dot{width:12px;height:12px;border-radius:50%;flex:none;border:2px solid rgba(255,255,255,.7)}
-.achip.on{border-color:var(--inkc,var(--amber));background:color-mix(in srgb,var(--inkc,var(--amber)) 24%,var(--night-2));box-shadow:0 0 18px -4px var(--inkc,var(--amber))}
+.achip.on{border-color:var(--inkc,var(--amber));background:color-mix(in srgb,var(--inkc,var(--amber)) 24%,var(--night-2));box-shadow:none}
 .achip .ftag{background:var(--lantern);color:var(--on-lantern);border-radius:999px;padding:1px 7px;font-size:11px;font-weight:900}
 
 /* verdict stamp & guess */
@@ -208,7 +208,7 @@ body.has-hostbar .stage{padding-bottom:calc(168px + env(safe-area-inset-bottom,0
 </head>
 <body>
 <header class="top noren">
-  <a class="noren-back" href="/" aria-label="Back to all games">&larr; Arcade</a>
+  <a class="noren-back" href="/" aria-label="Back to all games">&larr; Games</a>
   <h1>Fake Artist</h1>
   <button type="button" class="code" id="hCode" title="Copy invite link" aria-label="Copy invite link" hidden></button>
   <span class="spacer"></span>
@@ -885,8 +885,8 @@ function final(){
   if(curView === "final") return;
   curView = "final";
   const rows = Object.keys(room.players).map(pid=>({pid, s: room.scores[pid]||0})).sort((a,b)=>b.s-a.s);
-  const top = rows[0];
-  $("#stage").innerHTML = `<div class="fadeup"><div class="eyebrow">Final scores</div><h1 class="title">${top && top.s>0 ? `${esc(P(top.pid).name)} wins!` : "Gallery closed"}</h1></div>
+  const top = rows[0], tie = rows[1] && top && rows[1].s === top.s;  // a shared top score is a tie, not a win
+  $("#stage").innerHTML = `<div class="fadeup"><div class="eyebrow">Final scores</div><h1 class="title">${top && top.s>0 ? (tie ? "It's a tie!" : `${esc(P(top.pid).name)} wins!`) : "Gallery closed"}</h1></div>
     ${scoreRows(null)}
     <h2 style="margin-top:24px;font-size:24px">Gallery of the night</h2>
     <div class="gallery">${room.roundData.map((r,i)=>`<div class="gcard">

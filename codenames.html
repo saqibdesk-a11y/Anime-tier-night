@@ -20,8 +20,8 @@
 :root{
   --bg:var(--night); --bg2:var(--night-2); --line2:var(--line-2);
   --glass:color-mix(in srgb,var(--night-2) 92%,transparent); --glass2:rgba(243,235,221,.07);
-  --red:#FF3B5C; --red2:#9F1239; --redglow:rgba(255,59,92,.48);
-  --blue:#38BDF8; --blue2:#075985; --blueglow:rgba(56,189,248,.48);
+  --red:#E9787A; --red2:#8E3B45; --redglow:rgba(233,120,122,.16);
+  --blue:#6CB4EE; --blue2:#2F5F86; --blueglow:rgba(108,180,238,.16);
   --card:var(--paper); --card2:var(--paper-2); --neutral:#CDBD98; --neutral2:#A99770;
   --ass:#120E1C; --mono:var(--body); --cardfont:var(--body);
 }
@@ -127,8 +127,8 @@ select option{background:var(--bg2)}
 .sc .pips i{width:6px;height:6px;border-radius:2px;background:currentColor;opacity:.9;transition:opacity .4s,transform .4s}
 .sc.red .pips{color:var(--red)} .sc.blue .pips{color:var(--blue)}
 .sc .pips i.gone{opacity:.15;transform:scale(.7)}
-.sc.on.red{border-color:var(--red);box-shadow:0 0 0 1px var(--red),0 0 30px -6px var(--redglow);transform:scale(1.03)}
-.sc.on.blue{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue),0 0 30px -6px var(--blueglow);transform:scale(1.03)}
+.sc.on.red{border-color:var(--red);box-shadow:0 0 0 1px var(--red);transform:scale(1.03)}
+.sc.on.blue{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue);transform:scale(1.03)}
 .series{font-size:12px;color:var(--muted);text-align:center;line-height:1.2}
 .series b{font-size:16px;color:var(--fg)}
 .cluebar{width:min(640px,100%);margin:0 auto 10px;min-height:58px;border-radius:14px;border:1px solid var(--line);background:var(--glass);display:flex;align-items:center;justify-content:center;gap:12px;padding:8px 14px;text-align:center;transition:border-color .4s,background .4s}
@@ -163,15 +163,15 @@ select option{background:var(--bg2)}
 .card .back{transform:rotateY(180deg);display:grid;place-items:center;box-shadow:0 10px 22px -10px #000}
 .card .back svg{width:62%;height:62%;filter:drop-shadow(0 3px 6px rgba(0,0,0,.45))}
 .card .back .wl{position:absolute;left:0;right:0;bottom:3px;text-align:center;font-weight:800;font-size:clamp(7px,1.7vw,11px);opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
-.back.red{background:radial-gradient(circle at 50% 28%,color-mix(in srgb,var(--lantern) 80%,#fff),var(--red) 52%,var(--red2));color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35),0 0 24px -6px var(--redglow)}
-.back.blue{background:radial-gradient(circle at 50% 28%,color-mix(in srgb,var(--shrine) 80%,#fff),var(--blue) 52%,var(--blue2));color:#061318;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35),0 0 24px -6px var(--blueglow)}
+.back.red{background:radial-gradient(circle at 50% 28%,color-mix(in srgb,var(--lantern) 80%,#fff),var(--red) 52%,var(--red2));color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35)}
+.back.blue{background:radial-gradient(circle at 50% 28%,color-mix(in srgb,var(--shrine) 80%,#fff),var(--blue) 52%,var(--blue2));color:#061318;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35)}
 .back.neutral{background:radial-gradient(circle at 50% 28%,#4c5472,#2d334c 60%,#1c2033);color:#c7cde6;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
-.back.assassin{background:radial-gradient(circle at 50% 35%,#4a0a1e,#0b0610 68%);color:#FF3E78;box-shadow:0 0 0 2px #FF3E78,0 0 30px -2px rgba(255,62,120,.8)}
+.back.assassin{background:radial-gradient(circle at 50% 35%,#4a0a1e,#0b0610 68%);color:#FF3E78;box-shadow:0 0 0 2px #FF3E78}
 /* the spymaster's key, on cyber tiles still face down */
 .card.k-red:not(.revealed) .front{box-shadow:inset 0 0 0 2.5px var(--red),0 8px 18px -10px var(--redglow);background:linear-gradient(165deg,color-mix(in srgb,var(--lantern) 28%,#161c36),#11162c)}
 .card.k-blue:not(.revealed) .front{box-shadow:inset 0 0 0 2.5px var(--blue),0 8px 18px -10px var(--blueglow);background:linear-gradient(165deg,color-mix(in srgb,var(--shrine) 28%,#161c36),#11162c)}
 .card.k-neutral:not(.revealed) .front{background:linear-gradient(165deg,#252b45,#161a2e);opacity:.85}
-.card.k-assassin:not(.revealed) .front{background:linear-gradient(165deg,#2d0a18,#0b0610);color:#FF8BA7;box-shadow:inset 0 0 0 2.5px #FF3E78,0 0 18px -4px rgba(255,62,120,.75)}
+.card.k-assassin:not(.revealed) .front{background:linear-gradient(165deg,#2d0a18,#0b0610);color:#FF8BA7;box-shadow:inset 0 0 0 2.5px #FF3E78}
 .card.k-assassin:not(.revealed) .front::before{border-color:color-mix(in srgb,var(--lantern) 40%,transparent)}
 /* on picture cards the photo covers the tint, so the key goes on top as a frame and a glow from below */
 .card.k-red{--kc:var(--red);--kt:color-mix(in srgb,var(--lantern) 55%,transparent)} .card.k-blue{--kc:var(--blue);--kt:color-mix(in srgb,var(--shrine) 55%,transparent)}
@@ -186,7 +186,7 @@ select option{background:var(--bg2)}
 .card.can .front{transition:transform .18s cubic-bezier(.2,1.4,.4,1),box-shadow .2s}
 .card.can:hover .front{transform:translateY(-4px) scale(1.02);box-shadow:0 12px 24px -8px rgba(0,0,0,.75),0 0 0 2px color-mix(in srgb,var(--gold) 55%,transparent)}
 .card.can:active .front{transform:scale(.96)}
-.card.mine .front{box-shadow:0 0 0 3px var(--gold),0 0 22px -2px color-mix(in srgb,var(--gold) 70%,transparent)}
+.card.mine .front{box-shadow:0 0 0 3px var(--gold)}
 /* your marked card gets a Lock in button; tapping the card itself again takes the mark off */
 .card .lock{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%) scale(.6);opacity:0;pointer-events:none;z-index:4;display:flex;align-items:center;gap:3px;white-space:nowrap;
   background:var(--gold);color:var(--ink);border-radius:999px;padding:4px 10px;font:900 clamp(10px,2.4vw,12px)/1 var(--body);box-shadow:0 6px 16px -4px rgba(0,0,0,.8),0 0 0 2px rgba(0,0,0,.35);transition:transform .25s cubic-bezier(.3,1.6,.5,1),opacity .2s}
@@ -304,7 +304,7 @@ body.quake .stage{animation:quake .6s}
   </defs>
 </svg>
 <header class="top noren">
-  <a class="noren-back" href="/" aria-label="Back to all games">&larr; Arcade</a>
+  <a class="noren-back" href="/" aria-label="Back to all games">&larr; Games</a>
   <h1>Codenames</h1>
   <button type="button" class="code" id="hCode" title="Copy invite link" aria-label="Copy invite link" hidden></button>
   <span class="spacer"></span>

@@ -43,7 +43,7 @@ GAMES = {
 }  # every game module has the same hooks
 
 PORT = int(os.environ.get("PORT", "8000"))
-APP_VERSION = "2.7.4"
+APP_VERSION = "2.8.0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(HERE, "rooms.json")
 TIERS = ["S", "A", "B", "C", "D", "F"]
@@ -189,7 +189,7 @@ FONTS_HEAD = (
     b'}catch(e){}})();</script>'
     b'\n<link rel="preconnect" href="https://fonts.googleapis.com">'
     b'\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
-    b'\n<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap">'
+    b'\n<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&family=Nunito:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">'
 )
 
 _FILE_CACHE = {}
@@ -1837,19 +1837,19 @@ class Handler(BaseHTTPRequestHandler):
 
 
 STATIC = {  # files the pages load: cached with ETag + gzip for instant zero-reload navigation
-    "/avatars.js": ("text/javascript; charset=utf-8", "public, max-age=120, stale-while-revalidate=86400"),
-    "/backguard.js": ("text/javascript; charset=utf-8", "public, max-age=120, stale-while-revalidate=86400"),
-    "/theme.js": ("text/javascript; charset=utf-8", "public, max-age=120, stale-while-revalidate=86400"),
-    "/chat.js": ("text/javascript; charset=utf-8", "public, max-age=120, stale-while-revalidate=86400"),
-    "/pranks.js": ("text/javascript; charset=utf-8", "public, max-age=120, stale-while-revalidate=86400"),
-    "/roombar.js": ("text/javascript; charset=utf-8", "public, max-age=120, stale-while-revalidate=86400"),
-    "/howto.js": ("text/javascript; charset=utf-8", "public, max-age=120, stale-while-revalidate=86400"),
-    "/juice.js": ("text/javascript; charset=utf-8", "public, max-age=120, stale-while-revalidate=86400"),
-    "/i18n.js": ("text/javascript; charset=utf-8", "public, max-age=120, stale-while-revalidate=86400"),
-    "/animefilter.js": ("text/javascript; charset=utf-8", "public, max-age=120, stale-while-revalidate=86400"),
-    "/account.js": ("text/javascript; charset=utf-8", "public, max-age=120, stale-while-revalidate=86400"),
+    "/avatars.js": ("text/javascript; charset=utf-8", "no-cache"),
+    "/backguard.js": ("text/javascript; charset=utf-8", "no-cache"),
+    "/theme.js": ("text/javascript; charset=utf-8", "no-cache"),
+    "/chat.js": ("text/javascript; charset=utf-8", "no-cache"),
+    "/pranks.js": ("text/javascript; charset=utf-8", "no-cache"),
+    "/roombar.js": ("text/javascript; charset=utf-8", "no-cache"),
+    "/howto.js": ("text/javascript; charset=utf-8", "no-cache"),
+    "/juice.js": ("text/javascript; charset=utf-8", "no-cache"),
+    "/i18n.js": ("text/javascript; charset=utf-8", "no-cache"),
+    "/animefilter.js": ("text/javascript; charset=utf-8", "no-cache"),
+    "/account.js": ("text/javascript; charset=utf-8", "no-cache"),
     "/sw.js": ("text/javascript; charset=utf-8", "no-cache"),
-    "/festival.css": ("text/css; charset=utf-8", "public, max-age=120, stale-while-revalidate=86400"),
+    "/festival.css": ("text/css; charset=utf-8", "no-cache"),
     "/manifest.webmanifest": ("application/manifest+json", "public, max-age=3600"),
     "/icon-192.png": ("image/png", "public, max-age=86400"),
     "/icon-512.png": ("image/png", "public, max-age=86400"),

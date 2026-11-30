@@ -17,7 +17,7 @@
 /* Layout: the scroll relay stall. Everyone writes a prompt, draws the last one, guesses the drawing,
    and then watches every scroll unroll panel by panel. Colors come from festival.css. */
 :root{
-  --cloth:#D6456B; --on-cloth:#F3EBDD;
+  --cloth:#D9748C; --on-cloth:#F3EBDD;
   --line2:var(--line-2); --glass:color-mix(in srgb,var(--night-2) 92%,transparent);
   --glass2:rgba(243,235,221,.07); --amber:var(--gold); --mint:var(--shrine);
 }
@@ -46,7 +46,7 @@ button{cursor:pointer}
 .btn{border:1px solid var(--line2);background:var(--glass2);border-radius:999px;padding:11px 20px;font-weight:700;transition:transform .12s,background .2s,box-shadow .2s;display:inline-flex;align-items:center;justify-content:center;gap:7px;text-decoration:none}
 .btn:active{transform:scale(.97)}
 .btn:disabled{opacity:.42;cursor:not-allowed}
-.btn.primary{background:var(--lantern);border-color:var(--lantern);color:var(--on-lantern);box-shadow:0 8px 24px -10px color-mix(in srgb,var(--lantern) 70%,transparent)}
+.btn.primary{background:var(--lantern);border-color:var(--lantern);color:var(--on-lantern);box-shadow:none}
 .btn.paper{background:var(--paper);border-color:var(--paper);color:var(--ink)}
 .btn.danger{background:var(--danger);border-color:var(--danger);color:var(--ink)}
 .btn.small{padding:6px 13px;font-size:13px}
@@ -193,7 +193,7 @@ body.has-hostbar .stage{padding-bottom:calc(168px + env(safe-area-inset-bottom,0
 </head>
 <body>
 <header class="top noren">
-  <a class="noren-back" href="/" aria-label="Back to all games">&larr; Arcade</a>
+  <a class="noren-back" href="/" aria-label="Back to all games">&larr; Games</a>
   <h1>Gartic Phone</h1>
   <button type="button" class="code" id="hCode" title="Copy invite link" aria-label="Copy invite link" hidden></button>
   <span class="spacer"></span>

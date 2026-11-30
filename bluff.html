@@ -21,7 +21,7 @@
 :root{
   --line2:var(--line-2); --glass:color-mix(in srgb,var(--night-2) 90%,transparent);
   --glass2:rgba(255,255,255,.07); --amber:var(--gold); --mint:var(--shrine);
-  --crimson:#FF3E6C; --sakura:#FF85B3;
+  --crimson:#E2737F; --sakura:#EFA3BF;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;overflow-x:clip}
@@ -45,7 +45,7 @@ button{cursor:pointer}
 .btn:hover:not(:disabled){background:rgba(255,255,255,.13)}
 .btn:active:not(:disabled){transform:scale(.96)}
 .btn:disabled{opacity:.42;cursor:not-allowed}
-.btn.primary{background:linear-gradient(135deg,var(--crimson),#FF6B4A);border-color:transparent;color:#fff;box-shadow:0 10px 26px -8px rgba(255,62,108,.65)}
+.btn.primary{background:var(--lantern);border-color:transparent;color:#fff;box-shadow:none}
 .btn.small{padding:6px 14px;font-size:13px}
 .btn.wide{width:100%}
 label{display:block;font-size:13.5px;font-weight:700;color:var(--muted);margin-bottom:6px}
@@ -83,10 +83,8 @@ select option{background:var(--night)}
   background:
     repeating-conic-gradient(from 0deg,rgba(255,255,255,.02) 0 3deg,transparent 3deg 15deg),
     radial-gradient(circle at 50% 38%,#2b122c 0%,#160b22 54%,#0a0715 100%);
-  box-shadow:
-    0 0 0 2.5px color-mix(in srgb,var(--rail) 85%,#fff),
+  box-shadow:0 0 0 2.5px color-mix(in srgb,var(--rail) 85%,#fff),
     0 0 0 10px rgba(255,255,255,.03),
-    0 0 60px 6px color-mix(in srgb,var(--rail) 45%,transparent),
     0 34px 66px -22px #000,
     inset 0 0 76px rgba(0,0,0,.78);
   transition:box-shadow .55s;
@@ -123,7 +121,7 @@ select option{background:var(--night)}
   width:clamp(108px,30cqw,168px);aspect-ratio:1;border-radius:50%;
   background:radial-gradient(circle at 35% 25%,rgba(34,20,52,.94),rgba(11,9,22,.96));
   border:2px solid color-mix(in srgb,var(--rail) 65%,rgba(255,255,255,.15));
-  box-shadow:0 16px 40px -12px #000,0 0 34px -6px color-mix(in srgb,var(--rail) 55%,transparent),inset 0 1px 0 rgba(255,255,255,.15);
+  box-shadow:0 16px 40px -12px #000,inset 0 1px 0 rgba(255,255,255,.15);
   display:grid;place-items:center;align-content:center;gap:2px;padding:10px;text-align:center;
   transition:border-color .4s,box-shadow .4s;
 }
@@ -132,8 +130,8 @@ select option{background:var(--night)}
 .b-center .who-bid{font-size:clamp(10px,2.4cqw,12px);font-weight:700;color:var(--amber);max-width:92%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .b-pips{display:flex;gap:4px;justify-content:center;margin-top:3px;flex-wrap:wrap}
 .b-pips i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.3);transition:background .25s,transform .25s}
-.b-pips i.ok{background:var(--mint);border-color:#fff;box-shadow:0 0 8px var(--mint);transform:scale(1.18)}
-.b-pips i.fox{background:var(--crimson);border-color:var(--amber);box-shadow:0 0 10px var(--crimson)}
+.b-pips i.ok{background:var(--mint);border-color:#fff;box-shadow:none;transform:scale(1.18)}
+.b-pips i.fox{background:var(--crimson);border-color:var(--amber);box-shadow:none}
 
 /* Seated Players Around Rim */
 .b-seat{
@@ -146,7 +144,7 @@ select option{background:var(--night)}
 .b-seat .av{position:relative;width:clamp(36px,11.5cqw,58px);aspect-ratio:1;transition:transform .32s cubic-bezier(.3,1.5,.5,1)}
 .b-seat .face{width:100%;height:100%;border:2.5px solid #0e1022;box-shadow:0 8px 18px -6px rgba(0,0,0,.85);transition:border-color .3s,box-shadow .3s}
 .b-seat.turn .av{transform:scale(1.12)}
-.b-seat.turn .face{border-color:var(--rail);box-shadow:0 0 0 3px color-mix(in srgb,var(--rail) 40%,transparent),0 0 28px 6px color-mix(in srgb,var(--rail) 55%,transparent)}
+.b-seat.turn .face{border-color:var(--rail);box-shadow:0 0 0 3px color-mix(in srgb,var(--rail) 40%,transparent)}
 .b-seat .tring{
   position:absolute;inset:-6px;border-radius:50%;
   background:conic-gradient(var(--rail) calc(var(--p,1)*360deg),rgba(255,255,255,.08) 0);
@@ -163,7 +161,7 @@ select option{background:var(--night)}
   background:rgba(10,13,24,.84);border:1px solid rgba(255,255,255,.1);border-radius:999px;padding:1px 8px;
 }
 .b-seat.turn b{background:var(--rail);color:#080B14;border-color:var(--rail)}
-.b-seat .stars{font-size:10px;line-height:1;letter-spacing:1px;color:var(--amber);text-shadow:0 0 8px rgba(255,200,61,.55)}
+.b-seat .stars{font-size:10px;line-height:1;letter-spacing:1px;color:var(--amber);text-shadow:none}
 .b-seat .badge{font-size:9.5px;font-weight:900;text-transform:uppercase;letter-spacing:.05em;border-radius:999px;padding:1px 7px;background:rgba(255,255,255,.12);color:var(--muted)}
 .b-seat .badge.chal{background:var(--crimson);color:#fff}
 
@@ -182,16 +180,16 @@ select option{background:var(--night)}
 .c-spot.pickable{cursor:pointer}
 .c-spot.pickable .pad{
   border-style:solid;border-color:var(--mint);
-  box-shadow:0 0 22px 2px color-mix(in srgb,var(--mint) 60%,transparent);
+  box-shadow:none;
   animation:padPulse 1.2s ease-in-out infinite;
 }
-@keyframes padPulse{50%{transform:scale(1.12);box-shadow:0 0 32px 6px color-mix(in srgb,var(--mint) 80%,transparent)}}
+@keyframes padPulse{50%{transform:scale(1.12);box-shadow:none}}
 .c-spot.pickable:hover .disc{transform:translateY(calc(var(--ty,0px) - 6px)) scale(1.08)}
 .c-spot .tap-lbl{
   position:absolute;bottom:-17px;left:50%;transform:translateX(-50%);
   font:900 10px/1 var(--body);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;
   background:var(--mint);color:#061712;border-radius:999px;padding:3px 8px;
-  box-shadow:0 4px 12px rgba(0,212,170,.5);pointer-events:none;
+  box-shadow:none;pointer-events:none;
 }
 .c-spot .stk-badge{
   position:absolute;top:-5px;right:-4px;z-index:10;
@@ -219,11 +217,11 @@ select option{background:var(--night)}
 }
 .disc.flower{
   background:radial-gradient(circle at 30% 25%,#FFF0F6,#FF7EB3 72%,#C93B78 100%);
-  border-color:#fff;box-shadow:0 5px 0 #8a1d4f,0 0 22px rgba(255,133,179,.65);
+  border-color:#fff;box-shadow:0 5px 0 #8a1d4f;
 }
 .disc.fox{
   background:radial-gradient(circle at 30% 25%,#FF6B6B,#D9163C 65%,#5E081B 100%);
-  border-color:var(--amber);box-shadow:0 5px 0 #4a0513,0 0 28px rgba(255,46,77,.85);
+  border-color:var(--amber);box-shadow:0 5px 0 #4a0513;
 }
 .disc.flipped-fresh{animation:flip3d .52s cubic-bezier(.2,1.15,.35,1) both}
 @keyframes flip3d{
@@ -235,7 +233,7 @@ select option{background:var(--night)}
 
 /* Flying Coaster & Table Ripple */
 .fly-disc{position:fixed;z-index:70;pointer-events:none;border-radius:50%;display:grid;place-items:center}
-.b-wave{position:absolute;left:50%;top:50%;width:24%;height:24%;margin:-12% 0 0 -12%;border-radius:50%;border:4px solid var(--rail);box-shadow:0 0 26px var(--rail);pointer-events:none;z-index:2;animation:bwave .7s cubic-bezier(.16,1,.3,1) forwards}
+.b-wave{position:absolute;left:50%;top:50%;width:24%;height:24%;margin:-12% 0 0 -12%;border-radius:50%;border:4px solid var(--rail);box-shadow:none;pointer-events:none;z-index:2;animation:bwave .7s cubic-bezier(.16,1,.3,1) forwards}
 @keyframes bwave{to{transform:scale(4.6);opacity:0;border-width:1px}}
 
 /* Status Pill & Hand Dock */
@@ -247,8 +245,8 @@ select option{background:var(--night)}
   background:rgba(16,22,42,.82);border:1px solid var(--line-2);
   box-shadow:0 10px 28px -12px #000;text-align:center;
 }
-.status-pill.mine{background:linear-gradient(135deg,var(--amber),#FF9F43);color:#090C16;border-color:transparent;box-shadow:0 0 28px -4px rgba(255,200,61,.65)}
-.status-pill.danger{background:linear-gradient(135deg,#FF3E6C,#D9163C);color:#fff;border-color:transparent;box-shadow:0 0 30px -4px rgba(255,62,108,.7)}
+.status-pill.mine{background:linear-gradient(135deg,var(--amber),#FF9F43);color:#090C16;border-color:transparent;box-shadow:none}
+.status-pill.danger{background:#FF3E6C;color:#fff;border-color:transparent;box-shadow:none}
 .status-pill.win{background:linear-gradient(135deg,var(--mint),#38BDF8);color:#061712;border-color:transparent}
 
 .hand-bar{
@@ -265,8 +263,8 @@ select option{background:var(--night)}
 }
 .coaster-btn:hover:not(:disabled){transform:translateY(-8px) scale(1.07)}
 .coaster-btn:active:not(:disabled){transform:translateY(-1px) scale(.96)}
-.coaster-btn.flower{background:radial-gradient(circle at 30% 25%,#FFF0F6,#FF7EB3 72%,#C93B78 100%);box-shadow:0 6px 0 #8a1d4f,0 14px 26px -8px rgba(255,126,179,.5)}
-.coaster-btn.fox{background:radial-gradient(circle at 30% 25%,#FF6B6B,#D9163C 65%,#5E081B 100%);border-color:var(--amber);box-shadow:0 6px 0 #4a0513,0 14px 26px -8px rgba(255,46,77,.55)}
+.coaster-btn.flower{background:radial-gradient(circle at 30% 25%,#FFF0F6,#FF7EB3 72%,#C93B78 100%);box-shadow:0 6px 0 #8a1d4f}
+.coaster-btn.fox{background:radial-gradient(circle at 30% 25%,#FF6B6B,#D9163C 65%,#5E081B 100%);border-color:var(--amber);box-shadow:0 6px 0 #4a0513}
 .coaster-btn:disabled{opacity:.34;filter:grayscale(.45);cursor:not-allowed}
 .bid-nums{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;align-items:center}
 .bid-nums button[data-bid]{
@@ -285,7 +283,7 @@ body.has-hostbar{--chat-lift:66px}
 </head>
 <body>
 <header class="top noren">
-  <a class="noren-back" href="/" aria-label="Back to all games">&larr; Arcade</a>
+  <a class="noren-back" href="/" aria-label="Back to all games">&larr; Games</a>
   <h1>Skull</h1>
   <button type="button" class="code" id="hCode" title="Copy invite link" aria-label="Copy invite link" hidden></button>
   <span class="spacer"></span>

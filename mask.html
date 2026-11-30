@@ -7,9 +7,9 @@
 <link rel="stylesheet" href="/festival.css">
 <style>
 :root{
-  --acc:#1FE6A8;--acc-rgb:31,230,168;
-  --vc:#6C77FF;--vc-rgb:108,119,255;
-  --yes:#22C55E;--no:#FF4D6D;--kinda:#F5B731;
+  --acc:#5CC9A7;--acc-rgb:92,201,167;
+  --vc:#7C83F7;--vc-rgb:124,131,247;
+  --yes:#6CC28A;--no:#E9787A;--kinda:#E9C46A;
 }
 html,body{margin:0;min-height:100dvh;overflow-x:clip}
 body{
@@ -22,16 +22,10 @@ body{
 }
 
 /* Top bar */
-header.top{
-  position:sticky;top:0;z-index:40;
-  display:flex;align-items:center;gap:8px;flex-wrap:nowrap;
-  padding:10px max(12px,env(safe-area-inset-left,0px)) 10px max(12px,env(safe-area-inset-right,0px));
-  background:color-mix(in srgb,var(--night) 86%,transparent);
-  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
-  border-bottom:1px solid var(--line);
-}
-header.top h1{margin:0;font:800 clamp(17px,4vw,22px)/1.1 var(--display);letter-spacing:-.02em;white-space:nowrap}
-header.top .sp{flex:1}
+header.top{z-index:40}
+header.top h1{white-space:nowrap}
+header.top .sp{flex:1 1 0;min-width:0}
+header.top [data-theme-slot]{display:contents}
 .pill-code{
   border:1px solid color-mix(in srgb,var(--acc) 45%,var(--line));
   background:rgba(var(--acc-rgb),.1);color:var(--fg);
@@ -79,9 +73,9 @@ main.stage{
 .btn:hover:not(:disabled){filter:brightness(1.09)}
 .btn:active:not(:disabled){transform:scale(.97)}
 .btn:disabled{opacity:.42;cursor:not-allowed}
-.btn.pri{background:linear-gradient(135deg,#1FE6A8,#0EA5E9);color:#06121C;border:0;box-shadow:0 10px 26px -10px rgba(31,230,168,.75)}
-.btn.gold{background:linear-gradient(135deg,#FFD15C,#F59E0B);color:#140E02;border:0;box-shadow:0 10px 26px -10px rgba(245,158,11,.7)}
-.btn.vc{background:linear-gradient(135deg,#6C77FF,#9333EA);color:#FFF;border:0;box-shadow:0 10px 26px -10px rgba(108,119,255,.7)}
+.btn.pri{background:var(--acc);color:#0D1F19;border:0;box-shadow:none}
+.btn.gold{background:#FFD15C;color:#140E02;border:0;box-shadow:none}
+.btn.vc{background:#6C77FF;color:#FFF;border:0;box-shadow:none}
 .btn.ghost{background:rgba(255,255,255,.04);border-color:var(--line);color:var(--muted)}
 .btn.sm{padding:8px 13px;font-size:13px;border-radius:999px}
 
@@ -103,7 +97,7 @@ main.stage{
 .deck.on{
   border-color:var(--acc);
   background:linear-gradient(145deg,rgba(var(--acc-rgb),.18),rgba(14,165,233,.08));
-  box-shadow:0 0 0 1px rgba(var(--acc-rgb),.32),0 10px 24px -14px rgba(var(--acc-rgb),.55);
+  box-shadow:0 0 0 1px rgba(var(--acc-rgb),.32);
 }
 .deck:disabled{opacity:.65;cursor:default}
 
@@ -205,9 +199,9 @@ main.stage{
 .felt-ripple{
   position:absolute;left:50%;top:50%;width:28px;height:28px;border-radius:50%;
   transform:translate(-50%,-50%) scale(0);opacity:0;pointer-events:none;
-  border:2px solid var(--acc);box-shadow:0 0 18px var(--acc);
+  border:2px solid var(--acc);box-shadow:none;
 }
-.felt-ripple.vc{border-color:var(--vc);box-shadow:0 0 22px var(--vc)}
+.felt-ripple.vc{border-color:var(--vc);box-shadow:none}
 .felt-ripple.go{animation:feltRipple .75s .22s cubic-bezier(.16,1,.3,1) forwards}
 @keyframes feltRipple{
   0%{transform:translate(-50%,-50%) scale(.5);opacity:.85}
@@ -243,13 +237,13 @@ main.stage{
   border-radius:18px;padding:13px 15px;
   background:linear-gradient(160deg,rgba(20,28,52,.97),rgba(10,15,30,.98));
   border:1.5px solid rgba(var(--acc-rgb),.6);
-  box-shadow:0 18px 38px -10px rgba(0,0,0,.85), 0 0 24px -8px rgba(var(--acc-rgb),.45);
+  box-shadow:0 18px 38px -10px rgba(0,0,0,.85);
   display:grid;gap:8px;text-align:center;
 }
 .q-card.vc{
   background:linear-gradient(155deg,rgba(45,46,118,.97),rgba(18,17,50,.98));
   border-color:rgba(139,147,255,.8);
-  box-shadow:0 18px 40px -10px rgba(0,0,0,.88), 0 0 28px -6px rgba(108,119,255,.65);
+  box-shadow:0 18px 40px -10px rgba(0,0,0,.88);
 }
 .q-card.slide-in{
   animation:cardGlide .54s cubic-bezier(.16,1,.3,1) both;
@@ -264,7 +258,7 @@ main.stage{
   font:800 11.5px var(--body);letter-spacing:.05em;text-transform:uppercase;color:var(--acc);
 }
 .q-card.vc .q-from{color:#C7CCFF}
-.q-from .dot{width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+.q-from .dot{width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:none}
 .q-txt{
   font:800 clamp(14px,3.2vw,16.5px)/1.32 var(--body);color:#FFF;
   word-break:break-word;
@@ -327,7 +321,7 @@ main.stage{
 }
 .seat.turn .seat-medallion::before{
   border-color:#FFD15C;
-  box-shadow:0 0 0 4px rgba(255,209,92,.22), 0 0 24px -2px rgba(255,209,92,.65), 0 10px 22px -6px rgba(0,0,0,.85);
+  box-shadow:0 0 0 4px rgba(255,209,92,.22), 0 10px 22px -6px rgba(0,0,0,.85);
 }
 .seat.solved .seat-medallion::before{
   border-color:#1FE6A8;
@@ -355,7 +349,7 @@ main.stage{
   background:
     radial-gradient(circle at 35% 28%, rgba(31,230,168,.35), transparent 58%),
     linear-gradient(145deg,#182644,#0A1022);
-  box-shadow:inset 0 0 22px rgba(31,230,168,.22), 0 0 20px -6px rgba(255,209,92,.55);
+  box-shadow:inset 0 0 22px rgba(31,230,168,.22);
 }
 .mystery-q{
   font:900 34px/1 var(--display);
@@ -431,7 +425,7 @@ main.stage{
   box-shadow:0 18px 44px -18px rgba(0,0,0,.9);
   display:grid;gap:10px;
 }
-.dock.your-turn{border-color:rgba(255,209,92,.55);box-shadow:0 18px 44px -18px rgba(0,0,0,.9),0 0 28px -12px rgba(255,209,92,.4)}
+.dock.your-turn{border-color:rgba(255,209,92,.55);box-shadow:0 18px 44px -18px rgba(0,0,0,.9)}
 .dock.vote-turn{border-color:rgba(var(--acc-rgb),.55)}
 .dock-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .dock-title{font:800 14.5px var(--body);color:var(--fg)}
@@ -446,11 +440,11 @@ main.stage{
 }
 .vbtn:active{transform:scale(.95)}
 .vbtn.yes{background:rgba(34,197,94,.16);border-color:rgba(34,197,94,.55);color:#86EFAC}
-.vbtn.yes.on{background:#22C55E;color:#052E16;box-shadow:0 0 20px -4px rgba(34,197,94,.75)}
+.vbtn.yes.on{background:#22C55E;color:#052E16;box-shadow:none}
 .vbtn.kinda{background:rgba(245,183,49,.16);border-color:rgba(245,183,49,.55);color:#FDE047}
-.vbtn.kinda.on{background:#F5B731;color:#1C1202;box-shadow:0 0 20px -4px rgba(245,183,49,.75)}
+.vbtn.kinda.on{background:#F5B731;color:#1C1202;box-shadow:none}
 .vbtn.no{background:rgba(255,77,109,.16);border-color:rgba(255,77,109,.55);color:#FDA4AF}
-.vbtn.no.on{background:#FF4D6D;color:#FFF;box-shadow:0 0 20px -4px rgba(255,77,109,.75)}
+.vbtn.no.on{background:#FF4D6D;color:#FFF;box-shadow:none}
 
 /* Quick starter question chips */
 .qchips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
@@ -566,14 +560,14 @@ main.stage{
 </style>
 </head>
 <body>
-<header class="top">
-  <a class="back" href="/" aria-label="Back to all games">← Arcade</a>
+<header class="top noren">
+  <a class="noren-back" href="/" aria-label="Back to all games">&larr; Games</a>
   <h1>Who Am I?</h1>
   <span class="sp"></span>
   <button class="pill-code" id="codePill" hidden title="Copy invite link"></button>
   <span class="timer" id="timer" hidden></span>
   <span data-theme-slot></span>
-  <button class="mute" id="muteBtn" title="Toggle sound effects" aria-label="Toggle sound effects">🔊</button>
+  <button class="iconbtn mute" id="muteBtn" title="Toggle sound effects" aria-label="Toggle sound effects">🔊</button>
 </header>
 
 <main class="stage" id="stage"></main>
@@ -1527,12 +1521,14 @@ function renderRoundOver(){
 /* ---------- 6. Final Podium ---------- */
 function renderFinal(){
   const scores = Object.entries(room.players || {}).sort((a, b) => (room.scores[b[0]] || 0) - (room.scores[a[0]] || 0));
-  const win = scores[0] ? scores[0][1].name : "Champion";
+  const pts = i => scores[i] ? (room.scores[scores[i][0]] || 0) : -1;
+  // a shared top score (or nobody scoring) has no single champion
+  const win = scores[0] && pts(0) > 0 && pts(1) !== pts(0) ? scores[0][1].name : pts(0) > 0 ? "It's a tie!" : "Game over";
   $("#stage").innerHTML = `
     <div class="panel" style="text-align:center">
       <div class="eyebrow">Game Over</div>
-      <h1 class="title" style="font-size:clamp(30px,8vw,48px)">👑 <span data-no-i18n="1">${esc(win)}</span></h1>
-      <p class="sub">Master detective of the table!</p>
+      <h1 class="title" style="font-size:clamp(30px,8vw,48px)">${pts(0) > 0 && pts(1) !== pts(0) ? `👑 <span data-no-i18n="1">${esc(win)}</span>` : esc(win)}</h1>
+      ${pts(0) > 0 && pts(1) !== pts(0) ? `<p class="sub">Master detective of the table!</p>` : ""}
       <div class="sb" style="text-align:left">
         ${scores.map(([pid, p], i) => `
           <div class="sb-row ${i === 0 ? "top" : ""}">

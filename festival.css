@@ -1,6 +1,7 @@
-/* Neon Tokyo Arcade: the modern design system every page shares.
-   Deep obsidian glass, crisp floating navigation, electric neon accents, smooth cross-document
-   View Transitions, and full English / Arabic (RTL) typography. */
+/* Game Night: the calm design system every page shares.
+   Soft charcoal surfaces, one friendly accent colour, rounded type (Nunito headings, Plus Jakarta
+   Sans text), flat buttons, no glows. Themes in theme.js only swap the colour tokens below.
+   Full English / Arabic (RTL) typography. */
 @view-transition{navigation:auto}
 ::view-transition-old(root){animation:agnFadeOut .16s cubic-bezier(.4,0,1,1) both}
 ::view-transition-new(root){animation:agnFadeIn .22s cubic-bezier(0,0,.2,1) both}
@@ -8,12 +9,12 @@
 @keyframes agnFadeIn{from{opacity:0;transform:translateY(4px)}}
 
 :root{
-  --night:#0A0D18; --night-2:#12172B; --night-3:#1B2340;
-  --paper:#F5F7FF; --paper-2:#E1E6F7; --ink:#0D1122; --ink-2:#525B7A;
-  --lantern:#FF3E78; --on-lantern:#FFFFFF; --gold:#FFC83D; --shrine:#00D4AA; --on-shrine:#07131A;
-  --fg:#F4F6FF; --muted:#97A3C6; --line:rgba(255,255,255,.10); --line-2:rgba(255,255,255,.22);
-  --danger:#FF6B7B;
-  --display:"Space Grotesk","Plus Jakarta Sans","Cairo",system-ui,sans-serif;
+  --night:#16171D; --night-2:#1E2028; --night-3:#282B36;
+  --paper:#F5F5F7; --paper-2:#E4E5EB; --ink:#16171D; --ink-2:#5C6070;
+  --lantern:#7C83F7; --on-lantern:#FFFFFF; --gold:#F2C46B; --shrine:#5CC9A7; --on-shrine:#0D1F19;
+  --fg:#ECEDF2; --muted:#9A9DAD; --line:rgba(255,255,255,.08); --line-2:rgba(255,255,255,.15);
+  --danger:#EE7B82;
+  --display:"Nunito","Plus Jakarta Sans","Cairo",system-ui,sans-serif;
   --body:"Plus Jakarta Sans","Cairo",system-ui,-apple-system,"Segoe UI",sans-serif;
   --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,monospace;
   --r-tag:12px; --r-panel:20px;
@@ -43,34 +44,24 @@ body{
   position:relative;
   isolation:isolate;
 }
-/* GPU-composited ambient backdrop: locked 60/120fps scrolling on phones (no background-attachment:fixed jank) */
-body::before{
-  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
-  background-image:
-    radial-gradient(900px 520px at 12% -10%, color-mix(in srgb,var(--lantern) 19%,transparent), transparent 62%),
-    radial-gradient(760px 480px at 92% -6%, color-mix(in srgb,var(--shrine) 15%,transparent), transparent 60%),
-    radial-gradient(rgba(255,255,255,.038) 1px, transparent 1px);
-  background-size:100% 100%, 100% 100%, 28px 28px;
-  transform:translateZ(0);
-}
+/* plain background: no glow, no dot grid */
+body::before{content:none}
 button,a,input,select,textarea,label{touch-action:manipulation}
 button,input,select,textarea{font:inherit;color:inherit}
-:focus-visible{outline:2.5px solid var(--gold);outline-offset:2px}
+:focus-visible{outline:2.5px solid var(--lantern);outline-offset:2px}
 [hidden]{display:none!important}
-h1,h2,h3{font-family:var(--display);font-weight:700;letter-spacing:-.025em;text-wrap:balance;margin:0}
+h1,h2,h3{font-family:var(--display);font-weight:800;letter-spacing:-.01em;text-wrap:balance;margin:0}
 ::selection{background:var(--lantern);color:var(--on-lantern)}
 
-/* Floating Obsidian-Glass Arcade Nav Bar (replaces the old cloth-flap noren across every game) */
+/* Top bar shared by every game: solid, quiet, one hairline underneath */
 .noren,.bar{
   position:sticky;top:0;z-index:30;
-  background:color-mix(in srgb,var(--night) 80%,transparent)!important;
+  background:var(--night)!important;
   color:var(--fg)!important;
-  -webkit-backdrop-filter:blur(20px) saturate(1.45);
-  backdrop-filter:blur(20px) saturate(1.45);
   border-bottom:1px solid var(--line);
   -webkit-mask:none!important;
   mask:none!important;
-  box-shadow:0 10px 34px -18px rgba(0,0,0,.85);
+  box-shadow:none;
 }
 .noren{
   display:flex;align-items:center;gap:10px;min-height:60px;flex-wrap:nowrap;
@@ -79,102 +70,83 @@ h1,h2,h3{font-family:var(--display);font-weight:700;letter-spacing:-.025em;text-
 .bar{padding-bottom:0!important}
 .bar .btn{background:rgba(255,255,255,.07)!important;border-color:var(--line-2)!important;color:var(--fg)!important}
 .bar .code{font-family:var(--mono)!important;color:var(--gold)!important;border-color:color-mix(in srgb,var(--gold) 40%,transparent)!important;background:rgba(255,255,255,.06)!important}
-.noren::after,.bar::after{
-  content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;pointer-events:none;
-  background:linear-gradient(90deg,transparent 0%,color-mix(in srgb,var(--lantern) 85%,transparent) 25%,color-mix(in srgb,var(--gold) 80%,transparent) 55%,color-mix(in srgb,var(--shrine) 85%,transparent) 85%,transparent 100%);
-  opacity:.72;
-}
+.noren::after,.bar::after{content:none}
 .noren > *{flex:none}
 .noren h1{
-  font-size:clamp(18px,4.8vw,22px);line-height:1.1;letter-spacing:-.02em;
+  font-size:clamp(18px,4.8vw,21px);line-height:1.1;letter-spacing:0;
   flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
 .noren .noren-back{
   color:var(--fg);text-decoration:none;font-weight:700;font-size:13.5px;white-space:nowrap;
   display:inline-flex;align-items:center;gap:5px;
   padding:6px 12px;border-radius:999px;
-  background:rgba(255,255,255,.06);border:1px solid var(--line);
-  transition:background .16s,border-color .16s,transform .14s;
+  background:var(--night-3);border:0;
+  transition:background .16s,transform .14s;
 }
-.noren .noren-back:hover{background:rgba(255,255,255,.12);border-color:var(--line-2);transform:translateX(-2px)}
+.noren .noren-back:hover{background:var(--night-2);transform:translateX(-2px)}
 .noren .spacer{flex:1 1 0;min-width:0}
 .iconbtn{
   width:38px;height:38px;border-radius:50%;padding:0;flex:none;cursor:pointer;
-  border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--fg);
+  border:0;background:var(--night-3);color:var(--fg);
   display:inline-grid;place-items:center;
-  transition:background .16s,border-color .16s,transform .14s,box-shadow .16s;
+  transition:background .16s,transform .14s;
 }
 .iconbtn svg{width:19px;height:19px;display:block}
-.iconbtn:hover{
-  background:rgba(255,255,255,.13);
-  border-color:color-mix(in srgb,var(--lantern) 65%,var(--line-2));
-  box-shadow:0 0 18px -4px color-mix(in srgb,var(--lantern) 55%,transparent);
-  transform:translateY(-1px);
-}
+.iconbtn:hover{background:color-mix(in srgb,var(--fg) 14%,var(--night-3))}
+.iconbtn:active{transform:scale(.94)}
 .iconbtn[aria-pressed="true"]{color:var(--muted);opacity:.78}
 .noren .th-btn,.noren .iconbtn,.noren .rb-btn{
-  border-color:var(--line)!important;
-  background:rgba(255,255,255,.055)!important;
+  border-color:transparent!important;
+  background:var(--night-3)!important;
   color:var(--fg)!important;
-  transition:background .16s,border-color .16s,transform .14s,box-shadow .16s;
+  box-shadow:none!important;
+  transition:background .16s,transform .14s;
 }
 .noren .th-btn:hover,.noren .iconbtn:hover,.noren .rb-btn:hover{
-  background:rgba(255,255,255,.12)!important;
-  border-color:color-mix(in srgb,var(--lantern) 65%,var(--line-2))!important;
-  box-shadow:0 0 18px -4px color-mix(in srgb,var(--lantern) 55%,transparent);
-  transform:translateY(-1px);
+  background:color-mix(in srgb,var(--fg) 14%,var(--night-3))!important;
 }
 .noren button.code,.noren .code{
   font-family:var(--mono)!important;font-weight:700;font-size:13px;letter-spacing:.14em;
-  background:rgba(255,255,255,.07)!important;color:var(--gold)!important;
-  border:1px solid color-mix(in srgb,var(--gold) 38%,transparent)!important;
-  border-radius:999px;padding:4px 11px;opacity:1;cursor:pointer;
-  transition:background .15s,transform .12s,box-shadow .15s;
+  background:var(--night-3)!important;color:var(--fg)!important;
+  border:0!important;
+  border-radius:999px;padding:5px 11px;opacity:1;cursor:pointer;
+  transition:background .15s,transform .12s;
 }
-.noren button.code:hover{
-  background:color-mix(in srgb,var(--gold) 16%,transparent)!important;
-  box-shadow:0 0 18px -4px color-mix(in srgb,var(--gold) 60%,transparent);
-}
+.noren button.code:hover{background:color-mix(in srgb,var(--fg) 14%,var(--night-3))!important}
 .noren button.code:active{transform:scale(.95)}
 .noren .timer{
   font-family:var(--mono)!important;font-weight:700;
-  background:rgba(255,255,255,.09);color:var(--fg);border:1px solid var(--line-2);
+  background:var(--night-3);color:var(--fg);border:0;
 }
 
-/* Modern Arcade Buttons */
+/* Buttons: flat and rounded */
 .f-btn{
   border:0;border-radius:999px;padding:11px 22px;font-weight:700;cursor:pointer;
   background:var(--paper);color:var(--ink);
-  transition:transform .14s cubic-bezier(.2,.8,.2,1),box-shadow .18s,filter .18s;
+  transition:transform .14s cubic-bezier(.2,.8,.2,1),filter .18s;
 }
-.f-btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 10px 26px -10px rgba(255,255,255,.35)}
+.f-btn:hover:not(:disabled){filter:brightness(1.06)}
 .f-btn:active:not(:disabled){transform:scale(.96)}
-.f-btn.primary{
-  background:linear-gradient(135deg,var(--lantern),color-mix(in srgb,var(--lantern) 72%,var(--gold)));
-  color:var(--on-lantern);
-  box-shadow:0 10px 28px -8px color-mix(in srgb,var(--lantern) 65%,transparent);
-}
-.f-btn.primary:hover:not(:disabled){
-  filter:brightness(1.07);
-  box-shadow:0 14px 34px -8px color-mix(in srgb,var(--lantern) 80%,transparent);
-}
-.f-btn.quiet{background:rgba(255,255,255,.06);color:var(--fg);box-shadow:inset 0 0 0 1px var(--line-2)}
+.f-btn.primary{background:var(--lantern);color:var(--on-lantern)}
+.f-btn.quiet{background:var(--night-3);color:var(--fg)}
 .f-btn:disabled{opacity:.42;cursor:not-allowed}
 
-/* Subtle glass elevation for panels shared across games */
+/* Panels, the host bar and toasts: solid surfaces, no glass */
 .panel{
-  box-shadow:0 20px 50px -28px rgba(0,0,0,.85), inset 0 1px 0 rgba(255,255,255,.07);
+  background:var(--night-2)!important;border:1px solid var(--line)!important;
+  box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
 }
 .hostbar{
-  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
-  background:color-mix(in srgb,var(--night-2) 88%,transparent)!important;
-  border-top:1px solid color-mix(in srgb,var(--gold) 45%,var(--line))!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  background:var(--night-2)!important;
+  border-top:1px solid var(--line)!important;
 }
 .toast{
-  background:color-mix(in srgb,var(--night-2) 94%,transparent)!important;
-  color:var(--fg)!important;
-  border:1px solid var(--line-2)!important;
-  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  background:var(--paper)!important;
+  color:var(--ink)!important;
+  border:0!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  box-shadow:0 8px 24px rgba(0,0,0,.35)!important;
 }
 
 /* Mobile "Install as App" PWA Popup Banner & iOS Guide Sheet */
@@ -184,10 +156,9 @@ h1,h2,h3{font-family:var(--display);font-weight:700;letter-spacing:-.025em;text-
   width:min(440px,calc(100vw - 24px));
   display:flex;align-items:center;gap:12px;padding:12px 13px;
   border-radius:20px;
-  background:color-mix(in srgb,var(--night-2) 94%,transparent);
-  border:1px solid color-mix(in srgb,var(--lantern) 48%,var(--line-2));
-  box-shadow:0 22px 54px -16px rgba(0,0,0,.9),0 0 28px -10px color-mix(in srgb,var(--lantern) 55%,transparent);
-  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+  background:var(--night-2);
+  border:1px solid var(--line-2);
+  box-shadow:0 14px 36px -12px rgba(0,0,0,.6);
   color:var(--fg);
   animation:pwaIn .32s cubic-bezier(.22,1,.36,1) both;
 }
@@ -199,9 +170,8 @@ body.has-hostbar .pwa-pop{bottom:calc(78px + env(safe-area-inset-bottom,0px))}
 .pwa-pop .pwa-txt small{font-size:12px;line-height:1.3;color:var(--muted)}
 .pwa-pop .pwa-go{
   border:0;border-radius:999px;padding:9px 15px;flex:none;cursor:pointer;
-  background:linear-gradient(135deg,var(--lantern),color-mix(in srgb,var(--lantern) 70%,var(--gold)));
+  background:var(--lantern);
   color:var(--on-lantern);font:800 13px/1 var(--body);white-space:nowrap;
-  box-shadow:0 8px 20px -6px color-mix(in srgb,var(--lantern) 75%,transparent);
   transition:transform .12s,filter .15s;
 }
 .pwa-pop .pwa-go:active{transform:scale(.94)}
@@ -211,8 +181,7 @@ body.has-hostbar .pwa-pop{bottom:calc(78px + env(safe-area-inset-bottom,0px))}
   font-size:17px;line-height:1;display:grid;place-items:center;
 }
 .pwa-ios-scrim{
-  position:fixed;inset:0;z-index:280;background:rgba(4,6,14,.76);
-  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  position:fixed;inset:0;z-index:280;background:rgba(8,9,14,.62);
   display:grid;align-items:end;justify-items:center;animation:agnFadeIn .18s ease-out;
 }
 .pwa-ios-sheet{
@@ -240,17 +209,16 @@ body.has-hostbar .pwa-pop{bottom:calc(78px + env(safe-area-inset-bottom,0px))}
 
 /* What's New Changelog Modal & Live Update Toast */
 .wn-scrim{
-  position:fixed;inset:0;z-index:290;background:rgba(4,6,14,.78);
-  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  position:fixed;inset:0;z-index:290;background:rgba(8,9,14,.62);
   display:grid;align-items:end;justify-items:center;animation:agnFadeIn .18s ease-out;
 }
 @media (min-width:640px){.wn-scrim{align-items:center;padding:20px}}
 .wn-sheet{
   width:min(520px,100%);max-height:86svh;overflow-y:auto;overscroll-behavior:contain;
-  background:linear-gradient(180deg,var(--night-2),var(--night));color:var(--fg);
-  border:1px solid color-mix(in srgb,var(--lantern) 42%,var(--line-2));
+  background:var(--night-2);color:var(--fg);
+  border:1px solid var(--line);
   border-radius:24px 24px 0 0;padding:16px 20px calc(20px + env(safe-area-inset-bottom,0px));
-  display:grid;gap:14px;box-shadow:0 -24px 70px rgba(0,0,0,.88);
+  display:grid;gap:14px;box-shadow:0 -12px 40px rgba(0,0,0,.4);
   animation:wnUp .28s cubic-bezier(.22,1,.36,1);
 }
 @media (min-width:640px){.wn-sheet{border-radius:24px;padding-top:20px}}
@@ -260,37 +228,35 @@ body.has-hostbar .pwa-pop{bottom:calc(78px + env(safe-area-inset-bottom,0px))}
 .wn-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .wn-ver{
   display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;
-  font:800 12px/1 var(--mono);letter-spacing:.06em;
-  background:color-mix(in srgb,var(--lantern) 20%,rgba(255,255,255,.06));
-  color:var(--gold);border:1px solid color-mix(in srgb,var(--lantern) 55%,transparent);
+  font:700 12px/1 var(--body);
+  background:var(--night-3);color:var(--muted);border:0;
 }
-.wn-x{border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--fg);width:34px;height:34px;border-radius:50%;font-size:19px;cursor:pointer;display:grid;place-items:center}
+.wn-x{border:0;background:var(--night-3);color:var(--fg);width:34px;height:34px;border-radius:50%;font-size:19px;cursor:pointer;display:grid;place-items:center}
 .wn-sheet h2{font-size:24px;line-height:1.15;margin:0}
 .wn-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .wn-list li{
   display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start;
-  background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:15px;padding:11px 13px;
+  background:var(--night-3);border:0;border-radius:15px;padding:11px 13px;
 }
 .wn-list .wi{font-size:21px;line-height:1.2;text-align:center}
 .wn-list b{display:block;font-size:14.5px;line-height:1.25;margin-bottom:2px}
 .wn-list small{display:block;font-size:13px;line-height:1.45;color:var(--muted)}
 .wn-go{
   width:100%;border:0;border-radius:999px;padding:13px;cursor:pointer;
-  background:linear-gradient(135deg,var(--lantern),color-mix(in srgb,var(--lantern) 68%,var(--gold)));
+  background:var(--lantern);
   color:var(--on-lantern);font:800 15.5px var(--body);
-  box-shadow:0 12px 28px -10px color-mix(in srgb,var(--lantern) 75%,transparent);
 }
 .wn-go:active{transform:scale(.97)}
 .upd-bar{
   position:fixed;left:50%;top:calc(68px + env(safe-area-inset-top,0px));transform:translateX(-50%);
   z-index:260;display:flex;align-items:center;gap:10px;padding:9px 12px 9px 15px;
-  border-radius:999px;background:color-mix(in srgb,var(--night-2) 95%,transparent);
-  border:1.5px solid var(--gold);color:var(--fg);font:700 13.5px var(--body);
-  box-shadow:0 14px 36px -10px rgba(0,0,0,.85);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  border-radius:999px;background:var(--night-2);
+  border:1px solid var(--line-2);color:var(--fg);font:700 13.5px var(--body);
+  box-shadow:0 10px 28px -10px rgba(0,0,0,.6);
   animation:agnFadeIn .22s ease-out;max-width:calc(100vw - 24px);
 }
 .upd-bar button{
-  border:0;border-radius:999px;padding:6px 13px;background:var(--gold);color:#0A0D18;
+  border:0;border-radius:999px;padding:6px 13px;background:var(--lantern);color:var(--on-lantern);
   font:800 12.5px var(--body);cursor:pointer;white-space:nowrap;
 }
 
@@ -314,16 +280,11 @@ body.has-hostbar .pwa-pop{bottom:calc(78px + env(safe-area-inset-bottom,0px))}
 /* Global EN / عربي Language Toggle Pill */
 .lang-btn{
   height:36px;padding:0 12px;border-radius:999px;flex:none;cursor:pointer;
-  border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--fg);
+  border:0;background:var(--night-3);color:var(--fg);
   font:700 13px/1 var(--body);display:inline-flex;align-items:center;justify-content:center;
-  transition:background .16s,border-color .16s,transform .14s,box-shadow .16s;
+  transition:background .16s,transform .14s;
 }
-.lang-btn:hover{
-  background:rgba(255,255,255,.13);
-  border-color:color-mix(in srgb,var(--gold) 65%,var(--line-2));
-  box-shadow:0 0 18px -4px color-mix(in srgb,var(--gold) 55%,transparent);
-  transform:translateY(-1px);
-}
+.lang-btn:hover{background:color-mix(in srgb,var(--fg) 14%,var(--night-3))}
 .lang-btn:active{transform:scale(.95)}
 
 /* Clean Arabic RTL Typography & Layout Guards */
@@ -358,3 +319,37 @@ html[dir="rtl"] .rb-sw{direction:ltr}
   .lang-btn{height:34px;padding:0 9px;font-size:12px}
   .noren .timer{padding:3px 9px!important;font-size:14px!important}
 }
+
+/* ---------- Calm layer ----------
+   Shared fixes so every game reads as one quiet, friendly app: inputs, chips, toggles and the
+   small shared widgets get the same flat surfaces. Game-specific styles still come from each page. */
+input[type=text],input[type=number],input[type=password],input[type=search],textarea,select{
+  border-radius:12px;
+}
+::placeholder{color:var(--muted);opacity:.85}
+.btn.primary,.btn.red{box-shadow:none}
+/* Phones: the in-game top bar holds up to eight buttons, so the account button shrinks to its icon
+   and the smallest screens drop it (sign in from the game list instead). */
+@media (max-width:600px){
+  .noren .acc-lbl,.noren .acc-cnt{display:none}
+  .noren .acc-btn{width:34px;height:34px;padding:0;justify-content:center}
+}
+@media (max-width:400px){
+  .noren{gap:5px}
+  .noren .acc-btn{display:none}
+  .noren .th-btn,.noren .iconbtn,.noren .rb-btn,.noren .ht-top-btn,.noren .lang-btn{width:32px!important;height:32px!important}
+  .noren .lang-btn{padding:0;font-size:11px}
+}
+/* Draw It and Tier List use their own room bar (.bar): on phones it becomes two tidy rows,
+   code and invite first, then the round and the round buttons. */
+@media (max-width:600px){
+  .bar .wrap{gap:8px!important}
+  .bar h1{display:none}
+  .bar .spacer{flex:0 0 100%!important;height:0}
+  .bar #copyLink{font-size:0!important;padding:6px 12px}
+  .bar #copyLink::before{content:"Invite";font-size:13px}
+  .bar .acc-lbl,.bar .acc-cnt{display:none}
+  .bar .acc-btn{width:34px;height:34px;padding:0;justify-content:center}
+  .bar .th-btn,.bar .iconbtn,.bar .rb-btn,.bar .ht-top-btn,.bar .lang-btn{width:34px!important;height:34px!important}
+}
+html[lang="ar"] .bar #copyLink::before{content:"دعوة"}

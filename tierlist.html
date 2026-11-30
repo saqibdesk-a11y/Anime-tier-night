@@ -34,8 +34,8 @@ button{cursor:pointer}
 .btn{border:1px solid var(--line-2);background:var(--panel2);border-radius:999px;padding:10px 18px;font-weight:700;transition:transform .12s,background .15s,border-color .15s,box-shadow .15s}
 .btn:hover{background:rgba(255,255,255,.11);border-color:var(--line-strong)}
 .btn:active{transform:translateY(1px) scale(.98)}
-.btn.primary{background:var(--accent);border-color:transparent;color:var(--accent-ink);box-shadow:0 6px 24px -8px color-mix(in srgb,var(--lantern) 60%,transparent)}
-.btn.primary:hover{box-shadow:0 8px 30px -6px color-mix(in srgb,var(--lantern) 75%,transparent);filter:brightness(1.06)}
+.btn.primary{background:var(--accent);border-color:transparent;color:var(--accent-ink);box-shadow:none}
+.btn.primary:hover{box-shadow:none;filter:brightness(1.06)}
 .btn.danger{background:var(--danger);border-color:var(--danger);color:var(--ink)}
 .btn.small{padding:5px 12px;font-size:13px}
 .btn:disabled{opacity:.5;cursor:not-allowed}
@@ -71,7 +71,7 @@ label{display:block;font-size:14px;font-weight:700;color:var(--muted);margin-bot
 .tabs{display:flex;gap:3px;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:999px;padding:4px;flex-wrap:wrap}
 .tabs button{border:0;background:none;border-radius:999px;padding:6px 14px;font-weight:700;font-size:13.5px;color:var(--muted);transition:background .16s,color .16s,box-shadow .18s}
 .tabs button:hover{color:var(--fg)}
-.tabs button[aria-selected=true]{background:var(--paper);color:var(--ink);box-shadow:0 4px 16px -6px rgba(255,255,255,.45)}
+.tabs button[aria-selected=true]{background:var(--paper);color:var(--ink);box-shadow:none}
 .players{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0 4px}
 .chip{display:inline-flex;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px 12px 3px 3px;font-size:13px;font-weight:600}
 .av{width:24px;height:24px;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-weight:800;font-size:12px;color:#0a0d18;flex:none}
@@ -84,7 +84,7 @@ label{display:block;font-size:14px;font-weight:700;color:var(--muted);margin-bot
 .board{display:grid;gap:8px;margin-top:16px}
 .row{display:grid;grid-template-columns:78px 1fr;min-height:calc(var(--card-w)*1.42 + 16px);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 9%,var(--night-2)),color-mix(in srgb,var(--night-2) 90%,transparent) 32%);border-radius:16px;overflow:hidden;border:1px solid var(--line);box-shadow:0 12px 30px -20px #000;transition:border-color .18s,box-shadow .18s,transform .18s}
 .row .lab{position:relative;display:grid;place-items:center;font-family:var(--display);font-weight:700;font-size:32px;color:#070a14;cursor:pointer;user-select:none;background:linear-gradient(155deg,color-mix(in srgb,var(--c) 88%,#fff),var(--c));text-shadow:0 1px 0 rgba(255,255,255,.35)}
-.row .lab::after{content:"";position:absolute;inset:0 -1px 0 auto;width:2px;box-shadow:0 0 26px 8px color-mix(in srgb,var(--c) 55%,transparent)}
+.row .lab::after{content:"";position:absolute;inset:0 -1px 0 auto;width:2px;box-shadow:none}
 .row .drop{display:flex;flex-wrap:wrap;gap:8px;padding:8px;align-content:flex-start;min-width:0}
 .row.over{border-color:var(--c);box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 55%,transparent),inset 0 0 46px color-mix(in srgb,var(--c) 16%,transparent);transform:scale(1.006)}
 .pool{margin-top:20px;background:rgba(0,0,0,.2);border:1px dashed var(--line-strong);border-radius:18px;padding:14px}
@@ -99,7 +99,7 @@ label{display:block;font-size:14px;font-weight:700;color:var(--muted);margin-bot
 .card .ph{position:absolute;inset:0;display:grid;place-items:center;padding:6px;text-align:center;font-size:11px;font-weight:700;color:var(--muted)}
 .card.searching .ph::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.07) 50%,transparent 70%);background-size:200% 100%;animation:shine 1.2s infinite}
 @keyframes shine{from{background-position:200% 0}to{background-position:-200% 0}}
-.card.sel{box-shadow:0 0 0 3px var(--gold),0 14px 32px -6px color-mix(in srgb,var(--gold) 65%,transparent);transform:translateY(-6px) scale(1.04)}
+.card.sel{box-shadow:0 0 0 3px var(--gold);transform:translateY(-6px) scale(1.04)}
 .card.dragging{opacity:.3}
 .card:hover{transform:translateY(-5px) scale(1.03);box-shadow:0 16px 28px -10px rgba(0,0,0,.95),0 0 0 1.5px rgba(255,255,255,.22)}
 .mini{--card-w:52px}
@@ -146,7 +146,7 @@ label{display:block;font-size:14px;font-weight:700;color:var(--muted);margin-bot
 .res{border:1px solid var(--line);background:var(--panel2);border-radius:14px;padding:6px;text-align:left;display:grid;gap:4px;font-size:12px;line-height:1.2;transition:border-color .15s,transform .15s}
 .res img{width:100%;aspect-ratio:225/320;object-fit:cover;border-radius:9px;display:block}
 .res:hover{border-color:var(--accent);transform:translateY(-2px)}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--accent);color:var(--accent-ink);font-weight:800;border-radius:999px;padding:10px 20px;z-index:60;box-shadow:0 10px 30px -8px color-mix(in srgb,var(--lantern) 60%,transparent)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--accent);color:var(--accent-ink);font-weight:800;border-radius:999px;padding:10px 20px;z-index:60;box-shadow:none}
 /* create form: mode picker */
 select,input[type=number],input[type=password]{width:100%;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:12px;padding:10px 12px;outline:none;color:var(--fg)}
 select:focus,input[type=number]:focus,input[type=password]:focus{border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--lantern) 12%,transparent)}
@@ -252,7 +252,7 @@ select option{background:var(--panel-solid)}
 <section id="home" hidden>
   <div class="wrap">
     <div class="hero">
-      <a class="back" href="/">&larr; Arcade</a>
+      <a class="back" href="/">&larr; Games</a>
       <h1>Tier List Night <span class="tiers"><i style="background:var(--S)">S</i><i style="background:var(--A)">A</i><i style="background:var(--B)">B</i><i style="background:var(--C)">C</i></span></h1>
       <p>Rank anime, characters, movies or anything else with friends. Then the boards are revealed and the AI roasts your taste.</p>
       <div id="howHome" style="max-width:420px"></div>
@@ -309,7 +309,7 @@ select option{background:var(--panel-solid)}
 <section id="room" hidden>
   <div class="bar">
     <div class="wrap">
-      <a class="back" href="/" title="All games" aria-label="Back to all games">&larr; Arcade</a>
+      <a class="back" href="/" title="All games" aria-label="Back to all games">&larr; Games</a>
       <h1 id="rTitle"></h1>
       <span class="code" id="rCode" title="Room code"></span>
       <button class="btn small" id="copyLink">Copy invite link</button>

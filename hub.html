@@ -10,244 +10,131 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Game Night">
-<meta name="theme-color" content="#0A0D18">
-<title>Anime Game Night · Neon Tokyo Arcade</title>
+<meta name="theme-color" content="#16171D">
+<title>Anime Game Night</title>
 <link rel="stylesheet" href="/festival.css">
-<link rel="preload" as="image" href="/img/scenes/arcade-hero.jpg?v=1">
 <style>
-/* Neon Tokyo Arcade Hub: sleek floating glass nav, cinematic anime-lounge hero,
-   category filter bar, and interactive 3D-tilt neon spotlight game cards. */
+/* Hub: a quiet top bar, a join box, and one tidy card per game. Each card has a simple line icon
+   on a soft tint of the game's colour, the name, one or two lines about it and the player count.
+   On phones the cards stack into a list you can scan with a thumb. */
 body{overflow-x:clip}
 
 .topbar{
   position:sticky;top:0;z-index:40;
   display:flex;align-items:center;justify-content:space-between;gap:12px;
   padding:calc(10px + env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) 10px max(18px,env(safe-area-inset-left,0px));
-  background:color-mix(in srgb,var(--night) 74%,transparent);
-  -webkit-backdrop-filter:blur(22px) saturate(1.5);
-  backdrop-filter:blur(22px) saturate(1.5);
-  border-bottom:1px solid var(--line);
+  background:var(--night);border-bottom:1px solid var(--line);
 }
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--fg);min-width:0}
 .brand-mark{
   width:34px;height:34px;border-radius:11px;flex:none;display:grid;place-items:center;
-  background:linear-gradient(135deg,var(--lantern),var(--gold));
-  box-shadow:0 0 22px -4px color-mix(in srgb,var(--lantern) 85%,transparent);
-  color:var(--on-lantern);font-family:var(--display);font-weight:700;font-size:17px;
+  background:var(--lantern);color:var(--on-lantern);
 }
-.brand-txt{display:grid;line-height:1.05;min-width:0}
-.brand-txt b{font-family:var(--display);font-size:16px;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.brand-txt small{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--shrine);font-weight:700}
+.brand-mark svg{width:20px;height:20px}
+.brand-txt b{font-family:var(--display);font-size:17px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .top-act{display:flex;align-items:center;gap:8px;flex:none}
-.iconbtn{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--fg);display:inline-grid;place-items:center;padding:0;cursor:pointer;transition:background .15s,border-color .15s,transform .14s}
-.iconbtn:hover{background:rgba(255,255,255,.13);border-color:var(--line-2);transform:translateY(-1px)}
+.iconbtn{width:38px;height:38px;border-radius:50%;border:0;background:var(--night-3);color:var(--fg);display:inline-grid;place-items:center;padding:0;cursor:pointer;transition:background .15s,transform .14s}
+.iconbtn:hover{background:color-mix(in srgb,var(--fg) 14%,var(--night-3))}
 .iconbtn svg{width:18px;height:18px}
 .me{
-  display:flex;align-items:center;gap:9px;border:1px solid var(--line);
-  background:rgba(255,255,255,.06);border-radius:999px;padding:3px 14px 3px 3px;
-  cursor:pointer;text-align:left;transition:background .16s,border-color .16s,transform .14s;
+  display:flex;align-items:center;gap:9px;border:0;
+  background:var(--night-3);border-radius:999px;padding:3px 14px 3px 3px;
+  cursor:pointer;text-align:left;color:var(--fg);transition:background .16s;
 }
-.me:hover{background:rgba(255,255,255,.12);border-color:color-mix(in srgb,var(--lantern) 60%,var(--line-2));transform:translateY(-1px)}
-.me .pic{width:32px;height:32px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--night-3);font-size:16px;font-weight:800;color:var(--gold)}
+.me:hover{background:color-mix(in srgb,var(--fg) 14%,var(--night-3))}
+.me .pic{width:32px;height:32px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--night-2);font-size:17px;font-weight:700;color:var(--muted)}
 .me .pic img{width:100%;height:100%;object-fit:cover;object-position:50% 20%}
 .me b{font-size:13.5px;font-weight:700}
 
-/* Cinematic Arcade Hero */
-.hero{
-  position:relative;isolation:isolate;overflow:hidden;
-  min-height:min(66vh,590px);display:grid;align-content:end;
-  padding:42px max(18px,env(safe-area-inset-right,0px)) 44px max(18px,env(safe-area-inset-left,0px));
-  border-bottom:1px solid var(--line);
-}
-.hero::before{
-  content:"";position:absolute;inset:-4% 0;z-index:-2;
-  background:var(--night) url(/img/scenes/arcade-hero.jpg?v=1) 66% 42%/cover no-repeat;
-  transform:scale(1.02);
-  animation:heroFloat 18s ease-in-out infinite alternate;
-}
-@keyframes heroFloat{from{transform:scale(1.02) translate3d(0,0,0)}to{transform:scale(1.07) translate3d(-1.2%,1%,0)}}
-.hero::after{
-  content:"";position:absolute;inset:0;z-index:-1;
-  background:
-    linear-gradient(0deg,var(--night) 0%,color-mix(in srgb,var(--night) 78%,transparent) 34%,color-mix(in srgb,var(--night) 28%,transparent) 72%,color-mix(in srgb,var(--night) 50%,transparent) 100%),
-    linear-gradient(95deg,color-mix(in srgb,var(--night) 92%,transparent) 0%,color-mix(in srgb,var(--night) 55%,transparent) 48%,transparent 85%);
-}
-.hero-inner{width:min(1200px,100%);margin:0 auto;display:grid;gap:14px}
-.live-pill{
-  display:inline-flex;align-items:center;gap:8px;width:fit-content;
-  padding:5px 13px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
-  background:color-mix(in srgb,var(--night-2) 78%,transparent);
-  border:1px solid color-mix(in srgb,var(--shrine) 45%,var(--line));
-  color:var(--shrine);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
-}
-.live-pill i{width:8px;height:8px;border-radius:50%;background:var(--shrine);box-shadow:0 0 12px var(--shrine);animation:pulseDot 1.8s infinite}
-@keyframes pulseDot{50%{opacity:.35;transform:scale(.75)}}
-.hero h1{
-  font-size:clamp(44px,8.5vw,92px);line-height:.94;letter-spacing:-.04em;max-width:12ch;
-  text-shadow:0 12px 40px rgba(0,0,0,.65);
-}
-.hero h1 span{
-  background:linear-gradient(120deg,var(--fg) 15%,var(--gold) 58%,var(--lantern) 100%);
-  -webkit-background-clip:text;background-clip:text;color:transparent;
-}
-.hero p{margin:0;font-size:clamp(15.5px,2vw,18.5px);max-width:44ch;color:rgba(244,246,255,.84)}
-.hero-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:6px}
+/* Welcome and join */
+.hero{width:min(1100px,100%);margin:0 auto;padding:34px max(18px,env(safe-area-inset-right,0px)) 10px max(18px,env(safe-area-inset-left,0px))}
+.hero h1{font-size:clamp(32px,6.5vw,52px);line-height:1.05}
+.hero p{margin:10px 0 0;font-size:clamp(15px,2vw,17px);max-width:52ch;color:var(--muted)}
+.hero-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:20px}
 .join{
-  display:flex;align-items:center;gap:6px;flex:0 1 390px;max-width:100%;
-  background:color-mix(in srgb,var(--night-2) 84%,transparent);
-  border:1px solid var(--line-2);border-radius:999px;padding:5px 5px 5px 18px;
-  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
-  box-shadow:0 16px 40px -14px rgba(0,0,0,.8);
-  transition:border-color .18s,box-shadow .18s;
+  display:flex;align-items:center;gap:6px;flex:0 1 380px;max-width:100%;
+  background:var(--night-2);border:1px solid var(--line-2);border-radius:999px;padding:5px 5px 5px 18px;
+  transition:border-color .18s;
 }
-.join:focus-within{
-  border-color:var(--lantern);
-  box-shadow:0 0 0 3px color-mix(in srgb,var(--lantern) 22%,transparent),0 16px 40px -14px rgba(0,0,0,.8);
-}
+.join:focus-within{border-color:var(--lantern)}
 .join input{
   flex:1;min-width:0;background:transparent;color:var(--fg);border:0;outline:none;
-  font-family:var(--mono);font-size:15.5px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;padding:8px 0;
+  font-family:var(--mono);font-size:16px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;padding:8px 0;
 }
 .join input::placeholder{font-family:var(--body);letter-spacing:0;text-transform:none;font-weight:500;color:var(--muted)}
 .join .f-btn{padding:10px 22px;font-size:14.5px}
 .rand-btn{
   display:inline-flex;align-items:center;gap:8px;
-  padding:12px 18px;border-radius:999px;border:1px solid var(--line-2);
-  background:rgba(255,255,255,.07);color:var(--fg);font-weight:700;font-size:14.5px;cursor:pointer;
-  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
-  transition:background .16s,border-color .16s,transform .15s;
+  padding:12px 18px;border-radius:999px;border:0;
+  background:var(--night-3);color:var(--fg);font-weight:700;font-size:14.5px;cursor:pointer;
+  transition:background .16s,transform .15s;
 }
-.rand-btn:hover{background:rgba(255,255,255,.14);border-color:var(--gold);color:var(--gold);transform:translateY(-1px)}
+.rand-btn svg{width:17px;height:17px}
+.rand-btn:hover{background:color-mix(in srgb,var(--fg) 14%,var(--night-3))}
 .rand-btn:active{transform:scale(.96)}
-.err{color:var(--danger);font-size:14px;font-weight:600;min-height:1.3em}
+.err{color:var(--danger);font-size:14px;font-weight:600;min-height:1.3em;margin-top:8px}
 
-/* Arcade Library & Category Tabs */
-.library{width:min(1200px,100%);margin:0 auto;padding:28px max(18px,env(safe-area-inset-right,0px)) 86px max(18px,env(safe-area-inset-left,0px))}
-.lib-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:22px}
-.lib-head h2{font-size:clamp(24px,3.6vw,34px);letter-spacing:-.03em}
-.tabs{display:flex;flex-wrap:wrap;gap:8px}
+/* Games */
+.library{width:min(1100px,100%);margin:0 auto;padding:18px max(18px,env(safe-area-inset-right,0px)) 70px max(18px,env(safe-area-inset-left,0px))}
+.lib-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.lib-head h2{font-size:clamp(21px,3vw,26px)}
+.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:2px 18px;max-width:calc(100% + 36px)}
+.tabs::-webkit-scrollbar{display:none}
 .tab{
-  border:1px solid var(--line);background:rgba(255,255,255,.045);color:var(--muted);
-  border-radius:999px;padding:8px 16px;font-weight:700;font-size:13.5px;cursor:pointer;
-  transition:background .16s,color .16s,border-color .16s,transform .14s,box-shadow .18s;
+  flex:none;border:0;background:var(--night-2);color:var(--muted);
+  border-radius:999px;padding:8px 15px;font-weight:700;font-size:13.5px;cursor:pointer;
+  transition:background .16s,color .16s;
 }
-.tab:hover{color:var(--fg);background:rgba(255,255,255,.09);border-color:var(--line-2)}
-.tab.on{
-  background:var(--fg);color:var(--ink);border-color:var(--fg);
-  box-shadow:0 8px 24px -8px rgba(255,255,255,.45);
-}
-.tab b{opacity:.6;font-weight:700;margin-left:4px;font-size:12px}
+.tab:hover{color:var(--fg)}
+.tab.on{background:var(--fg);color:var(--night)}
+.tab b{opacity:.55;font-weight:700;margin-left:5px;font-size:12px}
+html[dir="rtl"] .tab b{margin-left:0;margin-right:5px}
 
-/* Interactive Neon Arcade Game Cards */
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px}
 .gcard{
-  --acc:var(--lantern);--mx:50%;--my:50%;
-  position:relative;display:grid;grid-template-rows:auto 1fr;
-  border-radius:22px;overflow:hidden;text-decoration:none;color:var(--fg);
-  background:linear-gradient(180deg,color-mix(in srgb,var(--night-2) 92%,transparent),color-mix(in srgb,var(--night) 96%,transparent));
-  border:1px solid var(--line);
-  box-shadow:0 18px 42px -24px rgba(0,0,0,.9);
-  transform-style:preserve-3d;
-  transition:transform .22s cubic-bezier(.2,.8,.2,1),border-color .22s,box-shadow .25s;
-  animation:cardIn .42s cubic-bezier(.2,.85,.25,1) both;
+  --acc:var(--lantern);
+  display:grid;grid-template-columns:56px 1fr;gap:14px;align-items:start;
+  padding:16px;border-radius:18px;text-decoration:none;color:var(--fg);
+  background:var(--night-2);border:1px solid var(--line);
+  transition:background .18s,border-color .18s,transform .16s;
+  animation:cardIn .3s ease both;
 }
-@keyframes cardIn{from{opacity:0;transform:translateY(16px) scale(.97)}}
-.gcard::before{
-  content:"";position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .25s;
-  background:radial-gradient(320px circle at var(--mx) var(--my),color-mix(in srgb,var(--acc) 22%,transparent),transparent 65%);
+@keyframes cardIn{from{opacity:0;transform:translateY(8px)}}
+.gcard:hover{background:color-mix(in srgb,var(--acc) 6%,var(--night-2));border-color:color-mix(in srgb,var(--acc) 35%,var(--line))}
+.gcard:active{transform:scale(.985)}
+.gcard .ico{
+  width:56px;height:56px;border-radius:16px;display:grid;place-items:center;
+  background:color-mix(in srgb,var(--acc) 17%,var(--night-3));color:var(--acc);
 }
-.gcard:hover{
-  transform:translateY(-6px);
-  border-color:color-mix(in srgb,var(--acc) 68%,var(--line-2));
-  box-shadow:0 24px 54px -20px color-mix(in srgb,var(--acc) 45%,#000), 0 0 0 1px color-mix(in srgb,var(--acc) 35%,transparent);
-}
-.gcard:hover::before{opacity:1}
-.gcard:active{transform:translateY(-2px) scale(.985)}
-
-.gcard .art{position:relative;aspect-ratio:3/2;overflow:hidden;background:var(--night-3)}
-.gcard .art img{
-  width:100%;height:100%;object-fit:cover;display:block;
-  transition:transform .48s cubic-bezier(.2,.8,.2,1),filter .3s;
-}
-.gcard.legacy-art .art img{
-  transform:scale(1.05);
-  filter:hue-rotate(var(--rh,-14deg)) saturate(1.34) contrast(1.18) brightness(.82);
-}
-.gcard:hover .art img{transform:scale(1.08)}
-.gcard.legacy-art:hover .art img{
-  transform:scale(1.11);
-  filter:hue-rotate(var(--rh,-14deg)) saturate(1.42) contrast(1.16) brightness(.9);
-}
-.gcard .art::after{
-  content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
-  background:linear-gradient(180deg,rgba(10,13,24,.38) 0%,transparent 35%,color-mix(in srgb,var(--night-2) 96%,transparent) 100%);
-}
-.gcard.legacy-art .art::before{
-  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
-  background:
-    radial-gradient(circle at 82% 20%,color-mix(in srgb,var(--acc) 55%,transparent),transparent 58%),
-    radial-gradient(circle at 18% 76%,rgba(0,224,255,.32),transparent 56%),
-    linear-gradient(160deg,rgba(12,16,42,.38),rgba(8,10,24,.48));
-  mix-blend-mode:hard-light;
-  opacity:.82;
-}
-.gcard .badges{
-  position:absolute;top:12px;left:12px;right:12px;z-index:3;
-  display:flex;align-items:center;justify-content:space-between;gap:8px;
-}
-.gcard .tag{
-  font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
-  padding:4px 10px;border-radius:999px;
-  background:rgba(10,13,24,.68);color:var(--fg);
-  border:1px solid color-mix(in srgb,var(--acc) 55%,rgba(255,255,255,.15));
-  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
-}
-.gcard .tag::before{
-  content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:6px;vertical-align:1px;
-  background:var(--acc);box-shadow:0 0 8px var(--acc);
-}
-.gcard .pcnt{
-  font-family:var(--mono);font-size:11.5px;font-weight:700;
-  padding:4px 9px;border-radius:999px;
-  background:rgba(10,13,24,.66);color:rgba(244,246,255,.88);
-  border:1px solid rgba(255,255,255,.12);
-  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
-}
-
-.gcard .body{position:relative;z-index:3;padding:14px 18px 18px;display:grid;gap:10px;align-content:space-between}
-.gcard h3{font-size:23px;line-height:1.12;letter-spacing:-.025em;display:flex;align-items:center;gap:8px}
-.gcard p{margin:0;font-size:14.5px;line-height:1.5;color:var(--muted)}
-.gcard .foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:4px}
-.gcard .meta{font-size:12.5px;color:rgba(244,246,255,.65);font-weight:600}
-.gcard .play{
-  display:inline-flex;align-items:center;gap:5px;
-  padding:7px 15px;border-radius:999px;font-weight:800;font-size:13px;
-  background:color-mix(in srgb,var(--acc) 18%,rgba(255,255,255,.06));
-  color:var(--fg);border:1px solid color-mix(in srgb,var(--acc) 55%,transparent);
-  transition:background .18s,color .18s,transform .15s,box-shadow .18s;
-}
-.gcard:hover .play{
-  background:var(--acc);color:#080B14;border-color:var(--acc);
-  box-shadow:0 0 20px -2px color-mix(in srgb,var(--acc) 85%,transparent);
-  transform:translateX(2px);
-}
-html[dir="rtl"] .gcard:hover .play{transform:translateX(-2px)}
-html[dir="rtl"] .gcard .tag::before{margin-right:0;margin-left:6px}
+.gcard .ico svg{width:28px;height:28px}
+.gcard .body{display:grid;gap:4px;min-width:0}
+.gcard h3{font-size:18px;line-height:1.2}
+.gcard p{margin:0;font-size:14px;line-height:1.45;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.gcard .foot{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}
+.gcard .chip{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--night-3);color:var(--muted);white-space:nowrap}
+.gcard .chip.acc{background:color-mix(in srgb,var(--acc) 15%,transparent);color:var(--acc)}
 html[dir="rtl"] .hero p,html[dir="rtl"] .gcard p{line-height:1.65}
 
 @media (max-width:600px){
-  .hero{min-height:58vh;padding-top:28px;padding-bottom:32px}
-  .brand-txt small{display:none}
+  .brand-txt{display:none}
+  .topbar{gap:8px;padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px))}
+  .top-act{gap:6px}
+  .top-act .acc-lbl{display:none}
+  .top-act .acc-btn{width:36px;padding:0;justify-content:center}
+  .hero{padding-top:24px}
   .me b{display:none}
   .me{padding:3px}
+  .gcard{padding:14px;gap:12px;grid-template-columns:50px 1fr}
+  .gcard .ico{width:50px;height:50px;border-radius:14px}
+  .gcard .ico svg{width:25px;height:25px}
 }
 </style>
 </head>
 <body>
 <nav class="topbar">
   <a class="brand" href="/">
-    <span class="brand-mark">A</span>
-    <span class="brand-txt"><b>Anime Game Night</b><small>Neon Tokyo Arcade</small></span>
+    <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="12" rx="5"/><path d="M8 11v4M6 13h4"/><circle cx="15.5" cy="12" r=".6" fill="currentColor"/><circle cx="17.5" cy="14.5" r=".6" fill="currentColor"/></svg></span>
+    <span class="brand-txt"><b>Anime Game Night</b></span>
   </a>
   <div class="top-act" data-theme-slot>
     <button class="me" id="meBtn" type="button" title="Your avatar"><span class="pic" id="mePic"></span><b>Avatar</b></button>
@@ -255,37 +142,34 @@ html[dir="rtl"] .hero p,html[dir="rtl"] .gcard p{line-height:1.65}
 </nav>
 
 <header class="hero">
-  <div class="hero-inner">
-    <span class="live-pill"><i></i>14 Multiplayer Games · Zero Downloads</span>
-    <h1>Play together.<br><span>Chaos included.</span></h1>
-    <p>Jump into a room with friends on Discord or mobile—anime OP &amp; music quizzes, card tables, live sketching, bluffing, and social deduction.</p>
-    <div class="hero-bar">
-      <form class="join" id="joinForm">
-        <input id="code" maxlength="6" placeholder="Enter room code..." autocomplete="off" aria-label="Room code">
-        <button class="f-btn primary">Join</button>
-      </form>
-      <button class="rand-btn" id="randBtn" type="button">Surprise us</button>
-    </div>
-    <div class="err" id="err" role="alert"></div>
+  <h1>Play together.</h1>
+  <p>Pick a game, share the code, and play with friends on any phone or computer.</p>
+  <div class="hero-bar">
+    <form class="join" id="joinForm">
+      <input id="code" maxlength="6" placeholder="Enter room code..." autocomplete="off" aria-label="Room code">
+      <button class="f-btn primary">Join</button>
+    </form>
+    <button class="rand-btn" id="randBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>Surprise us</button>
   </div>
+  <div class="err" id="err" role="alert"></div>
 </header>
 
 <main class="library">
   <div class="lib-head">
     <h2>Choose your game</h2>
-    <div class="tabs" id="tabs" role="tablist">
-      <button type="button" class="tab on" data-cat="all">All<b>14</b></button>
-      <button type="button" class="tab" data-cat="cards">Card &amp; Bluff<b>2</b></button>
-      <button type="button" class="tab" data-cat="draw">Draw &amp; Laugh<b>4</b></button>
-      <button type="button" class="tab" data-cat="social">Social &amp; Deduction<b>4</b></button>
-      <button type="button" class="tab" data-cat="quiz">Quiz &amp; Rank<b>4</b></button>
-    </div>
+  </div>
+  <div class="tabs" id="tabs" role="tablist" style="margin-bottom:16px">
+    <button type="button" class="tab on" data-cat="all">All<b>14</b></button>
+    <button type="button" class="tab" data-cat="cards">Card &amp; Bluff<b>2</b></button>
+    <button type="button" class="tab" data-cat="draw">Draw &amp; Laugh<b>4</b></button>
+    <button type="button" class="tab" data-cat="social">Social &amp; Deduction<b>4</b></button>
+    <button type="button" class="tab" data-cat="quiz">Quiz &amp; Rank<b>4</b></button>
   </div>
   <div class="grid" id="grid"></div>
 </main>
-<footer style="width:min(1200px,100%);margin:0 auto;padding:6px 24px calc(32px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center">
-  <button type="button" id="verPill" style="border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--muted);border-radius:999px;padding:7px 16px;font:700 12.5px var(--mono);cursor:pointer;display:inline-flex;align-items:center;gap:8px">
-    <span data-no-i18n="1">⚡ v2.7</span><span>·</span><span>What's New</span>
+<footer style="width:min(1100px,100%);margin:0 auto;padding:6px 24px calc(32px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center">
+  <button type="button" id="verPill" style="border:0;background:var(--night-2);color:var(--muted);border-radius:999px;padding:8px 16px;font:600 13px var(--body);cursor:pointer;display:inline-flex;align-items:center;gap:8px">
+    <span data-no-i18n="1">v2.8</span><span>·</span><span>What's New</span>
   </button>
 </footer>
 
@@ -293,34 +177,50 @@ html[dir="rtl"] .hero p,html[dir="rtl"] .gcard p{line-height:1.65}
 <script src="/theme.js"></script>
 <script src="/juice.js"></script>
 <script>
+const ICON = {
+  op:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+  lantern:'<rect x="3" y="6" width="11" height="15" rx="2" transform="rotate(-8 8.5 13.5)"/><rect x="10" y="3" width="11" height="15" rx="2" transform="rotate(8 15.5 10.5)"/>',
+  bluff:'<path d="M12 3a8 8 0 0 0-8 8c0 2.6 1.2 4.4 3 5.5V20h10v-3.5c1.8-1.1 3-2.9 3-5.5a8 8 0 0 0-8-8z"/><circle cx="9" cy="11" r="1.6"/><circle cx="15" cy="11" r="1.6"/><path d="M10 20v-2M14 20v-2"/>',
+  forged:'<path d="M18.4 2.6a2 2 0 0 1 2.9 2.9L12 14.9 9 15.6l.7-3z"/><path d="M8 17c-2 0-3.5 1.5-3.5 3.5 0 0-.1.5-1.5 1 4 .5 7-1 7-4.5"/>',
+  scroll:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6M9 11h4"/>',
+  clash:'<path d="M4 5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M19 9h1a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-1v3l-4-3h-3"/>',
+  silhouette:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/>',
+  dial:'<path d="M3 17a9 9 0 0 1 18 0"/><path d="M12 17l4.5-5.5"/><circle cx="12" cy="17" r="1.4" fill="currentColor"/>',
+  mask:'<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.2-2.5 3.9"/><circle cx="12" cy="17" r=".7" fill="currentColor"/>',
+  codenames:'<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2" fill="currentColor" fill-opacity=".35"/>',
+  werewolf:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+  imposter:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  tierlist:'<path d="M4 6h3M4 12h3M4 18h3"/><rect x="10" y="4" width="10" height="4" rx="1.5"/><rect x="10" y="10" width="7" height="4" rx="1.5"/><rect x="10" y="16" width="4" height="4" rx="1.5"/>',
+  draw:'<path d="M12 19l7-7 3 3-7 7z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18z"/><circle cx="11" cy="11" r="2"/>'
+};
 const GAMES = [
-  {slug:"op", title:"Guess the OP", cat:"quiz", tag:"Music Quiz", players:"1–12P", meta:"Anime OPs & Normal Songs", acc:"#C084FC", img:"/img/scenes/arcade-op.jpg?v=1",
+  {slug:"op", title:"Guess the OP", cat:"quiz", tag:"Music Quiz", players:"1–12P", meta:"Anime OPs & Normal Songs", acc:"#B39DF0",
     desc:"Blast live 30-second previews of iconic Anime Openings—or switch to Global Pop, Hip-Hop, K-Pop, Rock, Bollywood, or any Custom Artist!"},
-  {slug:"lantern", title:"UNO", cat:"cards", tag:"Card Table", players:"2–10P", meta:"Stack +2s · Speed mode", acc:"#38BDF8", img:"/img/scenes/arcade-lantern.jpg?v=1",
+  {slug:"lantern", title:"UNO", cat:"cards", tag:"Card Table", players:"2–10P", meta:"Stack +2s · Speed mode", acc:"#6CB4EE",
     desc:"Match the colour or symbol and empty your hand first. Stack +2s and catch anyone who forgets to call UNO on their last card."},
-  {slug:"bluff", title:"Skull", cat:"cards", tag:"Bluff Table", players:"2–8P", meta:"Pure mind games", acc:"#FF4D6D", img:"/img/scenes/arcade-bluff.jpg?v=1",
+  {slug:"bluff", title:"Skull", cat:"cards", tag:"Bluff Table", players:"2–8P", meta:"Pure mind games", acc:"#E58AAE",
     desc:"Hide Roses or your Skull face-down, raise the bid, and flip coasters without hitting a trap."},
-  {slug:"forged", title:"Fake Artist", cat:"draw", tag:"Draw & Deduce", players:"3–10P", meta:"1 stroke per turn", acc:"#A855F7", img:"/img/scenes/arcade-forged.jpg?v=1",
+  {slug:"forged", title:"Fake Artist", cat:"draw", tag:"Draw & Deduce", players:"3–10P", meta:"1 stroke per turn", acc:"#9C93F5",
     desc:"Everyone draws the same secret subject together—one stroke each—except the Fake Artist, who has to blend in."},
-  {slug:"scroll", title:"Gartic Phone", cat:"draw", tag:"Telephone", players:"2–12P", meta:"3 modes · Comic export", acc:"#FF4D9D", img:"/img/scenes/arcade-scroll.jpg?v=1",
+  {slug:"scroll", title:"Gartic Phone", cat:"draw", tag:"Telephone", players:"2–12P", meta:"3 modes · Comic export", acc:"#E9A0C8",
     desc:"Write a wild prompt, draw it, guess the drawing, repeat—then watch every chain derail in the reveal theater."},
-  {slug:"clash", title:"Quiplash", cat:"draw", tag:"Comedy Battle", players:"3–10P", meta:"2× Finale · AI Roast", acc:"#F43F8E", rh:"-18deg", img:"/img/scenes/stall-clash.jpg?v=1", legacy:true,
+  {slug:"clash", title:"Quiplash", cat:"draw", tag:"Comedy Battle", players:"3–10P", meta:"2× Finale · AI Roast", acc:"#F08A6C",
     desc:"Secretly write the funniest reply to unhinged prompts, vote head-to-head, and watch the AI roast the losers."},
-  {slug:"silhouette", title:"Guess the Silhouette", cat:"quiz", tag:"Speed Quiz", players:"1–12P", meta:"Reveal · Higher/Lower · AI", acc:"#00E0FF", img:"/img/scenes/arcade-silhouette.jpg?v=1",
+  {slug:"silhouette", title:"Guess the Silhouette", cat:"quiz", tag:"Speed Quiz", players:"1–12P", meta:"Reveal · Higher/Lower · AI", acc:"#62C7B0",
     desc:"Name anime characters as shadows, blurs, or zooms clear up—or play Higher or Lower and AI speed trivia."},
-  {slug:"dial", title:"Wavelength", cat:"quiz", tag:"Spectrum", players:"2–12P", meta:"Zero typing for guessers", acc:"#FF9F43", img:"/img/scenes/arcade-dial.jpg?v=1",
+  {slug:"dial", title:"Wavelength", cat:"quiz", tag:"Spectrum", players:"2–12P", meta:"Zero typing for guessers", acc:"#E9B860",
     desc:"One Psychic sees a hidden target on a wild spectrum and gives one clue. Everyone else slides the dial to match."},
-  {slug:"mask", title:"Who Am I?", cat:"social", tag:"Tabletop", players:"2–10P", meta:"Seated table · Anime & Mix", acc:"#1FE6A8", img:"/img/scenes/arcade-mask.jpg?v=1",
+  {slug:"mask", title:"Who Am I?", cat:"social", tag:"Tabletop", players:"2–10P", meta:"Seated table · Anime & Mix", acc:"#7CC6A4",
     desc:"Sit around the table seeing everyone's card except your own. Slide Yes/No questions across the table—or ask on Discord VC!"},
-  {slug:"codenames", title:"Codenames", cat:"social", tag:"Team Spy", players:"2+P", meta:"AI Spymaster optional", acc:"#FF6B4A", img:"/img/scenes/arcade-codenames.jpg?v=1",
+  {slug:"codenames", title:"Codenames", cat:"social", tag:"Team Spy", players:"2+P", meta:"AI Spymaster optional", acc:"#F09A7A",
     desc:"Two teams, one grid of words or anime characters. Give one-word clues and find all your agents before the assassin."},
-  {slug:"werewolf", title:"Werewolf", cat:"social", tag:"Hidden Roles", players:"4+P", meta:"13 roles · Built-in chat", acc:"#818CF8", rh:"-10deg", img:"/img/scenes/stall-werewolf.webp?v=4", legacy:true,
+  {slug:"werewolf", title:"Werewolf", cat:"social", tag:"Hidden Roles", players:"4+P", meta:"13 roles · Built-in chat", acc:"#8E95F8",
     desc:"Secret roles under a midnight sky. Wolves hunt at night, special powers clash, and the village votes by day."},
-  {slug:"imposter", title:"Imposter", cat:"social", tag:"Word Fake", players:"3+P", meta:"Undercover & Clueless", acc:"#FFC83D", rh:"-22deg", img:"/img/scenes/stall-imposter.webp?v=4", legacy:true,
+  {slug:"imposter", title:"Imposter", cat:"social", tag:"Word Fake", players:"3+P", meta:"Undercover & Clueless", acc:"#E9C46A",
     desc:"Everyone gets the same secret word except one. Give careful clues, spot the fake, and survive the vote."},
-  {slug:"tierlist", title:"Tier List", cat:"quiz", tag:"Rank & Roast", players:"Any", meta:"Reveal show · AI Roast", acc:"#FBBF24", rh:"-16deg", img:"/img/scenes/stall-tierlist.webp?v=4", legacy:true,
+  {slug:"tierlist", title:"Tier List", cat:"quiz", tag:"Rank & Roast", players:"Any", meta:"Reveal show · AI Roast", acc:"#E0B65E",
     desc:"Rank anime, characters, movies, or food together. Watch every board reveal and get roasted mercilessly by AI."},
-  {slug:"draw", title:"Draw It", cat:"draw", tag:"Sketch Arena", players:"Solo / Teams", meta:"Shared canvas · AI Score", acc:"#2DD4BF", rh:"12deg", img:"/img/scenes/stall-draw.webp?v=4", legacy:true,
+  {slug:"draw", title:"Draw It", cat:"draw", tag:"Sketch Arena", players:"Solo / Teams", meta:"Shared canvas · AI Score", acc:"#5CC9A7",
     desc:"The AI invents ridiculous prompts to draw solo or on a live team canvas—then friends or AI judge the masterpieces."},
 ];
 
@@ -330,29 +230,17 @@ const grid = document.querySelector("#grid");
 function renderGrid(){
   const list = activeCat === "all" ? GAMES : GAMES.filter(g => g.cat === activeCat);
   grid.innerHTML = list.map((g, i) => `
-    <a class="gcard ${g.legacy ? "legacy-art" : ""}" href="/${g.slug}" style="--acc:${g.acc};${g.rh ? `--rh:${g.rh};` : ""}animation-delay:${Math.min(i * 22, 160)}ms">
-      <div class="art">
-        <img src="${g.img}" alt="${g.title}" loading="${i < 4 ? "eager" : "lazy"}" decoding="async" ${i < 4 ? 'fetchpriority="high"' : ""}>
-        <div class="badges"><span class="tag">${g.tag}</span><span class="pcnt">${g.players}</span></div>
-      </div>
+    <a class="gcard" href="/${g.slug}" style="--acc:${g.acc};animation-delay:${Math.min(i * 18, 140)}ms">
+      <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[g.slug] || ""}</svg></span>
       <div class="body">
-        <div>
-          <h3>${g.title}</h3>
-          <p>${g.desc}</p>
-        </div>
-        <div class="foot"><span class="meta">${g.meta}</span><span class="play">Play →</span></div>
+        <h3>${g.title}</h3>
+        <p>${g.desc}</p>
+        <div class="foot"><span class="chip acc">${g.tag}</span><span class="chip">${g.players}</span></div>
       </div>
     </a>`).join("");
   if(window.I18n) I18n.apply(grid);
 }
 
-grid.addEventListener("pointermove", e => {
-  const c = e.target.closest(".gcard");
-  if(!c || e.pointerType === "touch") return;
-  const r = c.getBoundingClientRect();
-  c.style.setProperty("--mx", ((e.clientX - r.left) / r.width * 100).toFixed(1) + "%");
-  c.style.setProperty("--my", ((e.clientY - r.top) / r.height * 100).toFixed(1) + "%");
-});
 grid.addEventListener("click", e => {
   const card = e.target.closest("a.gcard");
   if(!card) return;

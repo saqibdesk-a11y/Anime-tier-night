@@ -45,64 +45,67 @@
   .acc-btn{
     display:inline-flex;align-items:center;gap:6px;flex:none;
     height:36px;padding:0 12px;border-radius:999px;
-    border:1px solid var(--line-2,rgba(255,255,255,.2));
-    background:rgba(255,255,255,.06);color:var(--fg,#F4F6FF);
-    font:800 12.5px var(--body,system-ui);cursor:pointer;white-space:nowrap;
+    border:1px solid var(--line);background:var(--night-3);color:var(--fg);
+    font:700 12.5px var(--body,system-ui);cursor:pointer;white-space:nowrap;
     transition:transform .12s,border-color .16s,background .16s;
   }
-  .acc-btn:hover{border-color:#1FE6A8;background:rgba(31,230,168,.12)}
+  .acc-btn:hover{border-color:var(--line-2)}
   .acc-btn:active{transform:scale(.95)}
-  .acc-btn.in{border-color:rgba(31,230,168,.55);background:rgba(31,230,168,.12)}
-  .acc-btn .acc-cnt{background:#1FE6A8;color:#06121C;border-radius:999px;padding:1px 6px;font:900 10.5px var(--mono,monospace)}
+  .acc-btn.in{border-color:color-mix(in srgb,var(--shrine) 50%,transparent)}
+  .acc-btn .acc-cnt{background:color-mix(in srgb,var(--shrine) 22%,transparent);color:var(--shrine);border-radius:999px;padding:1px 6px;font:700 10.5px var(--body,system-ui)}
   @media (max-width:520px){.acc-btn .acc-lbl{max-width:72px;overflow:hidden;text-overflow:ellipsis}}
 
   .acc-scrim{
-    position:fixed;inset:0;z-index:280;
-    background:rgba(4,7,16,.8);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+    position:fixed;inset:0;z-index:280;background:rgba(8,9,14,.62);
     display:grid;align-items:end;justify-items:center;animation:accFade .18s ease;
   }
-  @media (min-width:620px){.acc-scrim{align-items:center}}
+  @media (min-width:620px){.acc-scrim{align-items:center;padding:20px}}
   @keyframes accFade{from{opacity:0}}
   .acc-sheet{
-    width:min(520px,100%);max-height:88vh;overflow-y:auto;box-sizing:border-box;
-    background:var(--night-2,#12172B);color:var(--fg,#F4F6FF);
-    border:1px solid var(--line-2,rgba(255,255,255,.2));border-radius:22px 22px 0 0;
+    width:min(520px,100%);max-height:88vh;max-height:88svh;overflow-y:auto;box-sizing:border-box;
+    background:var(--night-2);color:var(--fg);
+    border:1px solid var(--line);border-radius:22px 22px 0 0;
     padding:18px 18px calc(20px + env(safe-area-inset-bottom,0px));
-    display:grid;gap:12px;box-shadow:0 -22px 60px rgba(0,0,0,.88);
-    font-family:var(--body,system-ui);animation:accUp .24s cubic-bezier(.22,1,.36,1);
+    display:grid;gap:12px;box-shadow:0 -12px 40px rgba(0,0,0,.4);
+    font-family:var(--body,system-ui);overscroll-behavior:contain;
   }
+  .acc-sheet.enter{animation:accUp .26s cubic-bezier(.22,1,.36,1)}
   @media (min-width:620px){.acc-sheet{border-radius:22px}}
-  @keyframes accUp{from{transform:translateY(42px);opacity:0}}
+  @keyframes accUp{from{transform:translateY(36px);opacity:0}}
   .acc-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
-  .acc-head h3{margin:0;font:800 20px var(--display,system-ui)}
-  .acc-x{width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.07);color:inherit;font-size:20px;cursor:pointer}
-  .acc-sub{margin:0;font-size:13px;color:var(--muted,#97A3C6);line-height:1.45}
-  .acc-tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px}
-  .acc-tab{border:1.5px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:var(--muted,#97A3C6);border-radius:12px;padding:9px;font:800 13.5px var(--body,system-ui);cursor:pointer}
-  .acc-tab.on{border-color:#1FE6A8;background:rgba(31,230,168,.16);color:#C4FFE9}
+  .acc-head h3{margin:0;font:700 19px var(--display,system-ui)}
+  .acc-x{width:34px;height:34px;border-radius:50%;border:0;background:var(--night-3);color:inherit;font-size:20px;line-height:1;cursor:pointer;flex:none}
+  .acc-sub{margin:0;font-size:13px;color:var(--muted);line-height:1.45}
+  .acc-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:var(--night-3)}
+  .acc-tab{border:0;background:transparent;color:var(--muted);border-radius:10px;padding:9px;font:700 13.5px var(--body,system-ui);cursor:pointer;transition:background .16s,color .16s}
+  .acc-tab.on{background:var(--night-2);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.25)}
   .acc-fld{display:grid;gap:5px}
-  .acc-fld label{font:800 12px var(--body,system-ui);color:var(--muted,#97A3C6)}
+  .acc-fld label{font:600 12.5px var(--body,system-ui);color:var(--muted)}
   .acc-inp,.acc-sel{
     width:100%;box-sizing:border-box;border-radius:12px;
-    border:1.5px solid rgba(255,255,255,.18);background:rgba(6,10,22,.82);color:#FFF;
-    padding:10px 12px;font:600 14.5px var(--body,system-ui);outline:none;
+    border:1px solid var(--line-2);background:var(--night);color:var(--fg);
+    padding:10px 12px;font:500 15px var(--body,system-ui);outline:none;
   }
-  .acc-inp:focus,.acc-sel:focus{border-color:#1FE6A8}
-  .acc-sel option{background:#0D1224;color:#FFF}
-  .acc-err{color:#FF7B93;font:700 13px var(--body,system-ui);min-height:16px}
-  .acc-ok{color:#86FAD6;font:700 13px var(--body,system-ui)}
-  .acc-pri{width:100%;border:0;border-radius:13px;padding:12px;background:linear-gradient(135deg,#1FE6A8,#0EA5E9);color:#06121C;font:900 15px var(--body,system-ui);cursor:pointer}
+  .acc-inp:focus,.acc-sel:focus{border-color:var(--muted)}
+  .acc-sel option{background:var(--night-2);color:var(--fg)}
+  .acc-err{color:var(--danger);font:600 13px var(--body,system-ui);min-height:16px}
+  .acc-ok{color:var(--shrine);font:600 13px var(--body,system-ui)}
+  .acc-pri{width:100%;border:0;border-radius:13px;padding:12px;background:var(--lantern);color:var(--on-lantern);font:700 15px var(--body,system-ui);cursor:pointer}
   .acc-pri:disabled{opacity:.45;cursor:wait}
-  .acc-ghost{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:var(--fg,#F4F6FF);border-radius:12px;padding:9px 14px;font:800 13px var(--body,system-ui);cursor:pointer}
-  .acc-link{border:0;background:none;color:#7DD3FC;font:700 13px var(--body,system-ui);cursor:pointer;text-decoration:underline;padding:2px}
+  .acc-ghost{border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:12px;padding:9px 14px;font:600 13px var(--body,system-ui);cursor:pointer}
+  .acc-link{border:0;background:none;color:var(--muted);font:600 13px var(--body,system-ui);cursor:pointer;text-decoration:underline;padding:2px}
   .acc-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-  .acc-grid{display:flex;flex-wrap:wrap;gap:6px;max-height:30vh;overflow-y:auto;padding:2px;overscroll-behavior:contain}
-  .acc-chip{border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#E5ECFF;border-radius:999px;padding:6px 11px;font:700 12.5px var(--body,system-ui);cursor:pointer}
-  .acc-chip.on{border-color:#1FE6A8;background:rgba(31,230,168,.22);color:#C4FFE9}
-  .acc-tog{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.1)}
-  .acc-sw{width:46px;height:26px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.15);position:relative;cursor:pointer;flex:none}
-  .acc-sw::after{content:"";position:absolute;top:2px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .18s}
-  .acc-sw.on{background:#1FE6A8;border-color:#1FE6A8}.acc-sw.on::after{transform:translateX(19px)}`;
+  .acc-grid{display:flex;flex-wrap:wrap;align-content:flex-start;gap:6px;max-height:32vh;overflow-y:auto;padding:2px;overscroll-behavior:contain}
+  .acc-chip{border:1px solid var(--line);background:var(--night-3);color:var(--fg);border-radius:999px;padding:6px 11px;font:600 13px var(--body,system-ui);cursor:pointer;transition:background-color .14s,border-color .14s,color .14s,transform .1s}
+  .acc-chip:active{transform:scale(.95)}
+  .acc-chip.on{border-color:color-mix(in srgb,var(--shrine) 55%,transparent);background:color-mix(in srgb,var(--shrine) 18%,var(--night-3));color:var(--shrine)}
+  .acc-grid .acc-chip.on::before{content:"✓ "}
+  .acc-wsel{display:flex;flex-wrap:wrap;gap:5px;max-height:76px;overflow-y:auto}
+  .acc-wsel:empty{display:none}
+  .acc-tog{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:14px;background:var(--night-3)}
+  .acc-sw{width:46px;height:26px;border-radius:999px;border:0;background:var(--line-2);position:relative;cursor:pointer;flex:none;direction:ltr}
+  .acc-sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .18s}
+  .acc-sw.on{background:var(--shrine)}.acc-sw.on::after{transform:translateX(20px)}`;
   const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
 
   async function apiAuth(path, body){
@@ -148,11 +151,11 @@
     if(user){
       const n = (user.watchedAnime || []).length;
       btnEl.className = "acc-btn in";
-      btnEl.innerHTML = `<span>👤</span><span class="acc-lbl">${esc(user.username)}</span>${n ? `<span class="acc-cnt">${n}</span>` : ""}`;
+      btnEl.innerHTML = `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg><span class="acc-lbl">${esc(user.username)}</span>${n ? `<span class="acc-cnt">${n}</span>` : ""}`;
       btnEl.title = T("Account & Watched Anime", "الحساب والأنميات المشاهدة");
     } else {
       btnEl.className = "acc-btn";
-      btnEl.innerHTML = `<span>👤</span><span class="acc-lbl">${esc(T("Sign in", "دخول"))}</span>`;
+      btnEl.innerHTML = `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg><span class="acc-lbl">${esc(T("Sign in", "دخول"))}</span>`;
       btnEl.title = T("Sign in / Create optional account", "تسجيل الدخول أو إنشاء حساب اختياري");
     }
   }
@@ -196,10 +199,27 @@
       if(draftWatched.some(x => norm(x) === k)) draftWatched = draftWatched.filter(x => norm(x) !== k);
       else if(draftWatched.length < 80) draftWatched.push(clean);
       if(window.Juice) Juice.sfx.click();
-      paint();
+      syncWatched();
     };
+    const selHTML = () => draftWatched.map(nm => `<button type="button" class="acc-chip on" data-w-pick="${esc(nm)}">✓ ${esc(nm)} ×</button>`).join("");
+    const syncWatched = () => {
+      const wSet = new Set(draftWatched.map(norm));
+      sc.querySelectorAll(".acc-grid [data-w-pick]").forEach(b => b.classList.toggle("on", wSet.has(norm(b.dataset.wPick))));
+      const box = sc.querySelector("#wSel"); if(box) box.innerHTML = selHTML();
+      const lbl = sc.querySelector("#wSelLbl"); if(lbl){ lbl.hidden = !draftWatched.length; lbl.textContent = T(`Selected (${draftWatched.length}):`, `المختارة (${draftWatched.length}):`); }
+    };
+    const filterWatched = () => {
+      const qn = norm(query);
+      sc.querySelectorAll(".acc-grid [data-w-pick]").forEach(b => { b.hidden = !!qn && !norm(b.dataset.wPick).includes(qn); });
+    };
+    // one listener for every anime chip, so chips can come and go freely
+    sc.addEventListener("click", e => { const b = e.target.closest("[data-w-pick]"); if(b) toggleAnime(b.dataset.wPick); });
 
+    let entered = false;
     const paint = () => {
+      // keep anything typed and the list's scroll position across a redraw (an error message, a busy state)
+      const keep = {}; sc.querySelectorAll("input[id],select[id]").forEach(i => { keep[i.id] = i.value; });
+      const gridTop = sc.querySelector(".acc-grid")?.scrollTop || 0;
       const dir = isAr() ? "rtl" : "ltr";
       let bodyHtml = "";
 
@@ -265,7 +285,7 @@
         // "onboard" (post-signup skippable anime picker) OR "profile"
         const isOnboard = view === "onboard";
         const qn = norm(query);
-        const list = (catalog || []).filter(nm => !qn || norm(nm).includes(qn));
+        const list = catalog || [];
         const wSet = new Set(draftWatched.map(norm));
         bodyHtml = `
           <div class="acc-head">
@@ -287,14 +307,12 @@
             <button type="submit" class="acc-ghost" style="white-space:nowrap">+ ${esc(T("Add", "إضافة"))}</button>
           </form>
 
-          ${draftWatched.length ? `<div style="font:800 12px var(--body);color:#86FAD6">${esc(T(`Selected (${draftWatched.length}):`, `المختارة (${draftWatched.length}):`))}</div>
-            <div style="display:flex;flex-wrap:wrap;gap:5px;max-height:76px;overflow-y:auto">
-              ${draftWatched.map(nm => `<button type="button" class="acc-chip on" data-w-pick="${esc(nm)}">✓ ${esc(nm)} ×</button>`).join("")}
-            </div>` : ""}
+          <div id="wSelLbl" style="font:600 12.5px var(--body);color:var(--shrine)" ${draftWatched.length ? "" : "hidden"}>${esc(T(`Selected (${draftWatched.length}):`, `المختارة (${draftWatched.length}):`))}</div>
+          <div class="acc-wsel" id="wSel">${selHTML()}</div>
 
           <div class="acc-grid">
             ${catalog === null ? `<span class="acc-sub">${esc(T("Loading anime list…", "جارٍ تحميل القائمة…"))}</span>`
-            : list.map(nm => `<button type="button" class="acc-chip ${wSet.has(norm(nm)) ? "on" : ""}" data-w-pick="${esc(nm)}">${wSet.has(norm(nm)) ? "✓ " : ""}${esc(nm)}</button>`).join("")}
+            : list.map(nm => `<button type="button" class="acc-chip ${wSet.has(norm(nm)) ? "on" : ""}" data-w-pick="${esc(nm)}">${esc(nm)}</button>`).join("")}
           </div>
 
           ${errMsg ? `<div class="acc-err">${esc(errMsg)}</div>` : ""}
@@ -309,7 +327,10 @@
           </div>`;
       }
 
-      sc.innerHTML = `<div class="acc-sheet" role="dialog" aria-modal="true" dir="${dir}">${bodyHtml}</div>`;
+      sc.innerHTML = `<div class="acc-sheet ${entered ? "" : "enter"}" role="dialog" aria-modal="true" dir="${dir}">${bodyHtml}</div>`;
+      entered = true;
+      Object.entries(keep).forEach(([id, v]) => { const i = sc.querySelector("#" + id); if(i && (i.tagName === "SELECT" || !i.value)) i.value = v; });
+      const g2 = sc.querySelector(".acc-grid"); if(g2) g2.scrollTop = gridTop;
       sc.onclick = e => { if(e.target === sc) close(); };
       const x = sc.querySelector("#accX"); if(x) x.onclick = close;
       sc.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { errMsg = ""; okMsg = ""; view = b.dataset.v; paint(); });
@@ -375,20 +396,13 @@
       };
 
       const tu = sc.querySelector("#togUse");
-      if(tu) tu.onclick = () => { draftUse = !draftUse; paint(); };
-      sc.querySelectorAll("[data-w-pick]").forEach(b => b.onclick = () => toggleAnime(b.dataset.wPick));
+      if(tu) tu.onclick = () => { draftUse = !draftUse; tu.classList.toggle("on", draftUse); tu.setAttribute("aria-pressed", draftUse); };
       const ws = sc.querySelector("#wSearch");
-      if(ws) ws.oninput = e => {
-        query = e.target.value;
-        const pos = e.target.selectionStart;
-        paint();
-        const w2 = sc.querySelector("#wSearch");
-        if(w2){ w2.focus(); try{ w2.setSelectionRange(pos, pos); }catch(err){} }
-      };
+      if(ws){ ws.oninput = e => { query = e.target.value; filterWatched(); }; filterWatched(); }
       const wa = sc.querySelector("#wAddF");
       if(wa) wa.onsubmit = e => {
         e.preventDefault();
-        if(query.trim()){ const v = query.trim(); query = ""; toggleAnime(v); }
+        if(query.trim()){ const v = query.trim(); query = ""; ws.value = ""; filterWatched(); toggleAnime(v); }
       };
       const sk = sc.querySelector("#skipOnboard");
       if(sk) sk.onclick = close;

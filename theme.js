@@ -1,17 +1,17 @@
-/* Neon Tokyo Arcade themes, saved per device. Every page builds from the CSS tokens in
-   festival.css (--night, --night-2, --night-3, --lantern, --on-lantern, --gold, --shrine),
-   so switching themes recolors all 13 games immediately. */
+/* Colour themes, saved per device. Every page builds from the CSS tokens in festival.css
+   (--night, --night-2, --night-3, --lantern, --on-lantern, --gold, --shrine), so switching a theme
+   recolours every game at once. All of them are soft and low-contrast on purpose: no neon. */
 (function(){
   const THEMES = {
-    neon:    {name:"Neon Tokyo",      note:"Obsidian glass, electric rose & cyan", night:"#0A0D18", night2:"#12172B", night3:"#1B2340", lantern:"#FF3E78", onLantern:"#FFFFFF", gold:"#FFC83D", shrine:"#00D4AA"},
-    cyber:   {name:"Cyber Shibuya",   note:"Midnight void, hyper cyan & violet",   night:"#070B16", night2:"#10172C", night3:"#192342", lantern:"#00E0FF", onLantern:"#06111F", gold:"#C084FC", shrine:"#FF4D9D"},
-    sunset:  {name:"Synthwave Dusk",  note:"Deep plum, arcade coral & gold",       night:"#13091F", night2:"#1E1132", night3:"#2B1947", lantern:"#FF6B4A", onLantern:"#FFFFFF", gold:"#FFD166", shrine:"#2EC4B6"},
-    emerald: {name:"Akihabara Mint",  note:"Carbon dark, neon emerald & amber",    night:"#081214", night2:"#102024", night3:"#193137", lantern:"#1FE6A8", onLantern:"#051612", gold:"#FFB830", shrine:"#3DA9FC"},
+    soft:   {name:"Soft Night", note:"Charcoal with a gentle periwinkle", night:"#16171D", night2:"#1E2028", night3:"#282B36", lantern:"#7C83F7", onLantern:"#FFFFFF", gold:"#F2C46B", shrine:"#5CC9A7"},
+    peach:  {name:"Peach",      note:"Warm grey with a soft coral",       night:"#1A1716", night2:"#231F1E", night3:"#2E2927", lantern:"#F08A6C", onLantern:"#FFFFFF", gold:"#EFC36E", shrine:"#7CC6A4"},
+    ocean:  {name:"Ocean",      note:"Deep slate with a calm blue",       night:"#141920", night2:"#1B222B", night3:"#252E39", lantern:"#5FA8E8", onLantern:"#FFFFFF", gold:"#E9C46A", shrine:"#62C7B0"},
+    matcha: {name:"Matcha",     note:"Dark olive with a fresh green",     night:"#161915", night2:"#1E221D", night3:"#282D27", lantern:"#7DBE7A", onLantern:"#0F1A0E", gold:"#E8C46C", shrine:"#7FB7D8"},
   };
   const get = (k, d) => { try{ return localStorage.getItem(k) || d; }catch(e){ return d; } };
   const set = (k, v) => { try{ localStorage.setItem(k, v); }catch(e){} };
-  const saved = get("gn:arcadeTheme", "");
-  let theme = THEMES[saved] ? saved : "neon";
+  const saved = get("gn:theme", "");
+  let theme = THEMES[saved] ? saved : "soft";
   const listeners = [];
 
   const vars = document.createElement("style");
@@ -27,7 +27,7 @@
   const css = document.createElement("style");
   css.textContent = `.th-btn{width:38px;height:38px;border-radius:50%;border:1px solid var(--line,rgba(255,255,255,.14));background:rgba(255,255,255,.06);display:inline-grid;place-items:center;padding:0;cursor:pointer;color:inherit;flex:none}
     .th-btn svg{width:19px;height:19px}
-    .th-scrim{position:fixed;inset:0;z-index:300;background:rgba(4,6,14,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:grid;align-items:end;justify-items:center;animation:thfade .2s}
+    .th-scrim{position:fixed;inset:0;z-index:300;background:rgba(8,9,14,.62);display:grid;align-items:end;justify-items:center;animation:thfade .2s}
     @keyframes thfade{from{opacity:0}}
     .th-sheet{width:min(520px,100%);max-height:86vh;overflow:auto;background:var(--night-2,#12172B);color:var(--fg,#F4F6FF);border:1px solid var(--line-2,rgba(255,255,255,.18));border-radius:22px 22px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom,0px));font:15px/1.5 var(--body,system-ui);box-shadow:0 -20px 60px rgba(0,0,0,.75);animation:thup .28s cubic-bezier(.2,.9,.3,1)}
     @media (min-width:600px){.th-scrim{align-items:center}.th-sheet{border-radius:22px}}
@@ -38,9 +38,9 @@
     @media (max-width:440px){.th-grid{grid-template-columns:1fr}}
     .th-tile{position:relative;border:2px solid rgba(255,255,255,.1);border-radius:16px;padding:14px;cursor:pointer;text-align:start;color:#F4F6FF;min-height:108px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:12px;font:inherit;transition:transform .14s,border-color .16s,box-shadow .18s}
     .th-tile:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.28)}
-    .th-tile.on{border-color:var(--gold,#FFC83D);box-shadow:0 0 24px -6px var(--tile-glow,rgba(255,200,61,.6))}
+    .th-tile.on{border-color:var(--fg,#ECEDF2)}
     .th-tile .dots{display:flex;gap:6px;flex:none}
-    .th-tile .dots i{width:12px;height:12px;border-radius:50%;box-shadow:0 0 10px currentColor}
+    .th-tile .dots i{width:14px;height:14px;border-radius:50%}
     .th-tile .info{display:grid;gap:3px;width:100%;min-width:0}
     .th-tile b{font-size:15.5px;line-height:1.25;font-family:var(--display,sans-serif)}
     .th-tile small{font-size:12.5px;line-height:1.35;color:rgba(244,246,255,.74)}
@@ -54,7 +54,7 @@
     .th-sw.on{background:var(--lantern,#FF3E78);border-color:var(--lantern,#FF3E78)}
     .th-sw.on::after{transform:translateX(19px)}
     .th-pill{border:0;border-radius:999px;padding:7px 13px;background:var(--lantern,#FF3E78);color:var(--on-lantern,#fff);font:800 12.5px var(--body,system-ui);cursor:pointer;flex:none;white-space:nowrap}
-    .th-pill.ok{background:rgba(31,230,168,.18);color:#5EEAD4;border:1px solid rgba(31,230,168,.4);cursor:default}
+    .th-pill.ok{background:color-mix(in srgb,var(--shrine) 18%,transparent);color:var(--shrine);border:0;cursor:default}
     .th-close{margin-top:16px;width:100%;border:0;background:var(--paper,#F5F7FF);color:var(--ink,#0D1122);border-radius:999px;padding:12px;font:700 15px var(--body,system-ui);cursor:pointer}`;
 
   let close = null;
@@ -66,8 +66,8 @@
     const openAuto = app ? app.getOpenPref() === "auto" : false;
     const installed = app ? app.isInstalled() : false;
     const canInst = app ? app.canInstall() : false;
-    scrim.innerHTML = `<div class="th-sheet" role="dialog" aria-label="Arcade theme"><h2>Arcade theme</h2><p>Only you see this. Applies across all 14 games on this device.</p>
-      <div class="th-grid">${Object.entries(THEMES).map(([k, t]) => `<button type="button" class="th-tile ${k === theme ? "on" : ""}" data-th="${k}" style="background:radial-gradient(circle at 85% 15%,${t.lantern}30,transparent 60%),${t.night};--tile-glow:${t.lantern}" aria-pressed="${k === theme}">
+    scrim.innerHTML = `<div class="th-sheet" role="dialog" aria-label="Theme"><h2>Theme</h2><p>Only you see this. It applies to every game on this device.</p>
+      <div class="th-grid">${Object.entries(THEMES).map(([k, t]) => `<button type="button" class="th-tile ${k === theme ? "on" : ""}" data-th="${k}" style="background:${t.night2};--tile-glow:${t.lantern}" aria-pressed="${k === theme}">
         <span class="dots"><i style="background:${t.lantern};color:${t.lantern}"></i><i style="background:${t.gold};color:${t.gold}"></i><i style="background:${t.shrine};color:${t.shrine}"></i></span>
         <span class="info"><b>${t.name}</b><small>${t.note}</small></span></button>`).join("")}</div>
       <div class="th-sec"><h3>App &amp; Phone</h3>
@@ -89,7 +89,7 @@
     scrim.onclick = async e => {
       const th = e.target.closest("button[data-th]");
       if(th){
-        theme = th.dataset.th; set("gn:arcadeTheme", theme); apply();
+        theme = th.dataset.th; set("gn:theme", theme); apply();
         if(window.Juice && Juice.sfx) Juice.sfx.click();
         scrim.querySelectorAll("button[data-th]").forEach(btn => {
           const on = btn.dataset.th === theme;
@@ -148,7 +148,7 @@
     const slots = document.querySelectorAll("[data-theme-slot]");
     (slots.length ? slots : document.querySelectorAll("header.top, .bar .wrap, .hero")).forEach(h => {
       if(h.querySelector(":scope > .th-btn")) return;
-      const b = document.createElement("button"); b.className = "th-btn"; b.type = "button"; b.title = "Arcade theme"; b.setAttribute("aria-label", "Arcade theme"); b.innerHTML = ICON;
+      const b = document.createElement("button"); b.className = "th-btn"; b.type = "button"; b.title = "Theme and settings"; b.setAttribute("aria-label", "Theme and settings"); b.innerHTML = ICON;
       b.onclick = open;
       if(h.classList.contains("hero")){ b.style.cssText = "position:absolute;top:0;right:0"; if(getComputedStyle(h).position === "static") h.style.position = "relative"; }
       const before = h.querySelector(":scope > #soundBtn, :scope > .timer");

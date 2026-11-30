@@ -42,15 +42,15 @@ button{cursor:pointer}
 .lanterns{position:absolute;left:-2%;right:-2%;top:56px;height:90px;display:flex;align-items:flex-start;justify-content:space-between;padding:0 3%}
 .lanterns::before{content:"";position:absolute;left:0;right:0;top:-30px;height:60px;border-bottom:1.5px solid rgba(243,235,221,.25);border-radius:0 0 50% 50%}
 .lanterns i{position:relative;width:clamp(16px,3vw,26px);aspect-ratio:3/4;border-radius:45%;margin-top:calc(var(--sag) * 1px);background:var(--lantern);
-  box-shadow:0 0 18px 6px color-mix(in srgb,var(--lantern) 45%,transparent),inset 0 -4px 0 rgba(0,0,0,.18);transition:background 1.2s,box-shadow 1.2s;transition-delay:calc(var(--n) * .35s)}
+  box-shadow:inset 0 -4px 0 rgba(0,0,0,.18);transition:background 1.2s,box-shadow 1.2s;transition-delay:calc(var(--n) * .35s)}
 .lanterns i::before{content:"";position:absolute;left:30%;right:30%;top:-4px;height:4px;background:#2a2033;border-radius:2px}
 body.s-night .lanterns i,body.s-vote .lanterns i{background:#3a3550;box-shadow:inset 0 -4px 0 rgba(0,0,0,.25)}
-body.s-vote .lanterns i:nth-child(3n){background:var(--lantern);box-shadow:0 0 12px 3px color-mix(in srgb,var(--lantern) 35%,transparent)}
+body.s-vote .lanterns i:nth-child(3n){background:var(--lantern);box-shadow:none}
 .scene .stars{position:absolute;inset:0;transition:opacity 2.5s}
 .scene .stars i{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;animation:twinkle 3s infinite ease-in-out}
 @keyframes twinkle{50%{opacity:.25}}
-.moon{position:absolute;right:5%;top:3%;width:min(18vw,120px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fffaf0,var(--moon) 55%,#e0bf73);box-shadow:0 0 60px 20px rgba(255,233,176,.22);transition:transform 2.5s ease,opacity 2.5s}
-.sun{position:absolute;left:50%;bottom:-40%;width:min(46vw,300px);aspect-ratio:1;border-radius:50%;transform:translateX(-50%);background:radial-gradient(circle,#fff3c4,#ffb347 60%,#ff7a3d);box-shadow:0 0 120px 50px rgba(255,150,70,.35);opacity:0;transition:bottom 3s cubic-bezier(.2,.7,.2,1),opacity 2s}
+.moon{position:absolute;right:5%;top:3%;width:min(18vw,120px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fffaf0,var(--moon) 55%,#e0bf73);box-shadow:none;transition:transform 2.5s ease,opacity 2.5s}
+.sun{position:absolute;left:50%;bottom:-40%;width:min(46vw,300px);aspect-ratio:1;border-radius:50%;transform:translateX(-50%);background:radial-gradient(circle,#fff3c4,#ffb347 60%,#ff7a3d);box-shadow:none;opacity:0;transition:bottom 3s cubic-bezier(.2,.7,.2,1),opacity 2s}
 .trees{position:absolute;left:0;right:0;bottom:0;height:20vh;opacity:.95}
 .trees path{fill:var(--deep)}
 .fog{position:absolute;left:-50%;width:200%;height:30vh;bottom:4vh;background:radial-gradient(closest-side,rgba(180,170,230,.10),transparent);filter:blur(10px);animation:drift 40s linear infinite}
@@ -65,7 +65,7 @@ body.s-vote .scene{background:linear-gradient(180deg,var(--deep),color-mix(in sr
 body.s-vote .moon{opacity:.2}
 body.s-vote .stars{opacity:.3}
 body.s-wolves .scene{background:linear-gradient(180deg,#0c0410,color-mix(in srgb,#0c0410 60%,var(--lantern)))}
-body.s-wolves .moon{background:radial-gradient(circle at 35% 35%,#ffd6d6,#ff5470 60%,#9a1030);box-shadow:0 0 80px 30px rgba(227,38,75,.35)}
+body.s-wolves .moon{background:radial-gradient(circle at 35% 35%,#ffd6d6,#ff5470 60%,#9a1030);box-shadow:none}
 body.s-village .scene{background:linear-gradient(180deg,var(--night-2),var(--night-3) 50%,var(--gold))}
 body.s-village .sun{bottom:30%;opacity:1}
 body.s-village .moon{opacity:0}
@@ -109,10 +109,8 @@ select option{background:var(--night)}
   background:
     repeating-conic-gradient(from 0deg,rgba(255,255,255,.02) 0 3deg,transparent 3deg 15deg),
     radial-gradient(circle at 50% 38%,#1b2042 0%,#0e1229 56%,#070914 100%);
-  box-shadow:
-    0 0 0 2.5px var(--rail),
+  box-shadow:0 0 0 2.5px var(--rail),
     0 0 0 10px rgba(255,255,255,.03),
-    0 0 58px 4px color-mix(in srgb,var(--rail) 45%,transparent),
     0 32px 76px -14px rgba(0,0,0,.95),
     inset 0 0 60px rgba(0,0,0,.78);
   display:grid;place-items:center;text-align:center;padding:12%;
@@ -125,9 +123,9 @@ body.s-vote .tabletop,body.s-wolves .tabletop{--rail:rgba(255,62,108,.88)}
 @keyframes spinSlow{to{transform:rotate(360deg)}}
 .center{position:relative;z-index:1;display:grid;gap:4px;justify-items:center}
 .center .ico{width:clamp(34px,10vw,58px);aspect-ratio:1;border-radius:50%}
-.center .ico.moonico{background:radial-gradient(circle at 35% 35%,#fffaf0,var(--moon) 60%,#c99d47);box-shadow:0 0 36px rgba(255,233,176,.68);animation:glow 3s ease-in-out infinite}
-.center .ico.sunico{background:radial-gradient(circle,#fff3c4,#ffb347 60%,#ff7a3d);box-shadow:0 0 36px rgba(255,150,70,.72);animation:glow 3s ease-in-out infinite}
-.center .ico.voteico{background:radial-gradient(circle,#ff8aa0,var(--blood) 60%,var(--blood2));box-shadow:0 0 38px rgba(255,62,108,.75);animation:glow 1.5s ease-in-out infinite}
+.center .ico.moonico{background:radial-gradient(circle at 35% 35%,#fffaf0,var(--moon) 60%,#c99d47);box-shadow:none;animation:glow 3s ease-in-out infinite}
+.center .ico.sunico{background:radial-gradient(circle,#fff3c4,#ffb347 60%,#ff7a3d);box-shadow:none;animation:glow 3s ease-in-out infinite}
+.center .ico.voteico{background:radial-gradient(circle,#ff8aa0,var(--blood) 60%,var(--blood2));box-shadow:none;animation:glow 1.5s ease-in-out infinite}
 @keyframes glow{50%{transform:scale(1.1)}}
 .center h2{font-size:clamp(16px,4.4vw,26px);line-height:1.15}
 .center .clock{font-family:var(--mono);font-weight:800;font-size:clamp(18px,5.5vw,30px);font-variant-numeric:tabular-nums;color:var(--moon)}
@@ -140,8 +138,8 @@ body.s-vote .tabletop,body.s-wolves .tabletop{--rail:rgba(255,62,108,.88)}
 .seat.me .av{border-color:var(--moon);box-shadow:0 0 0 2px rgba(255,233,184,.3),0 10px 24px -6px #000}
 .seat.pick{cursor:pointer;transition:transform .18s cubic-bezier(.2,1.5,.4,1)}
 .seat.pick:hover{transform:translate(-50%,-50%) scale(1.1)}
-.seat.sel .av{border-color:var(--moon);box-shadow:0 0 0 4px rgba(255,233,176,.35),0 0 32px rgba(255,233,176,.65)}
-.seat.redsel .av{border-color:var(--blood);box-shadow:0 0 0 4px rgba(227,38,75,.4),0 0 32px rgba(227,38,75,.72)}
+.seat.sel .av{border-color:var(--moon);box-shadow:0 0 0 4px rgba(255,233,176,.35)}
+.seat.redsel .av{border-color:var(--blood);box-shadow:0 0 0 4px rgba(227,38,75,.4)}
 .lanterns{display:none!important}
 .seat.off{cursor:not-allowed}
 .seat.dead .av{filter:grayscale(1) brightness(.55)}
@@ -149,10 +147,10 @@ body.s-vote .tabletop,body.s-wolves .tabletop{--rail:rgba(255,62,108,.88)}
 .seat.dying{animation:shake .5s 3}
 @keyframes shake{25%{transform:translate(-53%,-50%)}75%{transform:translate(-47%,-50%)}}
 .seat .tag{position:absolute;top:-6px;right:-8px;font-size:11px;font-weight:700;border-radius:999px;padding:2px 6px;color:#fff;background:var(--c1,#333);border:1px solid var(--c2,#666);white-space:nowrap}
-.seat .cnt{position:absolute;top:-4px;left:-6px;min-width:22px;height:22px;border-radius:999px;background:var(--blood);color:#fff;font-weight:900;font-size:12px;display:grid;place-items:center;padding:0 5px;box-shadow:0 0 12px rgba(227,38,75,.7);animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
+.seat .cnt{position:absolute;top:-4px;left:-6px;min-width:22px;height:22px;border-radius:999px;background:var(--blood);color:#fff;font-weight:900;font-size:12px;display:grid;place-items:center;padding:0 5px;box-shadow:none;animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
 @keyframes pop{from{transform:scale(.3)}}
 .lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;overflow:visible}
-.lines path{fill:none;stroke-width:.85;stroke-linecap:round;stroke-dasharray:200;stroke-dashoffset:0;filter:drop-shadow(0 0 4px currentColor)}
+.lines path{fill:none;stroke-width:.85;stroke-linecap:round;stroke-dasharray:200;stroke-dashoffset:0;filter:none}
 .lines path.new{animation:draw .6s ease-out}
 @keyframes draw{from{stroke-dashoffset:200}}
 .r-wolf{--c1:var(--wolf1);--c2:var(--wolf2)} .r-seer{--c1:var(--seer1);--c2:var(--seer2)} .r-doctor{--c1:var(--doc1);--c2:var(--doc2)}
@@ -176,7 +174,7 @@ body.s-vote .tabletop,body.s-wolves .tabletop{--rail:rgba(255,62,108,.88)}
 .card .side{position:absolute;inset:0;border-radius:22px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;box-shadow:0 30px 70px -20px rgba(0,0,0,.95),inset 0 0 0 2px rgba(255,236,190,.35)}
 .card .back{background:radial-gradient(circle at 50% 38%,rgba(255,233,184,.22),transparent 40%),repeating-linear-gradient(45deg,var(--night) 0 14px,var(--night-2) 14px 28px);display:grid;place-items:center}
 .card .back::before{content:"";position:absolute;inset:12px;border:2px solid color-mix(in srgb,var(--gold) 60%,transparent);border-radius:14px}
-.card .back .mn{width:42%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fffaf0,var(--moon) 60%,#c99d47);box-shadow:0 0 50px rgba(255,233,176,.5)}
+.card .back .mn{width:42%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fffaf0,var(--moon) 60%,#c99d47);box-shadow:none}
 .card .back .tap{position:absolute;bottom:14%;font-weight:700;font-size:15px;color:var(--moon);animation:breathe 2s infinite}
 @keyframes breathe{50%{opacity:.4}}
 .card .front{transform:rotateY(180deg);display:grid;grid-template-rows:auto 1fr auto auto;justify-items:center;gap:4px;padding:16px;text-align:center;background:linear-gradient(165deg,var(--c1),#0b0820 85%)}
@@ -191,7 +189,7 @@ body.s-vote .tabletop,body.s-wolves .tabletop{--rail:rgba(255,62,108,.88)}
 .card .front .owner{width:52px;height:52px;border-radius:50%;overflow:hidden;border:2px solid rgba(255,255,255,.6);display:grid;place-items:center;font-weight:900;color:#0b0820;background:#333}
 .card .front .owner img{width:100%;height:100%;object-fit:cover;object-position:50% 20%}
 .card .front .rname{font-family:var(--display);font-size:28px;line-height:1.1;color:#fff;text-shadow:0 2px 12px var(--c2)}
-.card .front svg{width:58%;margin:auto;filter:drop-shadow(0 0 22px var(--c2))}
+.card .front svg{width:58%;margin:auto;filter:none}
 .card .front .desc{font-size:14px;line-height:1.45;color:#EFE9F7}
 .card .stamp{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-12deg) scale(2.4);opacity:0;font-family:var(--display);font-size:24px;z-index:3;color:var(--blood);border:4px solid var(--blood);border-radius:10px;padding:4px 12px;background:rgba(10,0,6,.6);white-space:nowrap;animation:slam .5s 1.4s cubic-bezier(.2,1.6,.4,1) forwards;backface-visibility:hidden}
 @keyframes slam{to{opacity:1;transform:translate(-50%,-50%) rotate(-12deg) scale(1)}}
@@ -209,13 +207,13 @@ body.s-vote .tabletop,body.s-wolves .tabletop{--rail:rgba(255,62,108,.88)}
 .minicards .card.dead .st{color:var(--blood)}
 .banner{font-family:var(--display);font-size:clamp(36px,10vw,72px);text-align:center;line-height:1.1;margin-top:10px;animation:rise 1.4s cubic-bezier(.2,.8,.2,1) backwards}
 @keyframes rise{from{opacity:0;transform:translateY(30px) scale(.9)}}
-.banner.wolves{color:var(--lantern);text-shadow:0 0 40px color-mix(in srgb,var(--lantern) 70%,transparent)}
-.banner.village{color:var(--paper);text-shadow:0 0 40px color-mix(in srgb,var(--gold) 70%,transparent)}
+.banner.wolves{color:var(--lantern);text-shadow:none}
+.banner.village{color:var(--paper);text-shadow:none}
 .timeline{display:grid;gap:6px;margin-top:6px}
 .timeline div{display:flex;gap:10px;align-items:center;font-size:14px}
 .timeline b{font-family:var(--display);min-width:64px;color:var(--moon)}
 .vision{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(5,4,20,.9);backdrop-filter:blur(6px);padding:20px;animation:fadein .4s}
-.vision .orb{width:140px;aspect-ratio:1;border-radius:50%;margin:0 auto 18px;background:radial-gradient(circle at 40% 35%,#fff,var(--violet) 45%,#2a1060);box-shadow:0 0 80px 20px rgba(157,123,255,.5);animation:glow 2.4s ease-in-out infinite}
+.vision .orb{width:140px;aspect-ratio:1;border-radius:50%;margin:0 auto 18px;background:radial-gradient(circle at 40% 35%,#fff,var(--violet) 45%,#2a1060);box-shadow:none;animation:glow 2.4s ease-in-out infinite}
 .drum{font-family:var(--display);font-size:clamp(26px,7vw,40px);text-align:center}
 .fadeup{animation:fadeup .7s cubic-bezier(.2,.8,.2,1) backwards}
 @keyframes fadeup{from{opacity:0;transform:translateY(18px)}}
@@ -242,7 +240,7 @@ details summary{cursor:pointer;font-weight:800}
   <svg class="trees" viewBox="0 0 1200 200" preserveAspectRatio="none"><path fill="#04050c" d="M0 200 L0 140 L30 90 L45 130 L70 60 L95 130 L110 100 L130 140 L160 70 L190 140 L220 110 L240 150 L270 80 L300 150 L340 120 L360 150 L400 90 L430 150 L470 130 L500 160 L540 100 L570 160 L620 140 L650 170 L700 110 L730 160 L770 130 L800 165 L840 90 L870 160 L900 120 L930 160 L970 70 L1000 150 L1030 120 L1060 160 L1100 80 L1130 150 L1160 110 L1200 140 L1200 200 Z"/></svg>
 </div>
 <div class="app">
-  <header class="top noren"><a class="noren-back" href="/" aria-label="Back to all games">&larr; Arcade</a><h1>Werewolf</h1><button type="button" class="code" id="hCode" title="Copy invite link" aria-label="Copy invite link" hidden></button><span class="spacer"></span></header>
+  <header class="top noren"><a class="noren-back" href="/" aria-label="Back to all games">&larr; Games</a><h1>Werewolf</h1><button type="button" class="code" id="hCode" title="Copy invite link" aria-label="Copy invite link" hidden></button><span class="spacer"></span></header>
   <main class="stage" id="stage"></main>
 </div>
 <div class="hostbar" id="hostbar" hidden></div>

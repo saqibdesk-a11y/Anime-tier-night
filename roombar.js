@@ -60,7 +60,7 @@
   .rb-row .av{position:relative;width:34px;height:34px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--gold,#FFC83D);color:#0D1122;font-weight:900;font-size:14px;flex:none}
   .rb-row .av img{width:100%;height:100%;object-fit:cover;object-position:50% 20%}
   .rb-dot{width:9px;height:9px;border-radius:50%;flex:none}
-  .rb-dot.on{background:#1FE6A8;box-shadow:0 0 8px #1FE6A8} .rb-dot.off{background:#646D8A}
+  .rb-dot.on{background:#1FE6A8;box-shadow:none} .rb-dot.off{background:#646D8A}
   .rb-row .nm{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .rb-tag{font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;background:rgba(255,255,255,.1);color:var(--muted,#97A3C6)}
   .rb-tag.host{background:var(--gold,#FFC83D);color:#0D1122}

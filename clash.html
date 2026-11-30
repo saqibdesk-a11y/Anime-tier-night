@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="/festival.css">
 <style>
 :root{
-  --cloth:#C93B8E; --on-cloth:#F3EBDD;
+  --cloth:#CF6FA6; --on-cloth:#F3EBDD;
   --line2:var(--line-2); --glass:color-mix(in srgb,var(--night-2) 92%,transparent);
   --glass2:rgba(243,235,221,.07); --amber:var(--gold); --mint:var(--shrine);
 }
@@ -109,7 +109,7 @@ body.has-hostbar{--chat-lift:66px}
 </head>
 <body>
 <header class="top noren">
-  <a class="noren-back" href="/" aria-label="Back to all games">&larr; Arcade</a>
+  <a class="noren-back" href="/" aria-label="Back to all games">&larr; Games</a>
   <h1>Quiplash</h1>
   <button type="button" class="code" id="hCode" title="Copy invite link" aria-label="Copy invite link" hidden></button>
   <span class="spacer"></span>
@@ -306,9 +306,12 @@ function scoreRows(){
 }
 function finalView(){
   if(curView === "final") return; curView = "final";
-  const top = Object.keys(room.players).sort((a,b)=>(room.scores?.[b]||0)-(room.scores?.[a]||0))[0];
+  // only a real lead wins the mic: nobody scoring, or a shared top score, isn't a win for whoever sorts first
+  const sc = pid => room.scores?.[pid] || 0, ids = Object.keys(room.players);
+  const best = Math.max(0, ...ids.map(sc)), leaders = ids.filter(p => sc(p) === best);
+  const head = best > 0 && leaders.length === 1 ? `${esc(P(leaders[0]).name)} takes the mic!` : best > 0 ? "It's a tie!" : "Show's over";
   $("#stage").innerHTML = `<div class="fadeup"><div class="eyebrow">Final Standings</div>
-    <h1 class="title">${top ? `${esc(P(top).name)} takes the mic!` : "Show's over"}</h1>${scoreRows()}</div>`;
+    <h1 class="title">${head}</h1>${scoreRows()}</div>`;
 }
 
 function renderHostbar(){

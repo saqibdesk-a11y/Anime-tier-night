@@ -41,6 +41,7 @@
     "Join this game": "انضم لهذه اللعبة",
     "Join this table": "انضم لهذه الطاولة",
     "Join the table": "انضم للطاولة",
+    "Pick a game, share the code, and play with friends on any phone or computer.": "اختر لعبة، شارك الرمز، والعب مع أصدقائك على أي هاتف أو كمبيوتر.",
     "Surprise us": "فاجئنا!",
     "Choose your game": "اختر لعبتك",
     "All": "الكل",
@@ -51,6 +52,9 @@
     "Quiz & Rank": "تحديات وتصنيف",
     "Play →": "العب ←",
     "Play": "العب",
+    "← Games": "← الألعاب",
+    "Music quiz · 30-second previews": "اختبار موسيقى · مقاطع 30 ثانية",
+    "4 choices (keys 1–4 work too).": "4 خيارات (أزرار 1–4 تعمل أيضاً).",
     "← Arcade": "← الألعاب",
     "Back to all games": "العودة لكل الألعاب",
     "Back": "رجوع",
@@ -218,6 +222,17 @@
     "Any": "أي عدد",
 
     /* === Shared Chrome: Theme, RoomBar, Avatars, Chat, Pranks, HowTo, Errors === */
+    "Theme": "المظهر",
+    "Theme and settings": "المظهر والإعدادات",
+    "Only you see this. It applies to every game on this device.": "أنت فقط ترى هذا. يُطبّق على كل الألعاب على هذا الجهاز.",
+    "Soft Night": "ليل هادئ",
+    "Charcoal with a gentle periwinkle": "رمادي داكن مع بنفسجي هادئ",
+    "Peach": "خوخي",
+    "Warm grey with a soft coral": "رمادي دافئ مع مرجاني ناعم",
+    "Ocean": "محيط",
+    "Deep slate with a calm blue": "أردوازي داكن مع أزرق هادئ",
+    "Matcha": "ماتشا",
+    "Dark olive with a fresh green": "زيتوني داكن مع أخضر منعش",
     "Arcade theme": "مظهر الأركيد",
     "Only you see this. Applies across all 14 games on this device.": "أنت فقط ترى هذا. يُطبّق على جميع الألعاب الـ 14 على جهازك.",
     "Neon Tokyo": "نيون طوكيو",
@@ -431,8 +446,10 @@
     "Scores": "النقاط",
     "Winner": "الفائز",
     "Champion": "البطل",
+    "That's a wrap": "انتهينا",
     "Game over": "انتهت اللعبة",
     "Quiz over": "انتهى الاختبار",
+    "It's a tie!": "تعادل!",
     "Show's over": "انتهى العرض",
     "Time's Up!": "انتهى الوقت!",
     "Correct!": "إجابة صحيحة!",
@@ -1884,28 +1901,26 @@
   }
 
   /* ---------- Site Version, Silent Auto-Update & Major-Release "What's New" Popup ---------- */
-  const APP_VERSION = window.__AGN_VER__ || "2.7.4";
-  const CHANGELOG_VER = "2.7"; // Only bump for major feature drops — silent hotfixes never spam What's New!
+  const APP_VERSION = window.__AGN_VER__ || "2.8.0";
+  const CHANGELOG_VER = "2.8"; // Only bump for major feature drops — silent hotfixes never spam What's New!
   const CHANGELOG = {
     version: APP_VERSION,
     en: {
       title: "What's New in Game Night",
-      cta: "Awesome, let's play!",
+      cta: "Let's play",
       items: [
-        ["🚫", "Finally: Ban Shows Like Detective Conan!", "Tired of staring at a Detective Conan character nobody in the call has ever seen? Ban shows like Detective Conan—or let every player pick 3+ animes they actually know (no max!) right in the lobby."],
-        ["👤", "Optional Accounts & Watched Anime", "Sign up with just a username, password & security question (no email!) and save your watched anime so games always deal characters & songs you recognize."],
-        ["🪑", "Who Am I? Tabletop & Smart Question Budget", "Set 2, 3, 5, or ∞ questions per player with auto-scaled difficulty + automatic Starter Info for everyone around the circular table."],
-        ["❓", "Mid-Game Rules, Famous Names & Wavelength Fixes", "Always-on ? rules button in every game, famous names (UNO, Skull, Fake Artist, Gartic Phone, Quiplash, Wavelength), and fixed Arabic RTL slider + avatar pins."],
+        ["🌙", "A calmer look", "The neon is gone. Soft colours, rounded text, simple game cards and four new gentle themes (tap the palette button)."],
+        ["✅", "Picking anime no longer jumps", "Tapping anime to include, exclude or add to your list now updates right away. The list stays where you scrolled."],
+        ["🛠️", "Smoother and fairer", "Screens no longer flash when someone joins or changes a setting, ties and zero-point games no longer crown a random winner, the top bar fits small phones, and updates load fresh the first time."],
       ],
     },
     ar: {
       title: "جديد ليلة ألعاب الأنمي",
-      cta: "رائع، لنلعب!",
+      cta: "لنلعب",
       items: [
-        ["🚫", "وأخيراً: احظر أنميات مثل المحقق كونان!", "تعبت من ظهور شخصيات المحقق كونان التي لم يشاهدها أحد في المكالمة؟ احظر أنميات مثل المحقق كونان — أو دع كل لاعب يختار 3 أنميات فأكثر يعرفها (بدون حد أقصى!) مباشرة في الردهة."],
-        ["👤", "حسابات اختيارية وقائمة الأنميات المشاهدة", "سجّل باسم مستخدم وكلمة مرور وسؤال أمان فقط (بدون بريد!) واحفظ الأنميات التي شاهدتها لتظهر لك شخصيات وأغانٍ تعرفها فعلاً."],
-        ["🪑", "من أنا؟ بعدد الأسئلة ومعلومات البداية التلقائية", "اختر 2 أو 3 أو 5 أسئلة لكل لاعب مع تعديل الصعوبة تلقائياً ومعلومات بداية مجانية للجميع حول الطاولة الدائرية."],
-        ["❓", "التعليمات أثناء اللعب وأسماء الألعاب وإصلاح ويف لينث", "زر ? للتعليمات داخل كل لعبة، الأسماء الشهيرة (أونو، سكال، جارتيك فون، كويبلاش، ويف لينث)، وإصلاح مؤشر العربية وصور اللاعبين."],
+        ["🌙", "مظهر أهدأ", "وداعاً للنيون. ألوان ناعمة، خط دائري، بطاقات ألعاب بسيطة، وأربعة مظاهر هادئة جديدة (اضغط زر الألوان)."],
+        ["✅", "اختيار الأنمي لم يعد يقفز", "الضغط على الأنمي للتضمين أو الاستبعاد أو الإضافة لقائمتك يتحدّث فوراً، وتبقى القائمة في مكانها."],
+        ["🛠️", "أكثر سلاسة وعدلاً", "الشاشات لم تعد تومض عند انضمام أحد أو تغيير إعداد، التعادل أو النتيجة صفر لم يعد يتوّج فائزاً عشوائياً، الشريط العلوي يتسع للهواتف الصغيرة، والتحديثات تصل فوراً."],
       ],
     },
   };
@@ -1924,7 +1939,7 @@
     sc.setAttribute("data-no-i18n", "1");
     sc.innerHTML = `<div class="wn-sheet" role="dialog" aria-modal="true" dir="${isA ? "rtl" : "ltr"}" aria-label="${data.title}">
       <div class="wn-handle" aria-hidden="true"></div>
-      <div class="wn-top"><span class="wn-ver">⚡ v${APP_VERSION}</span><button type="button" class="wn-x" aria-label="${isA ? "إغلاق" : "Close"}">×</button></div>
+      <div class="wn-top"><span class="wn-ver">v${APP_VERSION}</span><button type="button" class="wn-x" aria-label="${isA ? "إغلاق" : "Close"}">×</button></div>
       <h2>${data.title}</h2>
       <ul class="wn-list">${data.items.map(([ico, b, sm]) => `<li><span class="wi">${ico}</span><div><b>${b}</b><small>${sm}</small></div></li>`).join("")}</ul>
       <button type="button" class="wn-go">${data.cta}</button>
@@ -1966,7 +1981,7 @@
           if(curMM !== remMM){
             const bar = document.createElement("div");
             bar.className = "upd-bar";
-            bar.innerHTML = `<span>⚡ New update ready! <b>v${j.version}</b></span><button type="button">Reload now</button>`;
+            bar.innerHTML = `<span>Update ready <b>v${j.version}</b></span><button type="button">Reload</button>`;
             bar.querySelector("button").onclick = () => location.reload();
             document.body.appendChild(bar);
             if(lang === "ar") translateNode(bar);

@@ -235,7 +235,7 @@ When rounds finish, either the <b>AI</b> or <b>other players</b> score every dra
 .howto-btn small{font-weight:600;opacity:.65;font-size:12px}
 .ht-top-btn{width:38px;height:38px;border-radius:50%;padding:0;flex:none;cursor:pointer;border:1px solid var(--line,rgba(255,255,255,.14));background:rgba(255,255,255,.06);color:var(--fg,#F4F6FF);display:inline-grid;place-items:center;transition:background .16s,border-color .16s,transform .14s,box-shadow .16s}
 .ht-top-btn svg{width:19px;height:19px;display:block}
-.ht-top-btn:hover{background:rgba(255,255,255,.13);border-color:color-mix(in srgb,var(--gold,#FFC83D) 65%,var(--line-2));box-shadow:0 0 18px -4px color-mix(in srgb,var(--gold,#FFC83D) 55%,transparent);transform:translateY(-1px)}
+.ht-top-btn:hover{background:rgba(255,255,255,.13);border-color:color-mix(in srgb,var(--gold,#FFC83D) 65%,var(--line-2));box-shadow:none;transform:translateY(-1px)}
 @media (max-width:480px){.ht-top-btn{width:34px!important;height:34px!important}}
 .howto-scrim{position:fixed;inset:0;z-index:270;direction:ltr;background:rgba(4,6,14,.76);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:flex;align-items:flex-end;justify-content:center;animation:howtoFade .18s ease-out}
 @media (min-width:700px){.howto-scrim{align-items:center;padding:24px}}

@@ -63,6 +63,8 @@
       }catch(e){}
     }
     if(typeof navigator !== "undefined" && typeof navigator.vibrate === "function"){
+      // browsers refuse (and log an error) until the person has tapped the page at least once
+      if(navigator.userActivation && !navigator.userActivation.hasBeenActive) return false;
       try{ return !!navigator.vibrate(pat); }catch(e){ return false; }
     } else if(fromGesture){
       iosTapticTick();
@@ -403,4 +405,40 @@
   }
 
   window.Juice = {sfx, haptic, testHaptic, hapticsEnabled: () => hapticsOn, setHaptics, confetti, shake, burst, muted: () => muted, setMuted, toggleMute: () => setMuted(!muted), mountMute};
+})();
+
+/* Calm re-renders. Game screens redraw from scratch on every room update (someone joins, votes,
+   changes a setting), which used to replay every fade-in and made the page look like it refreshed.
+   This watches what gets added: an element that comes back with the same content within a minute
+   keeps still, while anything genuinely new still animates in. Looping animations and one-off
+   effects (ripples, bursts, confetti, pops, shakes) are left alone. */
+(function(){
+  if(window.__calmRerender) return;
+  window.__calmRerender = true;
+  const WINDOW = 60000;
+  const SKIP = /ripple|burst|confetti|spark|pop|shake|fly|toast|flip|fx|pulse|wave|dot/i;
+  const seen = new Map();
+  const sig = el => el.tagName + "|" + el.className + "|" + (el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 90);
+  function check(el, now){
+    const cls = typeof el.className === "string" ? el.className : "";
+    if(SKIP.test(cls)) return;
+    const cs = getComputedStyle(el);
+    if(cs.animationName === "none" || cs.animationIterationCount === "infinite") return;
+    const k = sig(el);
+    const last = seen.get(k);
+    if(last && now - last < WINDOW){ el.style.animationDuration = "0s"; el.style.animationDelay = "0s"; }  // jump to the end state (some elements only appear at the end)
+    seen.set(k, now);
+  }
+  function sweep(){ const now = performance.now(); for(const [k, t] of seen) if(now - t > WINDOW) seen.delete(k); }
+  const mo = new MutationObserver(muts => {
+    const now = performance.now();
+    for(const m of muts) for(const n of m.addedNodes){
+      if(n.nodeType !== 1 || n.closest(".af-scrim,.acc-scrim,.wn-scrim,.th-scrim,.howto-scrim,.pk-feed")) continue;
+      check(n, now);
+      n.querySelectorAll("*").forEach(el => check(el, now));
+    }
+  });
+  const start = () => mo.observe(document.body, {childList: true, subtree: true});
+  document.body ? start() : document.addEventListener("DOMContentLoaded", start);
+  setInterval(sweep, 30000);
 })();
