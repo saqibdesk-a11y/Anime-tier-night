@@ -26,6 +26,7 @@ import codenames_game
 import dial_game
 import draw_game
 import forged_game
+import gofish_game
 import imposter_game
 import lantern_game
 import mask_game
@@ -40,11 +41,11 @@ GAMES = {
     "silhouette": silhouette_game, "dial": dial_game, "clash": clash_game,
     "bluff": bluff_game, "mask": mask_game, "op": op_game,
     "werewolf": werewolf_game, "imposter": imposter_game,
-    "codenames": codenames_game, "lantern": lantern_game,
+    "codenames": codenames_game, "lantern": lantern_game, "gofish": gofish_game,
 }  # every game module has the same hooks
 
 PORT = int(os.environ.get("PORT", "8000"))
-APP_VERSION = "2.9.0"
+APP_VERSION = "2.10.0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(HERE, "rooms.json")
 TIERS = ["S", "A", "B", "C", "D", "F"]
@@ -160,11 +161,12 @@ def safe_int(val, default):
 # ---------- Discord Open Graph previews, presence & host takeover ----------
 
 STALL_META = {
-    "/": ("Anime Game Night", "14 neon multiplayer party games for friends: Guess the OP & Songs, UNO, Skull, Codenames, Fake Artist, Gartic Phone, Guess the Silhouette, Wavelength, Quiplash, Who Am I?, Werewolf, Imposter, Tier List & Draw It.", "/img/scenes/arcade-hero.jpg"),
-    "/index.html": ("Anime Game Night", "14 neon multiplayer party games for friends: Guess the OP & Songs, UNO, Skull, Codenames, Fake Artist, Gartic Phone, Guess the Silhouette, Wavelength, Quiplash, Who Am I?, Werewolf, Imposter, Tier List & Draw It.", "/img/scenes/arcade-hero.jpg"),
+    "/": ("Anime Game Night", "15 multiplayer party games for friends: Guess the OP & Songs, UNO, Go Fish, Skull, Codenames, Fake Artist, Gartic Phone, Guess the Silhouette, Wavelength, Quiplash, Who Am I?, Werewolf, Imposter, Tier List & Draw It.", "/img/scenes/arcade-hero.jpg"),
+    "/index.html": ("Anime Game Night", "15 multiplayer party games for friends: Guess the OP & Songs, UNO, Go Fish, Skull, Codenames, Fake Artist, Gartic Phone, Guess the Silhouette, Wavelength, Quiplash, Who Am I?, Werewolf, Imposter, Tier List & Draw It.", "/img/scenes/arcade-hero.jpg"),
     "/op": ("Guess the OP & Songs", "Blast 30-second live music previews of iconic Anime Openings—or switch to Pop, Hip-Hop, K-Pop, Rock, Bollywood, or any custom artist!", "/img/scenes/arcade-op.jpg"),
     "/codenames": ("Codenames", "Two teams, one grid of words. Give one-word clues and find all your agents before the other team.", "/img/scenes/arcade-codenames.jpg"),
     "/lantern": ("UNO", "Match the colour or symbol and empty your hand first. Stack +2s and call UNO before someone catches you.", "/img/scenes/arcade-lantern.jpg"),
+    "/gofish": ("Go Fish", "Ask friends for matching cards, collect sets of four, and draw from the pond when they say Go Fish!", "/img/scenes/arcade-lantern.jpg"),
     "/forged": ("Fake Artist", "Everyone draws the same secret subject—one brushstroke per turn—except the Fake Artist, who has to blend in.", "/img/scenes/arcade-forged.jpg"),
     "/scroll": ("Gartic Phone", "Write a prompt, draw it, guess the drawing, repeat—then watch every chain derail in the reveal theater.", "/img/scenes/arcade-scroll.jpg"),
     "/silhouette": ("Guess the Silhouette", "Name the anime character as their shadow, blur, or zoom clears—or battle in Higher or Lower and AI speed trivia.", "/img/scenes/arcade-silhouette.jpg"),
@@ -1867,6 +1869,7 @@ PAGES = {
     "/clash": "clash.html", "/bluff": "bluff.html", "/mask": "mask.html", "/op": "op.html",
     "/werewolf": "werewolf.html", "/imposter": "imposter.html",
     "/codenames": "codenames.html", "/lantern": "lantern.html",
+    "/gofish": "gofish.html",
 }
 
 

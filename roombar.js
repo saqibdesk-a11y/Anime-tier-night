@@ -5,7 +5,7 @@
           RoomBar.update(room, me, hostKey) on every poll update. */
 (function(){
   const PREFIX = {
-    codenames: "cn:", lantern: "ll:", forged: "fb:", scroll: "bs:",
+    codenames: "cn:", lantern: "ll:", gofish: "gf:", forged: "fb:", scroll: "bs:",
     silhouette: "sil:", dial: "dl:", clash: "cc:", bluff: "fb2:", mask: "mk:", op: "op:",
     werewolf: "ww:", imposter: "imp:", tierlist: "atn:", draw: "draw:",
   };
@@ -13,6 +13,7 @@
     ["op", "Guess the OP", "#9333EA"],
     ["codenames", "Codenames", "#F2603A"],
     ["lantern", "UNO", "#3F6FD8"],
+    ["gofish", "Go Fish", "#3A8BB2"],
     ["forged", "Fake Artist", "#7A4BC7"],
     ["scroll", "Gartic Phone", "#D6456B"],
     ["silhouette", "Silhouette", "#1E7F9E"],

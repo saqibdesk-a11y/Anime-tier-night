@@ -45,6 +45,24 @@ With <b>Stacking</b> on, play a +2 or +4 on top of a +2 to pass a bigger penalty
 مع <b>التكديس</b>، العب +2 أو +4 فوق +2 لتمرير عقوبة أكبر للاعب التالي.`,
   };
 
+  /* ---------- Go Fish (/gofish) ---------- */
+  T.gofish = {
+    en:`Collect complete sets of 4 matching cards (<b>books</b>) — or pairs of 2 in <b>Quick Pairs</b> mode. Most books when the cards run out wins!
+On your turn, tap a <b>rank in your hand</b> and tap <b>any player</b> to ask if they have it.
+<b>Hit:</b> They hand over <b>all</b> cards of that rank, and <b>you go again</b>!
+<b>Miss ("Go Fish!"):</b> Tap the center <b>Pond</b> to draw a card.
+# Fished Your Wish
+If you draw the exact rank you just asked for from the pond, it reveals automatically and <b>you keep your turn</b>!
+Run out of cards while the pond still has some? You automatically draw 1 card to stay in the game.`,
+    ar:`اجمع مجموعات كاملة من 4 أوراق متطابقة (<b>كتب</b>) — أو أزواج من ورقتين في وضع <b>الأزواج السريعة</b>. صاحب أكبر عدد عند نفاد الأوراق يفوز!
+في دورك، اضغط على <b>رتبة في يدك</b> واضغط على <b>أي لاعب</b> لتسأله إن كانت لديه.
+<b>إصابة:</b> يسلّمك <b>كل</b> أوراقه من تلك الرتبة، <b>وتلعب مجدداً</b>!
+<b>لا يملكها («اصطد!»):</b> اضغط على <b>البركة</b> في الوسط لسحب ورقة.
+# صيد الأمنية
+إذا سحبت من البركة نفس الرتبة التي طلبتها للتو، تُكشف تلقائياً <b>وتحتفظ بدورك</b>!
+نفدت أوراقك والبركة لم تفرغ بعد؟ تسحب ورقة تلقائياً لتواصل اللعب.`,
+  };
+
   /* ---------- Skull (/bluff) ---------- */
   T.bluff = {
     en:`Everyone starts with 4 coasters: <b>3 Safe Sakura Blossoms</b> and <b>1 Trap Skull/Fox</b>.

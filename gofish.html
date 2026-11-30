@@ -1,0 +1,997 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Go Fish · Anime Game Night</title>
+<meta name="theme-color" content="#16171D">
+<link rel="icon" href="/icon-192.png">
+<link rel="stylesheet" href="/festival.css">
+<style>
+.stage{width:min(920px,100%);margin:0 auto;padding:12px max(12px,env(safe-area-inset-left,0px)) calc(32px + env(safe-area-inset-bottom,0px))}
+
+/* ---------- shared avatar face ---------- */
+.face{display:inline-grid;place-items:center;border-radius:50%;overflow:hidden;color:#14161D;font-weight:800;flex:none;line-height:1}
+.face img{width:100%;height:100%;object-fit:cover;object-position:50% 20%}
+
+/* ---------- lobby settings ---------- */
+.lobby-grid{display:grid;gap:14px;max-width:560px;margin:14px auto 0}
+.roster{display:grid;gap:8px;margin-top:8px}
+.prow{display:flex;align-items:center;gap:10px;background:var(--night-3);border:1px solid var(--line);border-radius:12px;padding:8px 11px}
+.prow .face{width:34px;height:34px;font-size:14px}
+.prow .nm{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prow .badge{font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;background:var(--night-2);border:1px solid var(--line);color:var(--muted)}
+.prow .badge.host{background:var(--gold);border-color:var(--gold);color:#14161D}
+.prow .badge.wins{color:var(--gold)}
+.prow .kick{border:1px solid var(--line);background:none;color:var(--muted);border-radius:999px;padding:3px 9px;font:700 12px var(--body);cursor:pointer}
+.prow .kick:hover{border-color:var(--danger);color:var(--danger)}
+
+.set-sec{display:grid;gap:12px;margin-top:8px}
+.set-lbl{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:4px;display:block}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg.s3{grid-template-columns:repeat(3,1fr)}
+.seg.s4{grid-template-columns:repeat(4,1fr)}
+.seg button{border:1px solid var(--line);background:var(--night-3);border-radius:12px;padding:10px 11px;text-align:left;display:grid;gap:2px;cursor:pointer;color:var(--fg);font:700 13.5px var(--body);transition:border-color .15s,background .15s}
+.seg.s3 button,.seg.s4 button{text-align:center;justify-items:center;padding:9px 6px}
+.seg button small{color:var(--muted);font-weight:500;font-size:12px;line-height:1.3}
+.seg button.on{border-color:var(--lantern);background:color-mix(in srgb,var(--lantern) 14%,var(--night-3))}
+.seg button:disabled{cursor:default;opacity:.85}
+.tog-row{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--night-3);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.tog-row b{display:block;font-size:14px}
+.tog-row small{display:block;font-size:12px;color:var(--muted);line-height:1.35}
+.sw{width:46px;height:26px;border-radius:999px;border:1px solid var(--line-2);background:var(--night-2);position:relative;flex:none;cursor:pointer;transition:background .18s,border-color .18s}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--fg);transition:transform .18s}
+.sw.on{background:var(--lantern);border-color:var(--lantern)}
+.sw.on::after{transform:translateX(20px);background:var(--on-lantern)}
+.sw:disabled{cursor:default;opacity:.75}
+.share-row{display:flex;gap:8px;flex-wrap:wrap}
+
+/* ---------- playing tabletop ---------- */
+.table-wrap{display:grid;gap:12px}
+
+/* opponents strip */
+.opps{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.seat{position:relative;flex:1 1 136px;max-width:196px;min-width:124px;background:var(--night-2);border:1.5px solid var(--line);border-radius:16px;padding:10px 10px 9px;display:grid;gap:7px;transition:border-color .16s,transform .14s,background .16s;text-align:left;color:var(--fg);font:inherit;cursor:default}
+.seat.pickable{cursor:pointer}
+.seat.pickable:hover{border-color:color-mix(in srgb,var(--lantern) 70%,var(--line));transform:translateY(-2px)}
+.seat.selected{border-color:var(--lantern);background:color-mix(in srgb,var(--lantern) 14%,var(--night-2));transform:translateY(-2px)}
+.seat.turn{border-color:var(--gold)}
+.seat.selected.turn{border-color:var(--lantern)}
+.seat.empty{opacity:.52}
+.seat-top{display:flex;align-items:center;gap:8px;min-width:0}
+.seat-av{position:relative;width:36px;height:36px;flex:none}
+.seat-av .face{width:36px;height:36px;font-size:14px;border:2px solid var(--night)}
+.seat.turn .seat-av .face{border-color:var(--gold)}
+.seat-av .tring{position:absolute;inset:-4px;border-radius:50%;background:conic-gradient(var(--gold) calc(var(--p,1)*360deg),rgba(255,255,255,.08) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px))}
+.seat-av .tring.low{background:conic-gradient(var(--danger) calc(var(--p,1)*360deg),rgba(255,255,255,.08) 0)}
+.seat-info{min-width:0;flex:1;display:grid;gap:2px}
+.seat-nm{font-weight:800;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat-meta{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);font-weight:700}
+.seat-meta .cnt{color:var(--fg)}
+.seat-meta .bks{color:var(--gold)}
+.seat-fan{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:22px}
+.mini-backs{display:flex;align-items:center;padding-inline-start:6px}
+.mini-back{width:14px;height:20px;border-radius:3px;background:var(--night-3);border:1.5px solid color-mix(in srgb,var(--lantern) 55%,var(--line-2));margin-inline-start:-7px;flex:none}
+.mini-back:first-child{margin-inline-start:0}
+.mini-more{font-size:11px;font-weight:800;color:var(--muted);margin-inline-start:5px}
+.book-chips{display:flex;flex-wrap:wrap;gap:3px;justify-content:flex-end}
+.bchip{font:800 10.5px/1 var(--mono);padding:3px 5px;border-radius:6px;background:color-mix(in srgb,var(--gold) 18%,var(--night-3));color:var(--gold);border:1px solid color-mix(in srgb,var(--gold) 35%,transparent)}
+.sel-mark{position:absolute;top:7px;inset-inline-end:8px;width:20px;height:20px;border-radius:50%;background:var(--lantern);color:var(--on-lantern);font:900 11px/20px var(--body);text-align:center}
+.bubble{position:absolute;top:-11px;left:50%;transform:translateX(-50%);background:var(--gold);color:#14161D;font:800 11.5px/1 var(--body);padding:4px 10px;border-radius:999px;white-space:nowrap;border:2px solid var(--night);z-index:4}
+
+/* center pond mat */
+.pond-mat{background:var(--night-2);border:1px solid var(--line);border-radius:20px;padding:16px 16px 14px;display:grid;gap:12px}
+.pond-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.pond-deck-wrap{display:flex;align-items:center;gap:14px}
+.pond-btn{position:relative;width:62px;height:86px;border:0;background:none;padding:0;cursor:default;flex:none;-webkit-tap-highlight-color:transparent}
+.pond-btn.can{cursor:pointer}
+.pond-card{position:absolute;inset:0;border-radius:10px;background:var(--night-3);border:1.5px solid color-mix(in srgb,var(--lantern) 48%,var(--line-2));display:grid;place-items:center;color:var(--lantern);transition:transform .18s,border-color .18s}
+.pond-card.c1{transform:translate(4px,4px) rotate(4deg);opacity:.55}
+.pond-card.c2{transform:translate(2px,2px) rotate(-2deg);opacity:.8}
+.pond-card.c3{background:color-mix(in srgb,var(--lantern) 14%,var(--night-3))}
+.pond-card svg{width:26px;height:26px;opacity:.9}
+.pond-btn.can .pond-card.c3{border-color:var(--gold);color:var(--gold);animation:pondBob 1.3s ease-in-out infinite}
+@keyframes pondBob{50%{transform:translateY(-5px)}}
+.pond-btn.empty .pond-card{border-style:dashed;border-color:var(--line);background:transparent;color:var(--muted);opacity:.6}
+.pond-stat{display:grid;gap:3px}
+.pond-stat b{font-family:var(--display);font-size:19px;line-height:1.15}
+.pond-stat small{color:var(--muted);font-size:12.5px;font-weight:600}
+.pond-prog{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.stat-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;background:var(--night-3);border:1px solid var(--line);font:700 12.5px var(--body);color:var(--muted)}
+.stat-pill b{color:var(--fg)}
+.stat-pill.gold b{color:var(--gold)}
+
+/* event feed banner inside mat */
+.feed-box{display:flex;align-items:center;gap:10px;background:var(--night-3);border:1px solid var(--line);border-radius:13px;padding:9px 13px;min-height:42px}
+.feed-box.hit{border-color:color-mix(in srgb,var(--shrine) 55%,var(--line))}
+.feed-box.miss{border-color:color-mix(in srgb,var(--gold) 55%,var(--line))}
+.feed-box.book{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 10%,var(--night-3))}
+.feed-ico{font-size:17px;line-height:1;flex:none}
+.feed-txt{font-size:13.5px;font-weight:700;line-height:1.35;color:var(--fg);flex:1}
+.feed-sub{font-size:12px;color:var(--muted);font-weight:600;margin-top:2px}
+
+/* turn / command bar */
+.cmd-bar{background:var(--night-2);border:1.5px solid var(--line);border-radius:16px;padding:11px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.cmd-bar.mine{border-color:var(--lantern);background:color-mix(in srgb,var(--lantern) 10%,var(--night-2))}
+.cmd-bar.fish{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 12%,var(--night-2))}
+.cmd-left{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.cmd-left .face{width:30px;height:30px;font-size:12px}
+.cmd-title{font-family:var(--display);font-weight:800;font-size:16.5px;line-height:1.25}
+.cmd-hint{font-size:12.5px;color:var(--muted);font-weight:600;line-height:1.3}
+.cmd-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.fish-go{background:var(--gold);color:#14161D;border:1px solid var(--gold)}
+.fish-go:hover{filter:brightness(1.06)}
+
+/* your hand & your books */
+.my-dock{background:var(--night-2);border:1px solid var(--line);border-radius:20px;padding:13px 14px 16px;display:grid;gap:10px}
+.my-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.my-head h3{font-size:14px;font-weight:800;color:var(--muted);margin:0;text-transform:uppercase;letter-spacing:.05em}
+.my-books{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.my-books small{font-size:12px;color:var(--muted);font-weight:700}
+
+.hand-groups{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 12px;padding:12px 2px 4px;min-height:112px;align-items:flex-end}
+.rgroup{position:relative;display:inline-flex;align-items:flex-end;padding:4px 4px 2px;border:0;background:none;cursor:default;color:inherit;font:inherit;-webkit-tap-highlight-color:transparent;transition:transform .16s cubic-bezier(.25,1.25,.5,1)}
+.rgroup.can{cursor:pointer}
+.rgroup.can:hover{transform:translateY(-6px)}
+.rgroup.sel{transform:translateY(-12px)}
+.rgroup .gcnt{position:absolute;top:-6px;inset-inline-end:-4px;z-index:5;min-width:21px;height:21px;padding:0 5px;border-radius:999px;background:var(--night-3);border:1.5px solid var(--line-2);color:var(--fg);font:800 11px/18px var(--mono);text-align:center}
+.rgroup.sel .gcnt{background:var(--lantern);border-color:var(--lantern);color:var(--on-lantern)}
+
+/* crisp flat playing card */
+.pcard{position:relative;width:clamp(58px,14.5vw,76px);aspect-ratio:5/7.1;border-radius:10px;background:var(--paper);color:#1C1E26;border:1.5px solid rgba(20,22,29,.18);display:grid;place-items:center;user-select:none;flex:none;box-shadow:0 4px 10px -4px rgba(0,0,0,.45);transition:border-color .16s,box-shadow .16s}
+.pcard.red{color:#D44552}
+.rgroup .pcard + .pcard{margin-inline-start:calc(clamp(58px,14.5vw,76px) * -0.58)}
+.rgroup.sel .pcard{border-color:var(--lantern);box-shadow:0 0 0 2.5px var(--lantern),0 8px 16px -6px rgba(0,0,0,.5)}
+.pcard.fresh{box-shadow:0 0 0 2.5px var(--gold),0 6px 14px -4px rgba(0,0,0,.45)}
+.pcard .idx{position:absolute;display:grid;justify-items:center;line-height:1;font-family:var(--display);font-weight:900;gap:1px}
+.pcard .idx.tl{top:5px;left:6px}
+.pcard .idx.br{bottom:5px;right:6px;transform:rotate(180deg)}
+.pcard .idx b{font-size:clamp(13px,3.2vw,16px);letter-spacing:-.04em}
+.pcard .idx span{font-size:clamp(11px,2.7vw,13px)}
+.pcard .mid{font-size:clamp(22px,5.6vw,30px);line-height:1}
+
+.empty-hand{text-align:center;color:var(--muted);font-size:13.5px;font-weight:600;padding:18px 8px}
+
+/* flying card fx */
+.fly-card{position:fixed;z-index:80;pointer-events:none;width:54px;height:76px;border-radius:9px;background:var(--paper);border:2px solid var(--lantern);display:grid;place-items:center;font:900 20px var(--display);color:#1C1E26;box-shadow:0 10px 24px -6px rgba(0,0,0,.55)}
+.fly-card.red{color:#D44552}
+.fly-card.back{background:var(--night-3);border-color:var(--gold);color:var(--gold)}
+
+/* game over */
+.over-card{max-width:560px;margin:14px auto 0;text-align:center;display:grid;gap:14px}
+.win-avatars{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+.win-avatars .face{width:76px;height:76px;font-size:28px;border:3px solid var(--gold)}
+.score-list{display:grid;gap:8px;text-align:left}
+.srow{display:flex;align-items:center;gap:10px;background:var(--night-3);border:1px solid var(--line);border-radius:13px;padding:10px 12px}
+.srow.top{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 10%,var(--night-3))}
+.srow .rk{width:24px;font:900 14px var(--mono);color:var(--muted);text-align:center}
+.srow.top .rk{color:var(--gold)}
+.srow .face{width:34px;height:34px;font-size:14px}
+.srow .sn{flex:1;min-width:0;display:grid;gap:4px}
+.srow .sn b{font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srow .pts{text-align:right;flex:none}
+.srow .pts b{display:block;font-family:var(--display);font-size:18px;color:var(--gold);line-height:1.1}
+.srow .pts small{font-size:11.5px;color:var(--muted);font-weight:700}
+
+@media (max-width:520px){
+  .seat{min-width:112px;padding:8px}
+  .pond-mat{padding:12px}
+  .pond-btn{width:52px;height:74px}
+  .cmd-bar{padding:10px 12px}
+  .seg.s4{grid-template-columns:1fr 1fr}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top noren">
+  <a class="noren-back" href="/" aria-label="Back to all games">&larr; Games</a>
+  <h1>Go Fish</h1>
+  <button type="button" class="code" id="hCode" title="Copy invite link" aria-label="Copy invite link" hidden></button>
+  <span class="spacer"></span>
+  <span class="timer" id="timer" hidden></span>
+</header>
+<main class="stage" id="stage"></main>
+<div class="hostbar" id="hostbar" hidden></div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="/avatars.js"></script>
+<script src="/backguard.js"></script>
+<script src="/theme.js"></script>
+<script src="/chat.js"></script>
+<script src="/pranks.js"></script>
+<script src="/roombar.js"></script>
+<script src="/howto.js"></script>
+<script src="/juice.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const hue = n => { let h=0; for(const c of String(n)) h=(h*31+c.charCodeAt(0))%360; return `hsl(${h} 62% 72%)`; };
+function store(k, v){ try{ if(v===undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); }catch(e){ return null; } }
+function toast(m){ const t=$("#toast"); t.textContent=m; t.hidden=false; clearTimeout(toast.t); toast.t=setTimeout(()=>t.hidden=true, 2600); }
+const buzz = p => { try{ if(navigator.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate(p); }catch(e){} };
+async function api(path, body){
+  const r = await fetch(path, body ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)} : {});
+  const j = await r.json().catch(()=>({error:"The server didn't answer. Try again."}));
+  if(!r.ok) throw new Error(j.error || "Something went wrong");
+  return j;
+}
+
+const RANKS = ["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
+const SUIT_SYM = {S:"♠", H:"♥", D:"♦", C:"♣"};
+const RANK_PLURAL = {
+  A:"Aces", "2":"2s", "3":"3s", "4":"4s", "5":"5s", "6":"6s",
+  "7":"7s", "8":"8s", "9":"9s", "10":"10s", J:"Jacks", Q:"Queens", K:"Kings"
+};
+const FISH_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 12c2.5-4 7-5.5 11.5-3.5-1.5 2-1.5 5 0 7-4.5 2-9 .5-11.5-3.5Z"/><path d="M6.5 12 3 8.8v6.4L6.5 12Z"/><circle cx="14.5" cy="11.2" r=".9" fill="currentColor"/></svg>`;
+
+const rankOf = c => c.slice(0, -1);
+const suitOf = c => c.slice(-1);
+const isRed = s => s === "H" || s === "D";
+const cardPretty = c => `${rankOf(c)}${SUIT_SYM[suitOf(c)] || ""}`;
+
+let code = null, room = null, me = null, hostKey = null, pollGen = 0, clockOffset = 0;
+let curView = "", busy = false;
+let selRank = null, selTarget = null;
+let seenEv = null, feedMsg = "", feedSub = "", feedKind = "";
+
+const serverNow = () => Date.now()/1000 + clockOffset;
+const act = (a, extra={}) => api(`/api/rooms/${code}/${a}`, {hostKey, ...(me||{}), ...extra});
+const P = pid => room?.players?.[pid] || {name:"Player"};
+const picOf = p => { const src = window.Avatars && Avatars.src(p); return src ? `<img src="${esc(src)}" alt="">` : esc((p.name || "?")[0].toUpperCase()); };
+const face = (pid, cls="face") => { const p = P(pid); return `<span class="${cls}" data-pid="${esc(pid)}" style="background:${hue(p.name)}">${picOf(p)}</span>`; };
+
+Chat.mount({act});
+Pranks.mount({act});
+RoomBar.mount({
+  act,
+  game: "gofish",
+  onHostChange: (hk, became) => {
+    hostKey = hk;
+    if(became) toast("You are now the host!");
+    if(room){ render(); document.body.classList.toggle("has-hostbar", !$("#hostbar").hidden); }
+  },
+});
+if(window.Juice) Juice.mountMute();
+
+$("#hCode").onclick = () => {
+  if(!code) return;
+  const url = `${location.origin}/gofish?room=${code}`;
+  navigator.clipboard?.writeText(url).then(() => toast("Invite link copied!")).catch(() => toast(`Room code: ${code}`));
+};
+
+/* ---------- playing card HTML ---------- */
+function pcardHTML(c, extraCls=""){
+  const r = rankOf(c), s = suitOf(c), sym = SUIT_SYM[s] || "";
+  return `<span class="pcard ${isRed(s) ? "red" : ""} ${extraCls}" aria-label="${esc(r + " of " + s)}">
+    <span class="idx tl"><b>${esc(r)}</b><span>${sym}</span></span>
+    <span class="mid" aria-hidden="true">${sym}</span>
+    <span class="idx br" aria-hidden="true"><b>${esc(r)}</b><span>${sym}</span></span>
+  </span>`;
+}
+
+function flyCard(fromEl, toEl, cardCode){
+  if(!fromEl || !toEl || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+  const a = fromEl.getBoundingClientRect(), b = toEl.getBoundingClientRect();
+  if(!a.width || !b.width) return;
+  const el = document.createElement("div");
+  if(cardCode){
+    const s = suitOf(cardCode);
+    el.className = `fly-card ${isRed(s) ? "red" : ""}`;
+    el.textContent = cardPretty(cardCode);
+  }else{
+    el.className = "fly-card back";
+    el.innerHTML = FISH_SVG;
+  }
+  el.style.left = (a.left + a.width/2 - 27) + "px";
+  el.style.top = (a.top + a.height/2 - 38) + "px";
+  document.body.appendChild(el);
+  const dx = (b.left + b.width/2) - (a.left + a.width/2);
+  const dy = (b.top + b.height/2) - (a.top + a.height/2);
+  const anim = el.animate([
+    {transform: "translate(0,0) scale(.92)", opacity: 1},
+    {transform: `translate(${dx}px,${dy}px) scale(1.04)`, opacity: .95}
+  ], {duration: 420, easing: "cubic-bezier(.22,.85,.32,1)"});
+  anim.onfinish = () => el.remove();
+}
+
+/* ---------- home ---------- */
+function home(){
+  curView = "home";
+  $("#hCode").hidden = true;
+  $("#timer").hidden = true;
+  $("#hostbar").hidden = true;
+  const savedName = (window.Account && Account.user()?.name) || store("agn:lastName") || "";
+  $("#stage").innerHTML = `<div class="fadeup" style="margin-top:4vh;text-align:center">
+    <h1 class="title" style="font-size:clamp(40px,11vw,72px)">Go Fish</h1>
+    <p class="sub" style="margin:8px auto 0;max-width:460px">Ask friends for matching cards, collect sets of four, and fish from the pond when they say Go Fish!</p>
+  </div>
+  <div style="display:grid;gap:14px;margin:24px auto 0;max-width:500px">
+    <form class="panel" id="createForm">
+      <h2>Start a table</h2>
+      <div><label for="cName">Your name</label><input type="text" id="cName" maxlength="16" autocomplete="nickname" value="${esc(savedName)}"></div>
+      <div class="err" id="cErr"></div>
+      <button class="btn primary wide">Create table</button>
+      <p class="hint">2 to 8 players · Classic books or Quick Pairs.</p>
+    </form>
+    ${HowTo.button("gofish", "margin-top:0")}
+    <form class="panel" id="joinForm">
+      <h2>Join a table</h2>
+      <div class="row2">
+        <div><label for="jCode">Room code</label><input type="text" id="jCode" maxlength="6" autocomplete="off" style="text-transform:uppercase;letter-spacing:.18em"></div>
+        <div><label for="jName">Your name</label><input type="text" id="jName" maxlength="16" autocomplete="nickname" value="${esc(savedName)}"></div>
+      </div>
+      <div class="err" id="jErr"></div>
+      <button class="btn primary wide">Join</button>
+    </form>
+  </div>`;
+  $("#createForm").onsubmit = async e => {
+    e.preventDefault();
+    const n = $("#cName").value.trim();
+    if(!n){ $("#cErr").textContent = "Enter your name."; return; }
+    store("agn:lastName", n);
+    try{
+      const r = await api("/api/rooms", {game:"gofish", title:"Go Fish"});
+      const m = await api(`/api/rooms/${r.code}/join`, {name:n});
+      store("gf:" + r.code, {hostKey: r.hostKey, me: m});
+      openRoom(r.code);
+    }catch(err){ $("#cErr").textContent = err.message; }
+  };
+  $("#joinForm").onsubmit = async e => {
+    e.preventDefault();
+    const c = $("#jCode").value.trim().toUpperCase(), n = $("#jName").value.trim();
+    if(!c || !n){ $("#jErr").textContent = "Enter the room code and your name."; return; }
+    store("agn:lastName", n);
+    try{
+      const m = await api(`/api/rooms/${c}/join`, {name:n});
+      store("gf:" + c, {...(store("gf:" + c) || {}), me: m});
+      openRoom(c);
+    }catch(err){ $("#jErr").textContent = err.message; }
+  };
+}
+
+function joinGate(){
+  curView = "join";
+  const savedName = (window.Account && Account.user()?.name) || store("agn:lastName") || "";
+  $("#stage").innerHTML = `<div class="panel fadeup" style="max-width:440px;margin:6vh auto 0">
+    <h2>Join Go Fish</h2>
+    <p class="hint">Room <b>${esc(code)}</b> · Enter your name to take a seat.</p>
+    <form id="gForm" style="display:grid;gap:12px;margin-top:8px">
+      <div><label for="gName">Your name</label><input type="text" id="gName" maxlength="16" autocomplete="nickname" value="${esc(savedName)}"></div>
+      <div class="err" id="gErr"></div>
+      <button class="btn primary wide">Join table</button>
+    </form>
+    ${HowTo.button("gofish")}
+  </div>`;
+  $("#gForm").onsubmit = async e => {
+    e.preventDefault();
+    const n = $("#gName").value.trim();
+    if(!n){ $("#gErr").textContent = "Enter your name."; return; }
+    store("agn:lastName", n);
+    try{
+      const m = await api(`/api/rooms/${code}/join`, {name:n});
+      me = m;
+      store("gf:" + code, {...(store("gf:" + code) || {}), me: m});
+      poll(++pollGen, -1);
+    }catch(err){ $("#gErr").textContent = err.message; }
+  };
+}
+
+function openRoom(c){
+  code = c;
+  const s = store("gf:" + c) || {};
+  me = s.me || null;
+  hostKey = s.hostKey || null;
+  seenEv = null;
+  selRank = null;
+  selTarget = null;
+  history.replaceState(null, "", "/gofish?room=" + c);
+  $("#hCode").hidden = false;
+  $("#hCode").textContent = c;
+  BackGuard.arm();
+  poll(++pollGen, -1);
+}
+
+async function poll(gen, v){
+  while(gen === pollGen){
+    try{
+      const who = (me ? `&pid=${me.pid}&key=${me.key}` : "") + (hostKey ? `&hk=${hostKey}` : "");
+      const r = await fetch(`/api/rooms/${code}?v=${v}${who}`);
+      if(r.status === 404){
+        history.replaceState(null, "", "/gofish");
+        home();
+        toast("That table doesn't exist anymore.");
+        return;
+      }
+      const d = await r.json();
+      if(gen !== pollGen) return;
+      clockOffset = d.now - Date.now()/1000;
+      const prev = room;
+      room = d;
+      v = d.version;
+      if(me && !room.players[me.pid]){
+        me = null;
+        if(!room.roomMeta?.isHost) hostKey = null;
+        store("gf:" + code, {hostKey});
+        toast("You were removed from this table.");
+      }
+      if(me && room.players[me.pid]) Avatars.apply(act, room.players[me.pid]);
+      if(!Chat.socialOnly(prev, room)){
+        react(prev);
+        render();
+      }
+      document.body.classList.toggle("has-hostbar", !$("#hostbar").hidden);
+      Chat.update(room, me);
+      Pranks.update(room, me);
+      RoomBar.update(room, me, hostKey);
+    }catch(e){
+      console.error(e);
+      await new Promise(res => setTimeout(res, 2000));
+    }
+  }
+}
+
+/* ---------- react to events & play sound / fx ---------- */
+let pendingFx = [];
+function react(prev){
+  const t = room.table;
+  if(!t){ seenEv = null; feedMsg = ""; feedSub = ""; feedKind = ""; return; }
+  const evs = t.events || [];
+  if(seenEv === null || !prev || prev.round !== room.round){
+    seenEv = new Set(evs.map(e => e.id));
+    if(prev && prev.round !== room.round && window.Juice) Juice.sfx.deal();
+    feedMsg = "Cards dealt! Tap a rank and a player to ask.";
+    feedSub = "";
+    feedKind = "";
+    return;
+  }
+  let gotBook = false, gotHit = false, gotMiss = false, gotFish = false, gotWin = false;
+  for(const e of evs){
+    if(seenEv.has(e.id)) continue;
+    seenEv.add(e.id);
+    const who = e.pid === me?.pid ? "You" : P(e.pid).name;
+    const tgt = e.target ? (e.target === me?.pid ? "you" : P(e.target).name) : "";
+    const rk = e.rank ? (RANK_PLURAL[e.rank] || e.rank) : "";
+    if(e.what === "start"){
+      feedMsg = `Cards dealt! ${P(t.turn).name} goes first.`;
+      feedSub = "";
+      feedKind = "";
+      if(window.Juice) Juice.sfx.deal();
+    }else if(e.what === "ask_hit"){
+      gotHit = true;
+      const cardsTxt = (e.cards || []).map(cardPretty).join(" ");
+      feedMsg = `${who} asked ${tgt} for ${rk} — got ${e.count}! (${cardsTxt})`;
+      feedSub = `${who} ${e.pid === me?.pid ? "go" : "goes"} again!`;
+      feedKind = "hit";
+      pendingFx.push(e);
+      if(e.target === me?.pid) buzz([50, 40, 50]);
+    }else if(e.what === "ask_miss"){
+      gotMiss = true;
+      feedMsg = `${who} asked ${tgt} for ${rk} — "${P(e.target).name} says: Go Fish!"`;
+      feedSub = e.emptyPond ? "The pond is empty — next player's turn." : `Waiting for ${who.toLowerCase() === "you" ? "you" : who} to draw from the pond.`;
+      feedKind = "miss";
+    }else if(e.what === "fish"){
+      gotFish = true;
+      if(e.emptyPond){
+        feedMsg = `${who} checked the pond — it's empty.`;
+        feedSub = "";
+        feedKind = "";
+      }else if(e.matched){
+        feedMsg = `${who} fished ${cardPretty(e.card)} — fished ${e.pid === me?.pid ? "your" : "their"} wish!`;
+        feedSub = `${who} ${e.pid === me?.pid ? "go" : "goes"} again!`;
+        feedKind = "hit";
+        pendingFx.push(e);
+      }else{
+        feedMsg = `${who} drew a card from the pond.${e.timeout ? " (Time up)" : ""}`;
+        feedSub = "";
+        feedKind = "";
+        pendingFx.push(e);
+      }
+    }else if(e.what === "book"){
+      gotBook = true;
+      const bLbl = room.bookSize === 2 ? "pair" : "book";
+      feedMsg = `${who} laid down a ${bLbl} of ${rk}!`;
+      feedSub = `Now at ${(t.books[e.pid] || []).length} ${bLbl}${(t.books[e.pid] || []).length === 1 ? "" : "s"}.`;
+      feedKind = "book";
+      if(e.pid === me?.pid) buzz([60, 40, 80]);
+    }else if(e.what === "refill"){
+      feedSub = `${who} ran out of cards and drew 1 from the pond.`;
+    }else if(e.what === "skip"){
+      feedMsg = `${who}'s turn was skipped${e.timeout ? " (out of time)" : ""}.`;
+      feedSub = "";
+      feedKind = "";
+    }else if(e.what === "won"){
+      gotWin = true;
+    }
+  }
+  if(window.Juice){
+    if(gotWin){ Juice.sfx.win(); Juice.confetti(); }
+    else if(gotBook){ Juice.sfx.win(); Juice.confetti(); }
+    else if(gotHit) Juice.sfx.card();
+    else if(gotFish) Juice.sfx.deal();
+    else if(gotMiss) Juice.sfx.flip();
+  }
+  if(prev.table && room.phase === "playing" && prev.table.turn !== t.turn && t.turn === me?.pid){
+    buzz(70);
+    if(window.Juice && !gotWin && !gotBook) Juice.sfx.turn();
+  }
+}
+
+function flushFx(){
+  if(!pendingFx.length) return;
+  const list = pendingFx.splice(0);
+  const pondEl = $("#pondBtn");
+  const handEl = $("#myHand");
+  for(const e of list){
+    if(e.what === "ask_hit"){
+      const fromEl = e.target === me?.pid ? handEl : document.querySelector(`.seat[data-pid="${CSS.escape(e.target)}"]`);
+      const toEl = e.pid === me?.pid ? handEl : document.querySelector(`.seat[data-pid="${CSS.escape(e.pid)}"]`);
+      flyCard(fromEl, toEl, e.cards?.[0] || null);
+    }else if(e.what === "fish" && !e.emptyPond){
+      const toEl = e.pid === me?.pid ? handEl : document.querySelector(`.seat[data-pid="${CSS.escape(e.pid)}"]`);
+      flyCard(pondEl, toEl, e.matched ? e.card : null);
+    }
+  }
+}
+
+/* ---------- render dispatcher ---------- */
+function render(){
+  if(!room) return;
+  if(!me){ joinGate(); return; }
+  const isHost = !!hostKey;
+
+  if(room.phase === "lobby"){
+    renderLobby(isHost);
+  }else if(room.phase === "playing" && room.table){
+    renderPlay(isHost);
+  }else if(room.phase === "over" && room.table){
+    renderOver(isHost);
+  }
+  renderHostBar(isHost);
+}
+
+/* ---------- lobby ---------- */
+function renderLobby(isHost){
+  const entering = curView !== "lobby";
+  curView = "lobby";
+  $("#timer").hidden = true;
+  const players = Object.entries(room.players || {});
+  const active = players.filter(([,p]) => !p.wantSitout);
+  const canStart = active.length >= 2;
+  const dis = isHost ? "" : "disabled";
+
+  $("#stage").innerHTML = `<div class="lobby-grid ${entering ? "fadeup" : ""}">
+    <div class="panel">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <div>
+          <h2 style="margin:0">Go Fish Lobby</h2>
+          <p class="hint" style="margin:2px 0 0">${active.length} / 8 players seated · Room <b>${esc(code)}</b></p>
+        </div>
+        <div class="share-row">
+          <button type="button" class="btn" id="avBtn">Change avatar</button>
+          <button type="button" class="btn" id="copyBtn">Copy invite link</button>
+        </div>
+      </div>
+      <div class="roster">
+        ${players.map(([pid, p]) => {
+          const w = room.wins?.[pid] || 0;
+          return `<div class="prow">
+            ${face(pid)}
+            <span class="nm" data-no-i18n="1">${esc(p.name)}${pid === me.pid ? " (You)" : ""}</span>
+            ${w > 0 ? `<span class="badge wins">${w} win${w === 1 ? "" : "s"}</span>` : ""}
+            ${p.wantSitout ? `<span class="badge">Sitting out</span>` : ""}
+            ${pid === room.roomMeta?.hostPid ? `<span class="badge host">Host</span>` : ""}
+            ${isHost && pid !== me.pid ? `<button type="button" class="kick" data-kick="${esc(pid)}">Kick</button>` : ""}
+          </div>`;
+        }).join("")}
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2 style="margin:0">Table rules</h2>
+      <div class="set-sec">
+        <div>
+          <span class="set-lbl">Books to score</span>
+          <div class="seg">
+            <button type="button" class="${room.bookSize === 4 ? "on" : ""}" data-set="bookSize" data-val="4" ${dis}>
+              <span>Classic (4 of a kind)</span>
+              <small>Collect all 4 suits of a rank · 13 books total</small>
+            </button>
+            <button type="button" class="${room.bookSize === 2 ? "on" : ""}" data-set="bookSize" data-val="2" ${dis}>
+              <span>Quick Pairs (2 of a kind)</span>
+              <small>Any pair scores a book · Fast & snappy</small>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <span class="set-lbl">Starting hand</span>
+          <div class="seg s3">
+            <button type="button" class="${room.handSize === "auto" ? "on" : ""}" data-set="handSize" data-val="auto" ${dis}>Auto (7 / 5)</button>
+            <button type="button" class="${room.handSize === 5 ? "on" : ""}" data-set="handSize" data-val="5" ${dis}>5 cards</button>
+            <button type="button" class="${room.handSize === 7 ? "on" : ""}" data-set="handSize" data-val="7" ${dis}>7 cards</button>
+          </div>
+        </div>
+
+        <div>
+          <span class="set-lbl">Turn timer</span>
+          <div class="seg s4">
+            ${[0, 30, 45, 60].map(sec => `<button type="button" class="${room.turnSec === sec ? "on" : ""}" data-set="turnSec" data-val="${sec}" ${dis}>${sec === 0 ? "Off" : sec + "s"}</button>`).join("")}
+          </div>
+        </div>
+
+        <div class="tog-row">
+          <div>
+            <b>Fished your wish</b>
+            <small>Draw the exact rank you just asked for from the pond to reveal it and go again.</small>
+          </div>
+          <button type="button" class="sw ${room.catchRule ? "on" : ""}" id="catchSw" aria-label="Toggle fished your wish" ${dis}></button>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:grid;gap:10px">
+      ${isHost
+        ? `<button type="button" class="btn primary wide" id="startBtn" ${canStart ? "" : "disabled"}>${canStart ? "Deal cards & start" : "Need at least 2 players"}</button>`
+        : `<div class="panel" style="text-align:center;color:var(--muted);font-weight:700">Waiting for the host to deal the cards...</div>`
+      }
+      ${HowTo.button("gofish", "margin-top:0")}
+    </div>
+  </div>`;
+
+  $("#avBtn").onclick = () => { if(window.Avatars) Avatars.open(act); };
+  $("#copyBtn").onclick = () => $("#hCode").click();
+  document.querySelectorAll("[data-kick]").forEach(b => b.onclick = async () => {
+    try{ await act("kick", {pid: b.dataset.kick}); }catch(err){ toast(err.message); }
+  });
+  if(isHost){
+    document.querySelectorAll("[data-set]").forEach(b => b.onclick = async () => {
+      const k = b.dataset.set;
+      let val = b.dataset.val;
+      if(val !== "auto") val = Number(val);
+      try{ await act("settings", {[k]: val}); }catch(err){ toast(err.message); }
+    });
+    const sw = $("#catchSw");
+    if(sw) sw.onclick = async () => {
+      try{ await act("settings", {catchRule: !room.catchRule}); }catch(err){ toast(err.message); }
+    };
+    const sb = $("#startBtn");
+    if(sb) sb.onclick = async () => {
+      sb.disabled = true;
+      try{ await act("start"); }catch(err){ toast(err.message); sb.disabled = false; }
+    };
+  }
+}
+
+/* ---------- playing tabletop ---------- */
+function renderPlay(isHost){
+  const entering = curView !== "playing";
+  curView = "playing";
+  const t = room.table;
+  const amPlayer = t.order.includes(me.pid);
+  const myTurn = amPlayer && t.turn === me.pid;
+  const stage = t.stage; // "ask" | "fish"
+  const myHand = t.myHand || [];
+  const myBooks = t.books[me.pid] || [];
+
+  // Group my hand by rank in canonical order
+  const groups = [];
+  const byRank = {};
+  for(const c of myHand){
+    const r = rankOf(c);
+    if(!byRank[r]){ byRank[r] = []; groups.push({rank: r, cards: byRank[r]}); }
+    byRank[r].push(c);
+  }
+
+  // Opponents clockwise starting after me (or all players if spectating)
+  const myIdx = t.order.indexOf(me.pid);
+  const opps = [];
+  if(myIdx >= 0){
+    for(let i = 1; i < t.order.length; i++){
+      opps.push(t.order[(myIdx + i) % t.order.length]);
+    }
+  }else{
+    opps.push(...t.order);
+  }
+  const askableOpps = opps.filter(pid => (t.handCounts[pid] || 0) > 0);
+
+  // Keep selections valid across updates
+  if(selRank && !byRank[selRank]) selRank = null;
+  if(selTarget && !askableOpps.includes(selTarget)) selTarget = null;
+  if(!myTurn || stage !== "ask"){
+    selRank = null;
+    if(askableOpps.length !== 1) selTarget = null;
+  }else if(askableOpps.length === 1){
+    // Auto-select the only opponent with cards so 2-player games are effortless!
+    selTarget = askableOpps[0];
+  }
+
+  const totalClaimed = Object.values(t.books).reduce((a, b) => a + b.length, 0);
+  const bookWord = room.bookSize === 2 ? "Pairs" : "Books";
+  const bookWordSing = room.bookSize === 2 ? "pair" : "book";
+
+  // Command bar copy
+  let cmdClass = "cmd-bar", cmdLeft = "", cmdActs = "";
+  if(!amPlayer){
+    cmdLeft = `${face(t.turn)}<div><div class="cmd-title">${esc(P(t.turn).name)}'s turn</div><div class="cmd-hint">You are watching this table.</div></div>`;
+  }else if(myTurn && stage === "fish"){
+    const tgtName = t.pendingAsk?.target ? P(t.pendingAsk.target).name : "They";
+    cmdClass = "cmd-bar fish";
+    cmdLeft = `<span style="font-size:22px;line-height:1">🐟</span><div><div class="cmd-title">${esc(tgtName)} says "Go Fish!"</div><div class="cmd-hint">Tap the pond or press the button to draw a card.</div></div>`;
+    cmdActs = `<button type="button" class="btn fish-go" id="fishBtn">Draw from Pond</button>`;
+  }else if(myTurn && stage === "ask"){
+    cmdClass = "cmd-bar mine";
+    if(selRank && selTarget){
+      const pl = RANK_PLURAL[selRank] || selRank;
+      cmdLeft = `<div><div class="cmd-title">Ask <span data-no-i18n="1">${esc(P(selTarget).name)}</span> for ${esc(pl)}?</div><div class="cmd-hint">Tap Ask to send, or pick another rank or player.</div></div>`;
+      cmdActs = `<button type="button" class="btn" id="clearBtn">Clear</button><button type="button" class="btn primary" id="askBtn">Ask for ${esc(pl)}</button>`;
+    }else if(selRank){
+      const pl = RANK_PLURAL[selRank] || selRank;
+      cmdLeft = `<div><div class="cmd-title">Selected: ${esc(pl)}</div><div class="cmd-hint">Now tap a player above to ask them for ${esc(pl)}.</div></div>`;
+      cmdActs = `<button type="button" class="btn" id="clearBtn">Clear</button>`;
+    }else if(selTarget){
+      cmdLeft = `<div><div class="cmd-title">Your turn · Ask <span data-no-i18n="1">${esc(P(selTarget).name)}</span></div><div class="cmd-hint">Tap any card rank in your hand to ask for it.</div></div>`;
+    }else{
+      cmdLeft = `<div><div class="cmd-title">Your turn!</div><div class="cmd-hint">Tap a card in your hand and tap a player above to ask.</div></div>`;
+    }
+  }else{
+    const curName = P(t.turn).name;
+    const sub = stage === "fish" ? "Fishing a card from the pond..." : "Choosing someone to ask...";
+    cmdLeft = `${face(t.turn)}<div><div class="cmd-title"><span data-no-i18n="1">${esc(curName)}</span>'s turn</div><div class="cmd-hint">${sub}</div></div>`;
+  }
+
+  const canFish = myTurn && stage === "fish" && t.pondCount > 0;
+  const feedIco = feedKind === "book" ? "👑" : feedKind === "hit" ? "✨" : feedKind === "miss" ? "🐟" : "🃏";
+
+  $("#stage").innerHTML = `<div class="table-wrap ${entering ? "fadeup" : ""}">
+    <div class="opps" id="opps">
+      ${opps.map(pid => {
+        const p = P(pid);
+        const cnt = t.handCounts[pid] || 0;
+        const bks = t.books[pid] || [];
+        const isTurn = t.turn === pid;
+        const pickable = myTurn && stage === "ask" && cnt > 0;
+        const isSel = pickable && selTarget === pid;
+        const saidFish = stage === "fish" && t.pendingAsk?.target === pid;
+        const showBacks = Math.min(cnt, 7);
+        return `<button type="button" class="seat ${pickable ? "pickable" : ""} ${isSel ? "selected" : ""} ${isTurn ? "turn" : ""} ${cnt === 0 ? "empty" : ""}" data-pid="${esc(pid)}" ${pickable ? "" : "disabled"}>
+          ${saidFish ? `<span class="bubble">Go Fish!</span>` : ""}
+          ${isSel ? `<span class="sel-mark" aria-hidden="true">✓</span>` : ""}
+          <div class="seat-top">
+            <span class="seat-av">
+              ${isTurn && t.deadline > 0 ? `<span class="tring" data-dl="${t.deadline}"></span>` : ""}
+              ${face(pid)}
+            </span>
+            <span class="seat-info">
+              <span class="seat-nm" data-no-i18n="1">${esc(p.name)}</span>
+              <span class="seat-meta">
+                <span class="cnt">${cnt} card${cnt === 1 ? "" : "s"}</span>
+                <span>·</span>
+                <span class="bks">${bks.length} ${bks.length === 1 ? bookWordSing : bookWord.toLowerCase()}</span>
+              </span>
+            </span>
+          </div>
+          <div class="seat-fan">
+            <span class="mini-backs">
+              ${Array.from({length: showBacks}, () => `<span class="mini-back"></span>`).join("")}
+              ${cnt > 7 ? `<span class="mini-more">+${cnt - 7}</span>` : cnt === 0 ? `<span class="mini-more">Out of cards</span>` : ""}
+            </span>
+            ${bks.length ? `<span class="book-chips">${bks.map(b => `<span class="bchip">${esc(b.rank)}</span>`).join("")}</span>` : ""}
+          </div>
+        </button>`;
+      }).join("")}
+    </div>
+
+    <div class="pond-mat">
+      <div class="pond-top">
+        <div class="pond-deck-wrap">
+          <button type="button" class="pond-btn ${canFish ? "can" : ""} ${t.pondCount === 0 ? "empty" : ""}" id="pondBtn" ${canFish ? "" : "disabled"} aria-label="Go Fish pond">
+            ${t.pondCount > 2 ? `<span class="pond-card c1"></span>` : ""}
+            ${t.pondCount > 1 ? `<span class="pond-card c2"></span>` : ""}
+            <span class="pond-card c3">${FISH_SVG}</span>
+          </button>
+          <div class="pond-stat">
+            <b>${t.pondCount > 0 ? `Pond · ${t.pondCount} card${t.pondCount === 1 ? "" : "s"}` : "Pond is empty"}</b>
+            <small>${canFish ? "Tap to Go Fish!" : (t.pondCount > 0 ? "Draw here when told Go Fish" : "Finish matching cards in hand")}</small>
+          </div>
+        </div>
+        <div class="pond-prog">
+          <span class="stat-pill gold">${bookWord}: <b>${totalClaimed} / ${t.totalBooks}</b></span>
+          <span class="stat-pill">Round <b>${room.round}</b></span>
+        </div>
+      </div>
+
+      <div class="feed-box ${feedKind}">
+        <span class="feed-ico" aria-hidden="true">${feedIco}</span>
+        <div style="min-width:0;flex:1">
+          <div class="feed-txt">${esc(feedMsg || "Ready to play!")}</div>
+          ${feedSub ? `<div class="feed-sub">${esc(feedSub)}</div>` : ""}
+        </div>
+      </div>
+    </div>
+
+    <div class="${cmdClass}">
+      <div class="cmd-left">${cmdLeft}</div>
+      ${cmdActs ? `<div class="cmd-acts">${cmdActs}</div>` : ""}
+    </div>
+
+    ${amPlayer ? `<div class="my-dock">
+      <div class="my-head">
+        <h3>Your hand (${myHand.length})</h3>
+        <div class="my-books">
+          <small>Your ${bookWord.toLowerCase()} (${myBooks.length}):</small>
+          ${myBooks.length
+            ? myBooks.map(b => `<span class="bchip">${esc(b.rank)}</span>`).join("")
+            : `<small style="opacity:.6">None yet</small>`}
+        </div>
+      </div>
+      <div class="hand-groups" id="myHand">
+        ${groups.length
+          ? groups.map(g => {
+              const canPick = myTurn && stage === "ask";
+              const isSel = canPick && selRank === g.rank;
+              return `<button type="button" class="rgroup ${canPick ? "can" : ""} ${isSel ? "sel" : ""}" data-rank="${esc(g.rank)}" ${canPick ? "" : "disabled"}>
+                ${g.cards.length > 1 ? `<span class="gcnt">×${g.cards.length}</span>` : ""}
+                ${g.cards.map(c => pcardHTML(c, t.lastDrawn === c ? "fresh" : "")).join("")}
+              </button>`;
+            }).join("")
+          : `<div class="empty-hand">${t.pondCount > 0 ? "Waiting for a card..." : "You're out of cards — cheering from the sidelines with your " + myBooks.length + " " + bookWord.toLowerCase() + "!"}</div>`}
+      </div>
+    </div>` : ""}
+  </div>`;
+
+  // Wire interactions
+  document.querySelectorAll(".seat.pickable").forEach(btn => btn.onclick = () => {
+    const pid = btn.dataset.pid;
+    selTarget = (selTarget === pid && askableOpps.length > 1) ? null : pid;
+    if(window.Juice) Juice.sfx.click();
+    renderPlay(isHost);
+  });
+
+  document.querySelectorAll(".rgroup.can").forEach(btn => btn.onclick = () => {
+    const r = btn.dataset.rank;
+    selRank = (selRank === r) ? null : r;
+    if(window.Juice) Juice.sfx.click();
+    renderPlay(isHost);
+  });
+
+  const clearBtn = $("#clearBtn");
+  if(clearBtn) clearBtn.onclick = () => {
+    selRank = null;
+    if(askableOpps.length > 1) selTarget = null;
+    renderPlay(isHost);
+  };
+
+  const askBtn = $("#askBtn");
+  if(askBtn) askBtn.onclick = async () => {
+    if(busy || !selRank || !selTarget) return;
+    busy = true; askBtn.disabled = true;
+    const rank = selRank, target = selTarget;
+    selRank = null;
+    try{
+      await act("ask", {target, rank});
+    }catch(err){
+      toast(err.message);
+    }finally{
+      busy = false;
+    }
+  };
+
+  const doFish = async () => {
+    if(busy || !canFish) return;
+    busy = true;
+    const fb = $("#fishBtn"); if(fb) fb.disabled = true;
+    try{
+      await act("fish");
+    }catch(err){
+      toast(err.message);
+    }finally{
+      busy = false;
+    }
+  };
+  const pondBtn = $("#pondBtn");
+  if(pondBtn && canFish) pondBtn.onclick = doFish;
+  const fishBtn = $("#fishBtn");
+  if(fishBtn) fishBtn.onclick = doFish;
+
+  flushFx();
+  updateTimerUI();
+}
+
+/* ---------- game over ---------- */
+function renderOver(isHost){
+  const entering = curView !== "over";
+  curView = "over";
+  $("#timer").hidden = true;
+  const t = room.table;
+  const winners = t.winners || [];
+  const bookWord = room.bookSize === 2 ? "pairs" : "books";
+  const ranked = [...t.order].sort((a, b) => (t.books[b]?.length || 0) - (t.books[a]?.length || 0));
+
+  let headline = "Game over";
+  if(winners.length === 1) headline = `${P(winners[0]).name} wins!`;
+  else if(winners.length > 1) headline = "It's a tie!";
+
+  $("#stage").innerHTML = `<div class="panel over-card ${entering ? "fadeup" : ""}">
+    ${winners.length ? `<div class="win-avatars">${winners.map(w => face(w)).join("")}</div>` : ""}
+    <div>
+      <h2 style="font-size:clamp(26px,7vw,36px);margin:0" ${winners.length === 1 ? 'data-no-i18n="1"' : ""}>${esc(headline)}</h2>
+      <p class="hint" style="margin:4px 0 0">Round ${room.round} complete</p>
+    </div>
+
+    <div class="score-list">
+      ${ranked.map((pid, i) => {
+        const bks = t.books[pid] || [];
+        const isW = winners.includes(pid);
+        const totalW = room.wins?.[pid] || 0;
+        return `<div class="srow ${isW ? "top" : ""}">
+          <span class="rk">#${i + 1}</span>
+          ${face(pid)}
+          <div class="sn">
+            <b data-no-i18n="1">${esc(P(pid).name)}${pid === me.pid ? " (You)" : ""}</b>
+            <div class="book-chips" style="justify-content:flex-start">
+              ${bks.length ? bks.map(b => `<span class="bchip">${esc(b.rank)}</span>`).join("") : `<small style="color:var(--muted)">No ${bookWord}</small>`}
+            </div>
+          </div>
+          <div class="pts">
+            <b>${bks.length}</b>
+            <small>${bookWord} · ${totalW} win${totalW === 1 ? "" : "s"}</small>
+          </div>
+        </div>`;
+      }).join("")}
+    </div>
+
+    ${isHost
+      ? `<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+          <button type="button" class="btn primary" id="againBtn">Play again</button>
+          <button type="button" class="btn" id="lobbyBtn">Back to lobby</button>
+        </div>`
+      : `<p class="hint" style="margin:0">Waiting for the host to start another round...</p>`}
+  </div>`;
+
+  if(isHost){
+    $("#againBtn").onclick = async () => { try{ await act("playagain"); }catch(err){ toast(err.message); } };
+    $("#lobbyBtn").onclick = async () => { try{ await act("tolobby"); }catch(err){ toast(err.message); } };
+  }
+}
+
+/* ---------- host bar ---------- */
+function renderHostBar(isHost){
+  const hb = $("#hostbar");
+  if(!isHost || !room || room.phase !== "playing"){ hb.hidden = true; return; }
+  hb.hidden = false;
+  hb.innerHTML = `<button type="button" class="btn" id="hbSkip">Skip turn</button><button type="button" class="btn" id="hbLobby">End &amp; Lobby</button>`;
+  $("#hbSkip").onclick = async () => { try{ await act("skip"); }catch(err){ toast(err.message); } };
+  $("#hbLobby").onclick = async () => { try{ await act("tolobby"); }catch(err){ toast(err.message); } };
+}
+
+/* ---------- live turn timer ---------- */
+function updateTimerUI(){
+  const el = $("#timer");
+  const t = room?.table;
+  if(!t || room.phase !== "playing" || !t.deadline || t.deadline <= 0){
+    el.hidden = true;
+    return;
+  }
+  const rem = Math.max(0, Math.ceil(t.deadline - serverNow()));
+  el.hidden = false;
+  el.textContent = `${rem}s`;
+  el.classList.toggle("low", rem <= 7);
+  const ring = document.querySelector(".tring");
+  if(ring && room.turnSec > 0){
+    const p = Math.max(0, Math.min(1, (t.deadline - serverNow()) / room.turnSec));
+    ring.style.setProperty("--p", p.toFixed(3));
+    ring.classList.toggle("low", rem <= 7);
+  }
+}
+setInterval(updateTimerUI, 250);
+
+/* ---------- boot ---------- */
+(() => {
+  const q = new URLSearchParams(location.search).get("room");
+  if(q) openRoom(q.trim().toUpperCase());
+  else home();
+})();
+</script>
+</body>
+</html>
