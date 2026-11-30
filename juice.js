@@ -205,8 +205,11 @@
   }
   document.addEventListener("pointerdown", () => { if(!muted){ ctx(); warmSamples(); } }, {passive: true, once: true});
 
+  // One overall level for every sample: game sounds sit in the background instead of blasting.
+  const MASTER = 0.4;
   function playSample(key, vol=0.72, jitter=0.06, baseRate=1.0, maxDur=0){
     if(muted) return;
+    vol *= MASTER;
     const c = ctx();
     const rate = baseRate * (jitter ? (1 + (Math.random() - 0.5) * jitter) : 1);
     if(c && decBufs[key]){
@@ -243,11 +246,11 @@
     // UI taps stay quiet: a soft, short tick, never a loud bubble on every button
     click(){
       haptic("soft");
-      playSample("click", 0.14, 0.06, 1.15, 0.12);
+      playSample("click", 0.32, 0.06, 1.15, 0.12);
     },
     pop(){
       haptic("pop");
-      playSample("click", 0.16, 0.06, 1.05, 0.14);
+      playSample("click", 0.36, 0.06, 1.05, 0.14);
     },
     // Real playing card flick off the deck (UNO / Skull / Who Am I)
     deal(){
