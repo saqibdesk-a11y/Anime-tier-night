@@ -167,7 +167,7 @@
   }
 
   /* ---------- Studio Sample Engine (Real Playing Cards + Expressive Game SFX) ---------- */
-  const SFX_KEYS = ["card","deal","flip","slide","clack","click","pop","reverse","wild","warn","boom","tick","win"];
+  const SFX_KEYS = ["card","deal","flip","slide","clack","click","reverse","wild","warn","boom","tick","win"];
   const rawBufs = {};   // key -> ArrayBuffer
   const decBufs = {};   // key -> AudioBuffer
   const loading = {};
@@ -240,15 +240,14 @@
   }
 
   const sfx = {
-    // Tactile wooden-pop UI click
+    // UI taps stay quiet: a soft, short tick, never a loud bubble on every button
     click(){
       haptic("soft");
-      playSample("click", 0.50, 0.08, 1.0, 0.32);
+      playSample("click", 0.14, 0.06, 1.15, 0.12);
     },
-    // Warm bouncy bubble pop confirmation
     pop(){
       haptic("pop");
-      playSample("pop", 0.66, 0.07, 1.0, 0.45);
+      playSample("click", 0.16, 0.06, 1.05, 0.14);
     },
     // Real playing card flick off the deck (UNO / Skull / Who Am I)
     deal(){
