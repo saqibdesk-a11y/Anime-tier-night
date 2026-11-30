@@ -12,7 +12,10 @@ Most books when the pond & hands empty wins.
 import random
 import time
 
+import media
 from media import Refuse
+
+AFK_SEC = 20   # a player who has left the page this long gets an automatic move, so the table never stalls
 
 HOST_ACTIONS = {"settings", "start", "skip", "kick", "playagain", "tolobby"}
 
@@ -54,6 +57,15 @@ def make_deck():
     return deck
 
 
+def _know(t, pid, rank, holds):
+    """Public memory: ranks the table has seen a player hold (asked for, received, or revealed)."""
+    k = t.setdefault("known", {}).setdefault(pid, [])
+    if holds and rank not in k:
+        k.append(rank)
+    elif not holds and rank in k:
+        k.remove(rank)
+
+
 def _emit(t, what, **kw):
     t["seq"] += 1
     ev = {"id": t["seq"], "what": what, **kw}
@@ -93,6 +105,7 @@ def _deal_count(room, n_players):
 
 
 def _set_deadline(room, t):
+    t["turnAt"] = time.time()
     sec = int(room.get("turnSec") or 0)
     t["deadline"] = (time.time() + sec) if sec > 0 else 0
 
@@ -116,6 +129,8 @@ def _check_books(room, t, pid):
                 hand.remove(tc)
             book = {"rank": r, "cards": take}
             t["books"].setdefault(pid, []).append(book)
+            if not any(rank_of(c) == r for c in hand):
+                _know(t, pid, r, False)
             _emit(t, "book", pid=pid, rank=r, cards=take)
             made.append(book)
     sort_hand(hand)
@@ -125,16 +140,17 @@ def _check_books(room, t, pid):
 def _refill_if_empty(room, t, pid):
     """If a player's hand is empty and the pond has cards, draw 1 card so play continues."""
     hand = t["hands"].get(pid)
-    if hand is None or len(hand) > 0:
+    if hand is None or len(hand) > 0 or not t["pond"]:
         return False
-    if not t["pond"]:
-        return False
-    card = t["pond"].pop()
-    hand.append(card)
-    sort_hand(hand)
-    t["lastDrawn"][pid] = card
-    _emit(t, "refill", pid=pid, count=1)
-    _check_books(room, t, pid)
+    drew = 0
+    while not hand and t["pond"]:
+        card = t["pond"].pop()
+        hand.append(card)
+        sort_hand(hand)
+        t["lastDrawn"][pid] = card
+        drew += 1
+        _check_books(room, t, pid)
+    _emit(t, "refill", pid=pid, count=drew)
     return True
 
 
@@ -244,6 +260,8 @@ def _start_round(room):
         "winners": [],
         "tie": False,
         "askCount": 0,
+        "known": {p: [] for p in players},
+        "turnAt": time.time(),
     }
     room["g"] = t
     room["phase"] = "playing"
@@ -290,6 +308,8 @@ def _do_fish(room, t, pid, timeout=False):
         timeout=timeout,
     )
 
+    if matched:
+        _know(t, pid, asked_rank, True)
     _check_books(room, t, pid)
     _refill_if_empty(room, t, pid)
 
@@ -332,6 +352,7 @@ def player_action(room, action, b, pid):
 
         t["lastDrawn"] = {}
         t["askCount"] = t.get("askCount", 0) + 1
+        _know(t, pid, rank, True)
         target_hand = t["hands"][target]
         matching = [c for c in target_hand if rank_of(c) == rank]
 
@@ -339,9 +360,10 @@ def player_action(room, action, b, pid):
             for c in matching:
                 target_hand.remove(c)
                 my_hand.append(c)
+            _know(t, target, rank, False)
             sort_hand(my_hand)
             t["lastDrawn"][pid] = matching[-1]
-            _emit(t, "ask_hit", pid=pid, target=target, rank=rank, cards=matching, count=len(matching))
+            _emit(t, "ask_hit", pid=pid, target=target, rank=rank, cards=matching, count=len(matching), auto=bool(b.get("auto")))
 
             _check_books(room, t, pid)
             _refill_if_empty(room, t, target)
@@ -359,7 +381,7 @@ def player_action(room, action, b, pid):
             return True
         else:
             empty_pond = len(t["pond"]) == 0
-            _emit(t, "ask_miss", pid=pid, target=target, rank=rank, emptyPond=empty_pond)
+            _emit(t, "ask_miss", pid=pid, target=target, rank=rank, emptyPond=empty_pond, auto=bool(b.get("auto")))
             if empty_pond:
                 _advance_turn(room, t)
             else:
@@ -437,6 +459,7 @@ def host_action(room, action, b):
             idx = t["order"].index(target)
             t["order"].remove(target)
             t["lastDrawn"].pop(target, None)
+            t.get("known", {}).pop(target, None)
             if room["phase"] == "playing":
                 if len(t["order"]) < MIN_PLAYERS:
                     _maybe_finish(room, t)
@@ -453,14 +476,37 @@ def host_action(room, action, b):
     raise Refuse("Unknown host action.")
 
 
+def _auto_move(room, t, pid):
+    """Plays a sensible move for someone who has left: fish if told to, else ask for their biggest group."""
+    if t["stage"] == "fish":
+        _do_fish(room, t, pid, timeout=True)
+        return
+    hand = t["hands"].get(pid, [])
+    targets = [p for p in t["order"] if p != pid and t["hands"].get(p)]
+    if not hand or not targets:
+        _emit(t, "skip", pid=pid, timeout=True)
+        _advance_turn(room, t)
+        return
+    counts = {}
+    for c in hand:
+        counts[rank_of(c)] = counts.get(rank_of(c), 0) + 1
+    rank = max(counts, key=lambda r: (counts[r], random.random()))
+    player_action(room, "ask", {"target": random.choice(targets), "rank": rank, "auto": True}, pid)
+
+
 def tick(room):
     t = room.get("g")
     if room.get("phase") != "playing" or not t:
         return False
-    dl = t.get("deadline") or 0
-    if dl <= 0 or time.time() < dl:
-        return False
+    now = time.time()
     cur = t["turn"]
+    code = room.get("code")
+    if code and now - (t.get("turnAt") or now) >= AFK_SEC and media.offline_for(code, cur, t.get("turnAt") or now, now) >= AFK_SEC             and any(p != cur and media.is_online(code, p, now) for p in t["order"]):
+        _auto_move(room, t, cur)
+        return True
+    dl = t.get("deadline") or 0
+    if dl <= 0 or now < dl:
+        return False
     if t["stage"] == "fish":
         _do_fish(room, t, cur, timeout=True)
     else:
@@ -492,6 +538,7 @@ def public(room, viewer):
             "winners": list(t.get("winners", [])),
             "tie": bool(t.get("tie", False)),
             "totalBooks": 52 // _book_size(room),
+            "known": {p: list(t.get("known", {}).get(p, [])) for p in t["order"]},
         }
     else:
         r["table"] = None

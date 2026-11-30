@@ -47,20 +47,20 @@ With <b>Stacking</b> on, play a +2 or +4 on top of a +2 to pass a bigger penalty
 
   /* ---------- Go Fish (/gofish) ---------- */
   T.gofish = {
-    en:`Collect complete sets of 4 matching cards (<b>books</b>) — or pairs of 2 in <b>Quick Pairs</b> mode. Most books when the cards run out wins!
-On your turn, tap a <b>rank in your hand</b> and tap <b>any player</b> to ask if they have it.
-<b>Hit:</b> They hand over <b>all</b> cards of that rank, and <b>you go again</b>!
-<b>Miss ("Go Fish!"):</b> Tap the center <b>Pond</b> to draw a card.
-# Fished Your Wish
-If you draw the exact rank you just asked for from the pond, it reveals automatically and <b>you keep your turn</b>!
-Run out of cards while the pond still has some? You automatically draw 1 card to stay in the game.`,
-    ar:`اجمع مجموعات كاملة من 4 أوراق متطابقة (<b>كتب</b>) — أو أزواج من ورقتين في وضع <b>الأزواج السريعة</b>. صاحب أكبر عدد عند نفاد الأوراق يفوز!
-في دورك، اضغط على <b>رتبة في يدك</b> واضغط على <b>أي لاعب</b> لتسأله إن كانت لديه.
-<b>إصابة:</b> يسلّمك <b>كل</b> أوراقه من تلك الرتبة، <b>وتلعب مجدداً</b>!
-<b>لا يملكها («اصطد!»):</b> اضغط على <b>البركة</b> في الوسط لسحب ورقة.
-# صيد الأمنية
-إذا سحبت من البركة نفس الرتبة التي طلبتها للتو، تُكشف تلقائياً <b>وتحتفظ بدورك</b>!
-نفدت أوراقك والبركة لم تفرغ بعد؟ تسحب ورقة تلقائياً لتواصل اللعب.`,
+    en:`Collect <b>books</b>: all 4 cards of one rank (or any pair in <b>Quick Pairs</b>). Most books when the cards run out wins!
+On your turn, <b>tap a card</b> in your hand, then <b>tap a player</b> at the table. That asks them for that rank. (With 2 players one tap is enough.)
+<b>They have it:</b> they hand over every card of that rank and <b>you go again</b>.
+<b>They don't:</b> they say <b>Go Fish!</b> Tap the <b>pond</b> in the middle to draw a card.
+# Tips
+Small tags under a player, like <b>7</b>, are cards the table knows they hold, because they asked for it or were given it. Ask them for it!
+Draw the exact rank you asked for (<b>Fished your wish</b>) and you keep your turn. Run out of cards and you draw one automatically.`,
+    ar:`اجمع <b>كتباً</b>: الأوراق الأربع من نفس الرتبة (أو أي زوج في <b>الأزواج السريعة</b>). صاحب أكبر عدد عند نفاد الأوراق يفوز!
+في دورك <b>اضغط ورقة</b> من يدك، ثم <b>اضغط لاعباً</b> على الطاولة لتطلب منه تلك الرتبة. (مع لاعبَين تكفي ضغطة واحدة.)
+<b>إن كانت لديه:</b> يعطيك كل أوراق تلك الرتبة <b>وتلعب مجدداً</b>.
+<b>إن لم تكن لديه:</b> يقول <b>اصطد!</b> اضغط <b>البركة</b> في الوسط لتسحب ورقة.
+# نصائح
+الوسوم الصغيرة تحت اللاعب مثل <b>7</b> هي أوراق تعرف الطاولة أنها لديه، لأنه طلبها أو أخذها. اطلبها منه!
+إذا سحبت نفس الرتبة التي طلبتها (<b>صيد الأمنية</b>) تحتفظ بدورك. وإذا نفدت أوراقك تسحب ورقة تلقائياً.`,
   };
 
   /* ---------- Skull (/bluff) ---------- */
