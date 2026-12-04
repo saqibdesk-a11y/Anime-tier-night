@@ -21,6 +21,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import accounts
 import bluff_game
+import circle_game
 import clash_game
 import codenames_game
 import dial_game
@@ -42,10 +43,11 @@ GAMES = {
     "bluff": bluff_game, "mask": mask_game, "op": op_game,
     "werewolf": werewolf_game, "imposter": imposter_game,
     "codenames": codenames_game, "lantern": lantern_game, "gofish": gofish_game,
+    "circle": circle_game,
 }  # every game module has the same hooks
 
 PORT = int(os.environ.get("PORT", "8000"))
-APP_VERSION = "2.10.0"
+APP_VERSION = "2.11.0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(HERE, "rooms.json")
 TIERS = ["S", "A", "B", "C", "D", "F"]
@@ -161,12 +163,13 @@ def safe_int(val, default):
 # ---------- Discord Open Graph previews, presence & host takeover ----------
 
 STALL_META = {
-    "/": ("Anime Game Night", "15 multiplayer party games for friends: Guess the OP & Songs, UNO, Go Fish, Skull, Codenames, Fake Artist, Gartic Phone, Guess the Silhouette, Wavelength, Quiplash, Who Am I?, Werewolf, Imposter, Tier List & Draw It.", "/img/scenes/arcade-hero.jpg"),
-    "/index.html": ("Anime Game Night", "15 multiplayer party games for friends: Guess the OP & Songs, UNO, Go Fish, Skull, Codenames, Fake Artist, Gartic Phone, Guess the Silhouette, Wavelength, Quiplash, Who Am I?, Werewolf, Imposter, Tier List & Draw It.", "/img/scenes/arcade-hero.jpg"),
+    "/": ("Anime Game Night", "16 multiplayer party games for friends: Guess the OP & Songs, UNO, Go Fish, Circle Royale, Skull, Codenames, Fake Artist, Gartic Phone, Guess the Silhouette, Wavelength, Quiplash, Who Am I?, Werewolf, Imposter, Tier List & Draw It.", "/img/scenes/arcade-hero.jpg"),
+    "/index.html": ("Anime Game Night", "16 multiplayer party games for friends: Guess the OP & Songs, UNO, Go Fish, Circle Royale, Skull, Codenames, Fake Artist, Gartic Phone, Guess the Silhouette, Wavelength, Quiplash, Who Am I?, Werewolf, Imposter, Tier List & Draw It.", "/img/scenes/arcade-hero.jpg"),
     "/op": ("Guess the OP & Songs", "Blast 30-second live music previews of iconic Anime Openings—or switch to Pop, Hip-Hop, K-Pop, Rock, Bollywood, or any custom artist!", "/img/scenes/arcade-op.jpg"),
     "/codenames": ("Codenames", "Two teams, one grid of words. Give one-word clues and find all your agents before the other team.", "/img/scenes/arcade-codenames.jpg"),
     "/lantern": ("UNO", "Match the colour or symbol and empty your hand first. Stack +2s and call UNO before someone catches you.", "/img/scenes/arcade-lantern.jpg"),
     "/gofish": ("Go Fish", "Ask friends for matching cards, collect sets of four, and draw from the pond when they say Go Fish!", "/img/scenes/arcade-lantern.jpg"),
+    "/circle": ("Circle Royale", "A top-down battle royale for friends: every player is a round badge with their anime avatar or country flag. Loot up, stay in the zone, be the last circle standing.", "/img/scenes/arcade-lantern.jpg"),
     "/forged": ("Fake Artist", "Everyone draws the same secret subject—one brushstroke per turn—except the Fake Artist, who has to blend in.", "/img/scenes/arcade-forged.jpg"),
     "/scroll": ("Gartic Phone", "Write a prompt, draw it, guess the drawing, repeat—then watch every chain derail in the reveal theater.", "/img/scenes/arcade-scroll.jpg"),
     "/silhouette": ("Guess the Silhouette", "Name the anime character as their shadow, blur, or zoom clears—or battle in Higher or Lower and AI speed trivia.", "/img/scenes/arcade-silhouette.jpg"),
@@ -1468,6 +1471,19 @@ class Handler(BaseHTTPRequestHandler):
         if action == "roast":
             return self.roast(code, b)
 
+        if action == "rt":  # live game traffic (Circle Royale): many small messages a second, kept in memory only
+            with lock:
+                room = rooms.get(code)
+                game = GAMES.get(room.get("game")) if room else None
+                if not room or not hasattr(game, "realtime"):
+                    return self.err("Room not found. Check the code.", 404)
+                p = room["players"].get(b.get("pid"))
+                pid = b.get("pid") if p and p["key"] == b.get("key") else None
+                if pid:
+                    media.touch(code, pid)
+                out = game.realtime(room, b, b.get("hostKey") == room["hostKey"], pid)
+            return self.send_json(out)
+
         with lock:
             room = rooms.get(code)
             if not room:
@@ -1855,6 +1871,7 @@ STATIC = {  # files the pages load: cached with ETag + gzip for instant zero-rel
     "/animefilter.js": ("text/javascript; charset=utf-8", "no-cache"),
     "/account.js": ("text/javascript; charset=utf-8", "no-cache"),
     "/sw.js": ("text/javascript; charset=utf-8", "no-cache"),
+    "/flags.js": ("text/javascript; charset=utf-8", "no-cache"),
     "/festival.css": ("text/css; charset=utf-8", "no-cache"),
     "/manifest.webmanifest": ("application/manifest+json", "public, max-age=3600"),
     "/icon-192.png": ("image/png", "public, max-age=86400"),
@@ -1869,7 +1886,7 @@ PAGES = {
     "/clash": "clash.html", "/bluff": "bluff.html", "/mask": "mask.html", "/op": "op.html",
     "/werewolf": "werewolf.html", "/imposter": "imposter.html",
     "/codenames": "codenames.html", "/lantern": "lantern.html",
-    "/gofish": "gofish.html",
+    "/gofish": "gofish.html", "/circle": "circle.html",
 }
 
 

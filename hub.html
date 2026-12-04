@@ -159,17 +159,18 @@ html[dir="rtl"] .hero p,html[dir="rtl"] .gcard p{line-height:1.65}
     <h2>Choose your game</h2>
   </div>
   <div class="tabs" id="tabs" role="tablist" style="margin-bottom:16px">
-    <button type="button" class="tab on" data-cat="all">All<b>15</b></button>
+    <button type="button" class="tab on" data-cat="all">All<b>16</b></button>
     <button type="button" class="tab" data-cat="cards">Card &amp; Bluff<b>3</b></button>
     <button type="button" class="tab" data-cat="draw">Draw &amp; Laugh<b>4</b></button>
     <button type="button" class="tab" data-cat="social">Social &amp; Deduction<b>4</b></button>
     <button type="button" class="tab" data-cat="quiz">Quiz &amp; Rank<b>4</b></button>
+    <button type="button" class="tab" data-cat="action">Action<b>1</b></button>
   </div>
   <div class="grid" id="grid"></div>
 </main>
 <footer style="width:min(1100px,100%);margin:0 auto;padding:6px 24px calc(32px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center">
   <button type="button" id="verPill" style="border:0;background:var(--night-2);color:var(--muted);border-radius:999px;padding:8px 16px;font:600 13px var(--body);cursor:pointer;display:inline-flex;align-items:center;gap:8px">
-    <span data-no-i18n="1">v2.10</span><span>·</span><span>What's New</span>
+    <span data-no-i18n="1">v2.11</span><span>·</span><span>What's New</span>
   </button>
 </footer>
 
@@ -181,6 +182,7 @@ const ICON = {
   op:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
   lantern:'<rect x="3" y="6" width="11" height="15" rx="2" transform="rotate(-8 8.5 13.5)"/><rect x="10" y="3" width="11" height="15" rx="2" transform="rotate(8 15.5 10.5)"/>',
   gofish:'<path d="M6.5 12c2.5-4 7-5.5 11.5-3.5-1.5 2-1.5 5 0 7-4.5 2-9 .5-11.5-3.5Z"/><path d="M6.5 12 3 8.8v6.4L6.5 12Z"/><circle cx="14.5" cy="11.2" r=".9" fill="currentColor"/>',
+  circle:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.2" stroke-dasharray="2.4 2.2"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/>',
   bluff:'<path d="M12 3a8 8 0 0 0-8 8c0 2.6 1.2 4.4 3 5.5V20h10v-3.5c1.8-1.1 3-2.9 3-5.5a8 8 0 0 0-8-8z"/><circle cx="9" cy="11" r="1.6"/><circle cx="15" cy="11" r="1.6"/><path d="M10 20v-2M14 20v-2"/>',
   forged:'<path d="M18.4 2.6a2 2 0 0 1 2.9 2.9L12 14.9 9 15.6l.7-3z"/><path d="M8 17c-2 0-3.5 1.5-3.5 3.5 0 0-.1.5-1.5 1 4 .5 7-1 7-4.5"/>',
   scroll:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6M9 11h4"/>',
@@ -201,6 +203,8 @@ const GAMES = [
     desc:"Match the colour or symbol and empty your hand first. Stack +2s and catch anyone who forgets to call UNO on their last card."},
   {slug:"gofish", title:"Go Fish", cat:"cards", tag:"Card Table", players:"2–8P", meta:"Classic books & Quick pairs", acc:"#5EB5D6",
     desc:"Ask friends for matching cards, collect sets of four, and draw from the pond when they say Go Fish!"},
+  {slug:"circle", title:"Circle Royale", cat:"action", tag:"Battle Royale", players:"1–16P", meta:"Bots fill the arena · Flags & avatars", acc:"#5CC9A7",
+    desc:"Drop in as a round badge with your anime avatar or any country's flag. Loot weapons, stay inside the shrinking zone, and be the last circle standing."},
   {slug:"bluff", title:"Skull", cat:"cards", tag:"Bluff Table", players:"2–8P", meta:"Pure mind games", acc:"#E58AAE",
     desc:"Hide Roses or your Skull face-down, raise the bid, and flip coasters without hitting a trap."},
   {slug:"forged", title:"Fake Artist", cat:"draw", tag:"Draw & Deduce", players:"3–10P", meta:"1 stroke per turn", acc:"#9C93F5",

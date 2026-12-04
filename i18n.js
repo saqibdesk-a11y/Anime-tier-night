@@ -77,6 +77,23 @@
     "Match the colour or symbol and empty your hand first. Stack +2s and catch anyone who forgets their last card.": "طابق اللون أو الرمز وتخلّص من أوراقك أولاً. كدّس بطاقات +2 واصطد من ينسى إعلان ورقته الأخيرة.",
     "Match the colour or symbol and empty your hand first. Stack +2s and catch anyone who forgets to call UNO on their last card.": "طابق اللون أو الرمز وتخلّص من أوراقك أولاً. كدّس بطاقات +2 واصطد من ينسى قول أونو على ورقته الأخيرة.",
     "Go Fish": "اصطد سمكة (Go Fish)",
+    "Circle Royale": "Circle Royale",
+    "Action": "أكشن",
+    "Battle Royale": "باتل رويال",
+    "Bots fill the arena · Flags & avatars": "البوتات تملأ الساحة · أعلام وصور",
+    "Drop in as a round badge with your anime avatar or any country's flag. Loot weapons, stay inside the shrinking zone, and be the last circle standing.": "ادخل كدائرة بصورتك الأنمي أو علم أي بلد. اجمع الأسلحة، ابقَ داخل المنطقة التي تضيق، وكن آخر دائرة صامدة.",
+    "Your circle": "دائرتك",
+    "Anime avatar": "صورة أنمي",
+    "Country flag": "علم بلد",
+    "Match rules": "قواعد المباراة",
+    "Weapons": "الأسلحة",
+    "Guns": "أسلحة نارية",
+    "Melee": "قتال قريب",
+    "Bots": "البوتات",
+    "Phone controls": "تحكم الهاتف",
+    "Drop everyone in": "أنزل الجميع",
+    "Waiting for the host to start the match...": "بانتظار المضيف لبدء المباراة...",
+    "Search countries…": "ابحث عن بلد…",
     "Your turn: tap a card, then a player": "دورك: اضغط ورقة ثم لاعباً",
     "Asking…": "جارٍ الطلب…",
     "Recent moves": "آخر الحركات",
@@ -2055,14 +2072,15 @@
   }
 
   /* ---------- Site Version, Silent Auto-Update & Major-Release "What's New" Popup ---------- */
-  const APP_VERSION = window.__AGN_VER__ || "2.10.0";
-  const CHANGELOG_VER = "2.10"; // Only bump for major feature drops — silent hotfixes never spam What's New!
+  const APP_VERSION = window.__AGN_VER__ || "2.11.0";
+  const CHANGELOG_VER = "2.11"; // Only bump for major feature drops — silent hotfixes never spam What's New!
   const CHANGELOG = {
     version: APP_VERSION,
     en: {
       title: "What's New in Game Night",
       cta: "Let's play",
       items: [
+        ["🟢", "New Game: Circle Royale", "A top-down battle royale for 1–16 friends plus bots. Every player is a round badge: your anime avatar or any country's flag. Loot up, stay in the zone, be the last circle standing."],
         ["🐟", "New Game: Go Fish", "Classic 2–8 player card table! Ask friends for matching ranks, collect sets of 4 (or Quick Pairs), tap the Pond when told Go Fish, and keep your turn if you fish your wish."],
         ["🎭", "Who Am I? made simple", "One question per turn: type it and tap Send, or ask on voice and tap Asked out loud. Friends answer Yes, No or Maybe. Guess by typing or out loud, and friends confirm it."],
         ["🌙", "A calmer look", "The neon is gone. Soft colours, rounded text, simple game cards and four gentle themes (tap the palette button)."],
@@ -2072,6 +2090,7 @@
       title: "جديد ليلة ألعاب الأنمي",
       cta: "لنلعب",
       items: [
+        ["🟢", "لعبة جديدة: Circle Royale", "معركة من الأعلى لـ 1 إلى 16 صديقاً مع بوتات. كل لاعب دائرة: صورتك الأنمي أو علم أي بلد. اجمع الأسلحة، ابقَ داخل المنطقة، وكن آخر دائرة صامدة."],
         ["🐟", "لعبة جديدة: Go Fish", "طاولة ورق كلاسيكية من 2 إلى 8 لاعبين! اطلب الأوراق المتطابقة من أصدقائك، اجمع مجموعات من 4 (أو أزواج سريعة)، واسحب من البركة عند «اصطد!» — واحتفظ بدورك إذا سحبت ما طلبته."],
         ["🎭", "من أنا؟ أصبحت أسهل", "سؤال واحد في كل دور: اكتبه واضغط أرسل، أو اسأله بصوتك واضغط سألت بصوتي. الأصدقاء يجيبون نعم أو لا أو ربما."],
         ["🌙", "مظهر أهدأ", "وداعاً للنيون. ألوان ناعمة، خط دائري، بطاقات ألعاب بسيطة، وأربعة مظاهر هادئة (اضغط زر الألوان)."],

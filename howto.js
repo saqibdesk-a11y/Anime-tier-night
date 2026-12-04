@@ -63,6 +63,26 @@ Draw the exact rank you asked for (<b>Fished your wish</b>) and you keep your tu
 إذا سحبت نفس الرتبة التي طلبتها (<b>صيد الأمنية</b>) تحتفظ بدورك. وإذا نفدت أوراقك تسحب ورقة تلقائياً.`,
   };
 
+  /* ---------- Circle Royale (/circle) ---------- */
+  T.circle = {
+    en:`Everyone drops into the arena as a round badge: your <b>anime avatar</b> or a <b>country flag</b> (pick it in the lobby). Bots fill the empty spots.
+Walk over weapons, ammo, bandages, medkits and shields to pick them up. You carry <b>2 weapons</b>; stand on another one and tap <b>Swap</b> (or press E).
+The purple <b>storm</b> closes in. Stay inside the circle or you lose health fast. The dashed ring shows where the next safe zone will be.
+# Controls
+<b>Phone:</b> left thumb moves. <b>Easy:</b> push the right stick to the edge to fire. <b>Pro:</b> drag to aim and hold FIRE.
+<b>Computer:</b> WASD to move, mouse to aim, click to fire. R reloads (press R again inside the gold part of the ring for an instant reload), H heals, 1 / 2 / Q switch weapons.
+# How to win
+Be the <b>last circle standing</b>. Out early? You watch whoever got you.`,
+    ar:`يدخل الجميع الساحة كدائرة: <b>صورتك الأنمي</b> أو <b>علم بلدك</b> (اختره في الردهة). البوتات تملأ الأماكن الفارغة.
+امشِ فوق الأسلحة والذخيرة والضمادات وحقائب الإسعاف والدروع لتأخذها. تحمل <b>سلاحين</b>؛ قف فوق سلاح آخر واضغط <b>تبديل</b> (أو E).
+<b>العاصفة</b> البنفسجية تقترب. ابقَ داخل الدائرة وإلا تخسر صحتك بسرعة. الحلقة المتقطعة تُظهر المنطقة الآمنة التالية.
+# التحكم
+<b>الهاتف:</b> الإبهام الأيسر للحركة. <b>سهل:</b> ادفع العصا اليمنى للحافة لتطلق. <b>محترف:</b> اسحب للتصويب واضغط مطولاً على FIRE.
+<b>الكمبيوتر:</b> WASD للحركة، الفأرة للتصويب، النقر للإطلاق. R لإعادة التعبئة، H للعلاج، 1 / 2 / Q لتبديل السلاح.
+# كيف تفوز
+كن <b>آخر دائرة صامدة</b>. خرجت مبكراً؟ تشاهد من هزمك.`,
+  };
+
   /* ---------- Skull (/bluff) ---------- */
   T.bluff = {
     en:`Everyone starts with 4 coasters: <b>3 Safe Sakura Blossoms</b> and <b>1 Trap Skull/Fox</b>.
