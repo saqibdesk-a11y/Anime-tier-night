@@ -1482,6 +1482,8 @@ class Handler(BaseHTTPRequestHandler):
                 if pid:
                     media.touch(code, pid)
                 out = game.realtime(room, b, b.get("hostKey") == room["hostKey"], pid)
+            if isinstance(out, bytes):  # the picture is already JSON, built once per step for everyone
+                return self.send_bytes(out, "application/json", "no-store")
             return self.send_json(out)
 
         with lock:

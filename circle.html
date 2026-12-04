@@ -199,10 +199,9 @@ async function api(path, body){
 const sfx = k => { try{ window.Juice?.sfx[k]?.(); }catch(e){} };
 
 /* ======================================================================
-   GAME RULES — the original Circle Royale, made multiplayer.
-   Every fighter is driven by its `input`. Bots fill it in botThink(); people
-   fill it from their controls (the host reads everyone's from the server).
-   Only the host runs update(); everyone else draws the pictures it sends.
+   GAME DATA — the rules themselves run on the server (circle_sim.py).
+   This page sends your controls, draws the pictures the server sends back,
+   moves your own circle at once and shows your own shots the moment you fire.
    ====================================================================== */
 const CFG={world:2400,zk:1,radius:18,speed:240,maxHp:100};
 const WEAPONS={
@@ -225,15 +224,7 @@ const HEAL={
   medkit: {name:'Medkit',time:3.5,hp:60,max:3,color:'#ff6b6b'},
   shield: {name:'Shield',time:2.6,sh:50,max:3,color:'#4dabf7'}
 };
-const MODES={
-  guns: {loot:[['popper',28],['buzz',22],['boom',18],['ranger',14],['bouncer',12],['rail',6],['thumper',5]],weapons:55,ammo:40},
-  melee:{loot:[['glove',34],['katana',26],['hammer',22],['saws',18]],weapons:50,ammo:0}
-};
-const HEAL_LOOT={bandage:30,medkit:12,shield:14};
 const PERF=[.42,.6];
-const ZONE=[{wait:18,shrink:14,r:1150,dps:3},{wait:16,shrink:13,r:720,dps:6},{wait:14,shrink:11,r:420,dps:10},{wait:12,shrink:10,r:200,dps:16},{wait:10,shrink:12,r:0,dps:28}];
-const NAMES=['Blip','Dot','Orbit','Pebble','Zed','Nova','Bean','Comet','Pixel','Rolo','Moxie','Taro','Fizz','Kiwi','Juno','Wasabi'];
-const COLORS=['#ff6b6b','#ffa94d','#ffd43b','#69db7c','#38d9a9','#4dabf7','#748ffc','#da77f2','#f783ac','#ff8787','#63e6be','#a9e34b','#ffc078','#91a7ff'];
 const FISTS={t:'fists'};
 const WK=Object.keys(WEAPONS),HK=Object.keys(HEAL),SHOTS=['line','pellet','ball','rocket','beam'],ZST=['wait','shrink','final'];
 
@@ -241,150 +232,14 @@ const rand=(a,b)=>a+Math.random()*(b-a);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const lerp=(a,b,k)=>a+(b-a)*k;
 const d2=(ax,ay,bx,by)=>{const x=ax-bx,y=ay-by;return x*x+y*y};
-function pickWeighted(t){let s=0;for(const[,w]of t)s+=w;let r=Math.random()*s;for(const[k,w]of t){if((r-=w)<0)return k}return t[0][0]}
-const newInst=t=>WEAPONS[t].melee?{t}:{t,mag:WEAPONS[t].mag,res:WEAPONS[t].mag*2};
 const wep=f=>f.slots[f.cur]||FISTS;
-function meleeReach(t){const W=WEAPONS[t],R=CFG.radius;
-  if(t==='katana')return R*2+W.reach+60;if(t==='hammer')return 40+W.aoe;if(t==='saws')return W.orbit*1.35+R;return R*2+W.reach}
-const addFx=(g,e)=>{e.id=g.fxn++;g.fx.push(e)};
-
-/* o = {mode, humans:[{pid,name,flag}], bots:n}. The arena grows with the number of fighters. */
-function newGame(o){
-  const n=o.humans.length+o.bots;
-  CFG.world=Math.round(clamp(1300+75*n,1300,2500));CFG.zk=CFG.world/2400;
-  const W=CFG.world,R=CFG.radius,M=MODES[o.mode]||MODES.guns,k2=CFG.zk*CFG.zk;
-  const g={t:0,mode:o.mode,fighters:[],bullets:[],loot:[],rocks:[],feed:[],fx:[],over:false,result:null,nid:1,fxn:1,feedn:1,gid:Math.random().toString(36).slice(2,9)};
-  const nRocks=Math.round(38*k2);
-  for(let i=0;i<nRocks;i++){const r=rand(30,85);g.rocks.push({x:rand(r+60,W-r-60),y:rand(r+60,W-r-60),r})}
-  const free=(x,y,p)=>g.rocks.every(k=>d2(x,y,k.x,k.y)>(k.r+p)**2);
-  const spot=p=>{for(let i=0;i<300;i++){const x=rand(80,W-80),y=rand(80,W-80);if(free(x,y,p))return{x,y}}return{x:W/2,y:W/2}};
-  const starts=[],gap=320*CFG.zk;
-  for(let i=0;i<n;i++){let s;for(let k=0;k<80;k++){s=spot(R+12);if(starts.every(q=>d2(s.x,s.y,q.x,q.y)>gap*gap))break}starts.push(s)}
-  const order=[...Array(n).keys()].sort(()=>Math.random()-.5);
-  o.humans.forEach((h,i)=>g.fighters.push(makeFighter(g,starts[order[i]],{pid:h.pid,name:h.name,color:COLORS[i%COLORS.length],flag:h.flag||''})));
-  const names=[...NAMES].sort(()=>Math.random()-.5);
-  for(let i=0;i<o.bots;i++)g.fighters.push(makeFighter(g,starts[order[o.humans.length+i]],{name:names[i%names.length],color:COLORS[(i+o.humans.length)%COLORS.length],flag:Flags.random()}));
-  const add=(l)=>{const s=spot(22);l.id=g.nid++;l.x=s.x;l.y=s.y;g.loot.push(l)};
-  const scale=v=>Math.max(Math.round(v*k2),Math.round(v*n/15));
-  for(let i=0;i<scale(M.weapons);i++)add({kind:'weapon',inst:newInst(pickWeighted(M.loot))});
-  for(let i=0;i<scale(M.ammo);i++)add({kind:'ammo'});
-  for(const it in HEAL_LOOT)for(let i=0;i<scale(HEAL_LOOT[it]);i++)add({kind:'heal',it});
-  g.zone={x:W/2,y:W/2,r:1750*CFG.zk,phase:0,state:'wait',timer:0,dps:2};
-  setNextZone(g);
-  return g;
-}
-function makeFighter(g,s,o){
-  return{id:g.nid++,x:s.x,y:s.y,angle:rand(0,6.28),hp:CFG.maxHp,shield:0,slots:[null,null],cur:0,items:{bandage:0,medkit:0,shield:0},
-    reloadT:0,reloadDur:1,perfTried:false,cool:0,windT:0,dashT:0,katHit:null,kx:0,ky:0,heal:null,sawA:rand(0,6),sawR:52,sawCd:{},
-    alive:true,pid:o.pid||null,name:o.name,color:o.color,flag:o.flag||'',kills:0,hit:0,place:0,ack:0,
-    input:{mx:0,my:0,ax:0,ay:0,fire:false,pickup:false,pickupId:null,reload:false,heal:false,switchTo:null},
-    ai:o.pid?null:{thinkT:0,target:null,threat:null,spot:0,react:rand(.45,.9),aimErr:rand(.1,.24),errPh:rand(0,6),strafe:Math.random()<.5?1:-1,strafeT:0,wander:null,wanderT:0,lootGoal:null,td:0,tdx:0,tdy:0}};
-}
-function setNextZone(g){
-  const z=g.zone,p=ZONE[z.phase];if(!p)return;
-  const pr=p.r*CFG.zk;
-  z.fx=z.x;z.fy=z.y;z.fr=z.r;z.tr=pr;
-  const off=Math.max(0,Math.min(z.r,1200*CFG.zk)-pr)*.55,a=rand(0,6.283),d=rand(0,off),m=Math.min(pr,CFG.world/2);
-  z.tx=clamp(z.x+Math.cos(a)*d,m,CFG.world-m);z.ty=clamp(z.y+Math.sin(a)*d,m,CFG.world-m);
-  z.state='wait';z.timer=p.wait;
-}
-function updateZone(g,dt){
-  const z=g.zone,p=ZONE[z.phase];if(!p)return;
-  z.timer-=dt;
-  if(z.state==='wait'){if(z.timer<=0){z.state='shrink';z.timer=p.shrink;z.dps=p.dps}}
-  else{
-    const k=clamp(1-z.timer/p.shrink,0,1);
-    z.x=lerp(z.fx,z.tx,k);z.y=lerp(z.fy,z.ty,k);z.r=lerp(z.fr,z.tr,k);
-    if(z.timer<=0){z.phase++;if(ZONE[z.phase])setNextZone(g);else{z.state='final';z.tx=z.x;z.ty=z.y;z.tr=0}}
-  }
-}
+const r2=v=>Math.round(v*100)/100;
 const aliveCount=g=>g.fighters.reduce((n,f)=>n+(f.alive?1:0),0);
-const fxText=(g,f,s,c)=>addFx(g,{k:'txt',o:f.id,x:f.x,y:f.y-CFG.radius-14,t:.9,m:.9,s,c});
-
-function damage(g,t,amt,by,kx,ky,raw){
-  if(!t.alive)return;
-  if(!raw&&t.shield>0){const a=Math.min(t.shield,amt);t.shield-=a;amt-=a}
-  t.hp-=amt;t.hit=.12;
-  if(kx||ky){t.kx+=kx;t.ky+=ky}
-  if(t.ai&&by&&by!==t)t.ai.threat=by;
-  if(t.hp<=0){
-    t.alive=false;t.hp=0;t.place=aliveCount(g)+1;
-    const killer=by&&by!==t?by:null;t.killedBy=killer;
-    if(killer)killer.kills++;
-    const s=killer?`${killer.name} ✕ ${t.name}`:by===t?`${t.name} blew themselves up`:`${t.name} lost to the storm`;
-    g.feed.unshift({id:g.feedn++,s,k:killer?killer.id:0,v:t.id,t:5});if(g.feed.length>5)g.feed.pop();
-    const drop=l=>{l.id=g.nid++;l.x=t.x+rand(-26,26);l.y=t.y+rand(-26,26);g.loot.push(l)};
-    for(const s2 of t.slots)if(s2)drop({kind:'weapon',inst:s2});
-    for(const it in t.items)if(t.items[it]>0)drop({kind:'heal',it});
-    if(t.slots.some(s2=>s2&&!WEAPONS[s2.t].melee))drop({kind:'ammo'});
-    addFx(g,{k:'die',x:t.x,y:t.y,t:.6,m:.6,c:t.color});
-  }
-}
-function startReload(f,W,w){if(!W.melee&&w.mag<W.mag&&w.res>0&&f.reloadT<=0){f.reloadT=f.reloadDur=W.reload;f.perfTried=false}}
-function finishReload(f){const w=wep(f),W=WEAPONS[w.t];f.reloadT=0;if(W.melee)return;const take=Math.min(W.mag-w.mag,w.res);w.mag+=take;w.res-=take}
 function chooseHeal(f){
   const it=f.items;
   if(f.hp<CFG.maxHp){if(f.hp<=45&&it.medkit)return'medkit';if(it.bandage)return'bandage';if(it.medkit)return'medkit'}
   if(f.shield<100&&it.shield)return'shield';
   return null;
-}
-function shoot(g,f,W){
-  const R=CFG.radius,c=Math.cos(f.angle),s=Math.sin(f.angle),mz=R+W.len*.8,n=W.pellets||1;
-  for(let p=0;p<n;p++){
-    const a=f.angle+(Math.random()*2-1)*W.spread,sp=W.speed*(n>1?rand(.85,1.1):1);
-    g.bullets.push({x:f.x+c*mz,y:f.y+s*mz,px:f.x,py:f.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,left:W.range,dmg:W.dmg,owner:f,c:W.color,wk:W.key,shot:W.shot,
-      bounces:W.bounces||0,pierce:!!W.pierce,hitSet:W.pierce?new Set():null,splash:W.splash||0,r:W.shot==='ball'?7:W.shot==='rocket'?6:2});
-  }
-  addFx(g,{k:'flash',x:f.x+c*(mz+4),y:f.y+s*(mz+4),t:.06,m:.06,c:W.color});
-  if(W.shot==='rocket'){f.kx-=c*160;f.ky-=s*160}
-}
-function explode(g,b){
-  for(const f of g.fighters){
-    if(!f.alive)continue;
-    const dx=f.x-b.x,dy=f.y-b.y,d=Math.hypot(dx,dy)||1;
-    if(d<b.splash+CFG.radius){let dm=b.dmg*(1-Math.max(0,d-CFG.radius)/b.splash*.6);if(f===b.owner)dm*=.5;damage(g,f,dm,b.owner,dx/d*450,dy/d*450)}
-  }
-  addFx(g,{k:'boom',x:b.x,y:b.y,t:.4,m:.4,r:b.splash});
-}
-function meleeArc(g,f,W,reach,arc,once){
-  for(const o of g.fighters){
-    if(o===f||!o.alive||(once&&once.has(o.id)))continue;
-    const dx=o.x-f.x,dy=o.y-f.y,d=Math.hypot(dx,dy)||1;
-    if(d>CFG.radius*2+reach)continue;
-    let da=Math.atan2(dy,dx)-f.angle;da=Math.atan2(Math.sin(da),Math.cos(da));
-    if(Math.abs(da)>arc)continue;
-    if(once)once.add(o.id);
-    damage(g,o,W.dmg,f,dx/d*W.knock,dy/d*W.knock);
-    addFx(g,{k:'spark',x:o.x-dx/d*CFG.radius,y:o.y-dy/d*CFG.radius,t:.2,m:.2,c:'#fff'});
-  }
-}
-function meleeAttack(g,f,w,W){
-  if(w.t==='katana'){f.dashT=.15;f.katHit=new Set();meleeArc(g,f,W,W.reach,1.2,f.katHit);addFx(g,{k:'slash',x:f.x,y:f.y,a:f.angle,t:.2,m:.2,c:W.color})}
-  else if(w.t==='hammer')f.windT=W.windup;
-  else{meleeArc(g,f,W,W.reach,1.1,null);if(w.t==='glove')addFx(g,{k:'slash',x:f.x,y:f.y,a:f.angle,t:.12,m:.12,c:'#ff8787'})}
-}
-function hammerSlam(g,f,W){
-  const cx=f.x+Math.cos(f.angle)*40,cy=f.y+Math.sin(f.angle)*40;
-  for(const o of g.fighters){
-    if(o===f||!o.alive)continue;
-    const dx=o.x-cx,dy=o.y-cy,d=Math.hypot(dx,dy)||1;
-    if(d<W.aoe+CFG.radius)damage(g,o,W.dmg,f,dx/d*W.knock,dy/d*W.knock);
-  }
-  addFx(g,{k:'slam',x:cx,y:cy,t:.35,m:.35,r:W.aoe});
-}
-function sawTick(g,f,W,dt,rev){
-  f.sawA+=dt*(rev?11:6);f.sawR=lerp(f.sawR,W.orbit*(rev?1.35:1),.2);
-  for(let k=0;k<3;k++){
-    const a=f.sawA+k*2.094,bx=f.x+Math.cos(a)*f.sawR,by=f.y+Math.sin(a)*f.sawR;
-    for(const o of g.fighters){
-      if(o===f||!o.alive||(f.sawCd[o.id]||0)>g.t)continue;
-      if(d2(bx,by,o.x,o.y)<(CFG.radius+11)**2){
-        const dx=o.x-f.x,dy=o.y-f.y,d=Math.hypot(dx,dy)||1;
-        damage(g,o,W.dmg,f,dx/d*W.knock,dy/d*W.knock);f.sawCd[o.id]=g.t+.3;
-        addFx(g,{k:'spark',x:bx,y:by,t:.15,m:.15,c:'#ffe066'});
-      }
-    }
-  }
 }
 function collideRocks(g,f){
   const R=CFG.radius;
@@ -392,238 +247,8 @@ function collideRocks(g,f){
   f.x=clamp(f.x,R,CFG.world-R);f.y=clamp(f.y,R,CFG.world-R);
 }
 const moveSpeed=(f,w)=>{let spd=CFG.speed*(f.ai?.93:1);if(f.heal)spd*=.5;if(f.windT>0)spd*=.5;if(w.t==='rail'||w.t==='thumper'||w.t==='hammer')spd*=.9;return spd};
-function stepFighter(g,f,dt){
-  const inp=f.input,R=CFG.radius;
-  if(inp.switchTo!=null){
-    const n=inp.switchTo==='cycle'?1-f.cur:inp.switchTo;
-    if(n!==f.cur){f.cur=n;f.reloadT=0;f.windT=0;f.dashT=0;f.cool=Math.max(f.cool,.2)}
-    inp.switchTo=null;
-  }
-  const w=wep(f),W=WEAPONS[w.t];
-  let mx=inp.mx,my=inp.my;const m=Math.hypot(mx,my);if(m>1){mx/=m;my/=m}
-  const spd=moveSpeed(f,w);
-  if(f.dashT>0&&w.t==='katana'){f.dashT-=dt;f.x+=Math.cos(f.angle)*W.dash*dt;f.y+=Math.sin(f.angle)*W.dash*dt;meleeArc(g,f,W,W.reach,1.2,f.katHit)}
-  else{f.x+=mx*spd*dt;f.y+=my*spd*dt}
-  f.x+=f.kx*dt;f.y+=f.ky*dt;const kd=Math.pow(.002,dt);f.kx*=kd;f.ky*=kd;
-  collideRocks(g,f);
-  if(f.dashT<=0){if(Math.hypot(inp.ax,inp.ay)>.05)f.angle=Math.atan2(inp.ay,inp.ax);else if(m>.1)f.angle=Math.atan2(my,mx)}
-  f.cool-=dt;f.hit=Math.max(0,f.hit-dt);
-  if(f.reloadT>0){f.reloadT-=dt;if(f.reloadT<=0)finishReload(f)}
-  if(inp.reload){
-    inp.reload=false;
-    if(!W.melee){
-      if(f.reloadT>0){
-        if(!f.perfTried){
-          f.perfTried=true;const p=1-f.reloadT/f.reloadDur;
-          if(p>=PERF[0]&&p<=PERF[1]){finishReload(f);fxText(g,f,'Perfect!','#ffd166')}
-          else{f.reloadT+=.5;f.reloadDur+=.5;fxText(g,f,'Jammed','#ff8787')}
-        }
-      }else startReload(f,W,w);
-    }
-  }
-  if(inp.heal){inp.heal=false;if(!f.heal){const it=chooseHeal(f);if(it)f.heal={it,t:HEAL[it].time,d:HEAL[it].time}}}
-  if(f.heal){
-    if(inp.fire)f.heal=null;
-    else if((f.heal.t-=dt)<=0){
-      const H=HEAL[f.heal.it];f.items[f.heal.it]--;
-      if(H.hp)f.hp=Math.min(CFG.maxHp,f.hp+H.hp);if(H.sh)f.shield=Math.min(100,f.shield+H.sh);
-      addFx(g,{k:'heal',x:f.x,y:f.y,t:.5,m:.5,c:H.color});f.heal=null;
-    }
-  }
-  if(inp.fire&&f.cool<=0&&!f.heal&&f.windT<=0&&f.dashT<=0){
-    if(W.melee){if(w.t!=='saws'){f.cool=1/W.rate;meleeAttack(g,f,w,W)}}
-    else if(f.reloadT<=0){
-      if(w.mag>0){f.cool=1/W.rate;w.mag--;shoot(g,f,W);if(w.mag===0)startReload(f,W,w)}
-      else if(w.res>0)startReload(f,W,w);
-      else{f.cool=.6;if(f.pid)fxText(g,f,'No ammo','#ff8787')}
-    }
-  }
-  if(f.windT>0){f.windT-=dt;if(f.windT<=0)hammerSlam(g,f,W)}
-  if(w.t==='saws')sawTick(g,f,W,dt,inp.fire&&!f.heal);
-  for(let i=g.loot.length-1;i>=0;i--){
-    const l=g.loot[i];if(d2(f.x,f.y,l.x,l.y)>(R+18)**2)continue;
-    if(l.kind==='heal'){
-      const H=HEAL[l.it];
-      if(f.items[l.it]<H.max){f.items[l.it]++;g.loot.splice(i,1);if(f.pid)fxText(g,f,'+'+H.name,H.color)}
-    }else if(l.kind==='ammo'){
-      let took=false;for(const s of f.slots)if(s&&!WEAPONS[s.t].melee){s.res+=Math.round(WEAPONS[s.t].mag*1.5);took=true}
-      if(took){g.loot.splice(i,1);if(f.pid)fxText(g,f,'+Ammo','#ffe066')}
-    }else{
-      const empty=f.slots.indexOf(null);
-      if(empty>=0){f.slots[empty]=l.inst;f.cur=empty;f.reloadT=0;f.windT=0;f.dashT=0;g.loot.splice(i,1);break}
-      if(inp.pickup||inp.pickupId===l.id){
-        const old=f.slots[f.cur];f.slots[f.cur]=l.inst;f.reloadT=0;f.windT=0;f.dashT=0;f.cool=.25;
-        inp.pickup=false;inp.pickupId=null;l.inst=old;break;
-      }
-    }
-  }
-}
-function hasLOS(g,x1,y1,x2,y2){
-  const dx=x2-x1,dy=y2-y1,L=dx*dx+dy*dy||1;
-  for(const k of g.rocks){const t=clamp(((k.x-x1)*dx+(k.y-y1)*dy)/L,0,1);if(d2(x1+dx*t,y1+dy*t,k.x,k.y)<k.r*k.r*.8)return false}
-  return true;
-}
-function botThink(g,f,dt){
-  const ai=f.ai,inp=f.input,z=g.zone,R=CFG.radius;
-  inp.fire=false;inp.pickup=false;inp.pickupId=null;inp.reload=false;inp.heal=false;inp.switchTo=null;
-  ai.thinkT-=dt;ai.strafeT-=dt;ai.wanderT-=dt;
-  if(ai.strafeT<=0){ai.strafeT=rand(.8,2.2);ai.strafe*=-1}
-  const slotTier=s=>!s?-1:(WEAPONS[s.t].melee||s.mag+s.res>0)?WEAPONS[s.t].tier:-1;
-  if(ai.thinkT<=0){
-    ai.thinkT=rand(.15,.3);
-    let best=null,bd=480*480;
-    for(const o of g.fighters){if(o===f||!o.alive)continue;const d=d2(f.x,f.y,o.x,o.y);if(d<bd&&hasLOS(g,f.x,f.y,o.x,o.y)){bd=d;best=o}}
-    const th=ai.threat;
-    if(th&&th.alive&&d2(f.x,f.y,th.x,th.y)<700*700&&hasLOS(g,f.x,f.y,th.x,th.y))best=th;
-    if(best!==ai.target){ai.target=best;ai.spot=0}
-    let bi=f.cur,bs=-99;
-    for(let k=0;k<2;k++){
-      const s=f.slots[k];if(!s)continue;let sc=slotTier(s)*10;
-      if(best&&!WEAPONS[s.t].melee&&sc>=0){const d=Math.sqrt(bd);if(s.t==='boom'&&d<220)sc+=15;if(s.t==='rail'&&d>420)sc+=12;if(s.t==='thumper'&&d<140)sc-=25}
-      if(sc>bs){bs=sc;bi=k}
-    }
-    if(bi!==f.cur&&f.reloadT<=0&&f.windT<=0)inp.switchTo=bi;
-    ai.lootGoal=null;let lb=550*550;
-    const worst=Math.min(slotTier(f.slots[0]),slotTier(f.slots[1]));
-    const lowAmmo=f.slots.some(s=>s&&!WEAPONS[s.t].melee&&s.res<WEAPONS[s.t].mag);
-    for(const l of g.loot){
-      let want=false;
-      if(l.kind==='weapon')want=WEAPONS[l.inst.t].tier>worst;
-      else if(l.kind==='ammo')want=lowAmmo;
-      else want=f.items[l.it]<Math.min(2,HEAL[l.it].max);
-      if(!want)continue;
-      let d=d2(f.x,f.y,l.x,l.y);if(l.kind==='heal'&&f.hp<40)d*=.5;
-      if(d<lb){lb=d;ai.lootGoal=l}
-    }
-  }
-  const w=wep(f),W=WEAPONS[w.t];
-  const lg=ai.lootGoal;
-  if(lg&&(!g.loot.includes(lg)||(lg.kind==='weapon'&&WEAPONS[lg.inst.t].tier<=Math.min(slotTier(f.slots[0]),slotTier(f.slots[1])))))ai.lootGoal=null;
-  const t=ai.target&&ai.target.alive?ai.target:null;
-  if(t){
-    ai.spot+=dt;ai.errPh+=dt*2.3;
-    const dx=t.x-f.x,dy=t.y-f.y,d=Math.hypot(dx,dy)||1;
-    const lead=W.melee?0:d/W.speed*.5,tx=t.x+t.input.mx*CFG.speed*lead,ty=t.y+t.input.my*CFG.speed*lead;
-    const a=Math.atan2(ty-f.y,tx-f.x)+Math.sin(ai.errPh)*ai.aimErr+(Math.random()-.5)*ai.aimErr*.6;
-    inp.ax=Math.cos(a);inp.ay=Math.sin(a);
-    const reach=W.melee?meleeReach(w.t):W.range*.9;
-    if(d<reach&&ai.spot>ai.react)inp.fire=true;
-    ai.td=d;ai.tdx=dx/d;ai.tdy=dy/d;
-  }else{inp.ax=0;inp.ay=0}
-  let gx=0,gy=0;
-  const toward=(x,y)=>{const dx=x-f.x,dy=y-f.y,d=Math.hypot(dx,dy)||1;gx=dx/d;gy=dy/d;return d};
-  const zd=Math.hypot(f.x-z.x,f.y-z.y),sx=z.tx,sy=z.ty,sr=z.tr,L=ai.lootGoal;
-  if(zd>z.r-30)toward(z.x,z.y);
-  else if(t&&w.t==='fists'&&L&&L.kind==='weapon'&&Math.hypot(L.x-f.x,L.y-f.y)<ai.td+60)toward(L.x,L.y);
-  else if(t&&!(f.hp<35&&L&&L.kind==='heal')){
-    const radial=W.melee?1:(ai.td>W.pref+60?1:ai.td<W.pref-60?-.8:0),st=W.melee?.35:.75;
-    gx=ai.tdx*radial-ai.tdy*ai.strafe*st;gy=ai.tdy*radial+ai.tdx*ai.strafe*st;
-  }
-  else if(L)toward(L.x,L.y);
-  else if(Math.hypot(f.x-sx,f.y-sy)>Math.max(sr*.7,20))toward(sx,sy);
-  else{
-    if(!ai.wander||ai.wanderT<=0||d2(f.x,f.y,ai.wander.x,ai.wander.y)<40*40){
-      const a=rand(0,6.283),r=rand(0,Math.max(sr,60)*.7);
-      ai.wander={x:clamp(sx+Math.cos(a)*r,R,CFG.world-R),y:clamp(sy+Math.sin(a)*r,R,CFG.world-R)};ai.wanderT=rand(2,5);
-    }
-    toward(ai.wander.x,ai.wander.y);gx*=.6;gy*=.6;
-  }
-  if(L&&L.kind==='weapon'&&d2(f.x,f.y,L.x,L.y)<45*45&&f.slots.indexOf(null)<0){
-    inp.switchTo=slotTier(f.slots[0])<=slotTier(f.slots[1])?0:1;inp.pickupId=L.id;
-  }
-  for(const k of g.rocks){
-    const dx=f.x-k.x,dy=f.y-k.y,d=Math.hypot(dx,dy),m=k.r+R+35;
-    if(d<m&&d>0){const q=(m-d)/m*1.6;gx+=dx/d*q-dy/d*q*.6*ai.strafe;gy+=dy/d*q+dx/d*q*.6*ai.strafe}
-  }
-  if(!t){
-    if(!W.melee&&f.reloadT<=0&&w.mag<W.mag*.5&&w.res>0)inp.reload=true;
-    if(!f.heal&&(f.hp<75||f.shield<50)&&chooseHeal(f))inp.heal=true;
-  }else if(!W.melee&&f.reloadT<=0&&w.mag===0&&w.res>0)inp.reload=true;
-  inp.mx=gx;inp.my=gy;
-}
-function update(g,dt){
-  g.t+=dt;
-  for(const f of g.fighters)if(f.alive&&f.ai)botThink(g,f,dt);
-  for(const f of g.fighters)if(f.alive)stepFighter(g,f,dt);
-  const fs=g.fighters.filter(f=>f.alive),R=CFG.radius,R2=R*2,WD=CFG.world;
-  for(let i=0;i<fs.length;i++)for(let j=i+1;j<fs.length;j++){
-    const a=fs[i],b=fs[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
-    if(d<R2&&d>.01){const p=(R2-d)/2,ux=dx/d,uy=dy/d;a.x-=ux*p;a.y-=uy*p;b.x+=ux*p;b.y+=uy*p;collideRocks(g,a);collideRocks(g,b)}
-  }
-  for(let i=g.bullets.length-1;i>=0;i--){
-    const b=g.bullets[i];b.px=b.x;b.py=b.y;let dead=false;
-    const sp=Math.hypot(b.vx,b.vy);
-    for(let s=0;s<3&&!dead;s++){
-      b.x+=b.vx*dt/3;b.y+=b.vy*dt/3;b.left-=sp*dt/3;
-      if(b.left<=0){if(b.splash)explode(g,b);dead=true;break}
-      if(b.x<0||b.y<0||b.x>WD||b.y>WD){
-        if(b.bounces>0){if(b.x<0||b.x>WD)b.vx*=-1;else b.vy*=-1;b.x=clamp(b.x,0,WD);b.y=clamp(b.y,0,WD);b.bounces--;b.selfOk=true}
-        else{if(b.splash)explode(g,b);dead=true;break}
-      }
-      for(const k of g.rocks){
-        if(d2(b.x,b.y,k.x,k.y)>=k.r*k.r)continue;
-        if(b.bounces>0){
-          const dx=b.x-k.x,dy=b.y-k.y,d=Math.hypot(dx,dy)||1,nx=dx/d,ny=dy/d,dot=b.vx*nx+b.vy*ny;
-          b.vx-=2*dot*nx;b.vy-=2*dot*ny;b.x=k.x+nx*(k.r+1);b.y=k.y+ny*(k.r+1);b.bounces--;b.selfOk=true;
-        }else{if(b.splash)explode(g,b);else addFx(g,{k:'spark',x:b.x,y:b.y,t:.15,m:.15,c:'#d8d2c0'});dead=true}
-        break;
-      }
-      if(dead)break;
-      for(const f of fs){
-        if(!f.alive||(f===b.owner&&!b.selfOk)||(b.hitSet&&b.hitSet.has(f.id)))continue;
-        if(d2(b.x,b.y,f.x,f.y)>=(R+b.r)**2)continue;
-        if(b.splash){explode(g,b);dead=true;break}
-        damage(g,f,b.dmg,b.owner,b.vx/sp*90,b.vy/sp*90);
-        addFx(g,{k:'spark',x:b.x,y:b.y,t:.15,m:.15,c:b.c});
-        if(b.pierce)b.hitSet.add(f.id);else{dead=true;break}
-      }
-    }
-    if(dead)g.bullets.splice(i,1);
-  }
-  updateZone(g,dt);
-  const z=g.zone;
-  for(const f of g.fighters)if(f.alive&&d2(f.x,f.y,z.x,z.y)>z.r*z.r)damage(g,f,z.dps*dt,null,0,0,true);
-  for(let i=g.fx.length-1;i>=0;i--)if((g.fx[i].t-=dt)<=0)g.fx.splice(i,1);
-  for(const e of g.feed)e.t-=dt;
-  while(g.feed.length&&g.feed[g.feed.length-1].t<=0)g.feed.pop();
-  // the match ends when one circle is left, or when every person is out (the toughest bot left wins)
-  if(!g.over){
-    const al=g.fighters.filter(f=>f.alive);
-    if(al.length<=1||!al.some(f=>f.pid)){
-      al.sort((a,b)=>(b.hp+b.shield)-(a.hp+a.shield)).forEach((f,i)=>f.place=i+1);
-      g.over=true;g.overT=2.2;
-      const w=g.fighters.find(f=>f.place===1);
-      g.result={winner:w?{id:w.id,name:w.name,bot:!w.pid}:null};
-    }
-  }
-}
 
-/* ======================================================================
-   PICTURES SENT OVER THE NETWORK (the host packs them; everyone unpacks)
-   ====================================================================== */
-const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100;
-function packStatic(g){
-  return{gid:g.gid,w:CFG.world,mode:g.mode,rocks:g.rocks.map(k=>[r1(k.x),r1(k.y),r1(k.r)]),
-    roster:g.fighters.map(f=>[f.id,f.pid||'',f.name,f.color,f.flag||''])};
-}
-function packLoot(g){
-  return g.loot.map(l=>[l.id,l.kind==='weapon'?0:l.kind==='ammo'?1:2,l.kind==='weapon'?WK.indexOf(l.inst.t):l.kind==='heal'?HK.indexOf(l.it):0,r1(l.x),r1(l.y)]);
-}
-function packSnap(g){
-  const sl=s=>s?WK.indexOf(s.t):-1,mg=s=>s&&s.mag!=null?s.mag:0,rs=s=>s&&s.res!=null?s.res:0,z=g.zone;
-  return{gid:g.gid,t:r2(g.t),
-    z:[r1(z.x),r1(z.y),r1(z.r),r1(z.tx),r1(z.ty),r1(z.tr),ZST.indexOf(z.state),r2(z.timer)],
-    f:g.fighters.map(f=>{const a=f.slots[0],b=f.slots[1];return[f.id,r1(f.x),r1(f.y),r2(f.angle),r1(f.hp),r1(f.shield),f.alive?1:0,f.cur,sl(a),sl(b),mg(a),rs(a),mg(b),rs(b),
-      r2(Math.max(0,f.reloadT)),r2(f.reloadDur),f.perfTried?1:0,f.heal?HK.indexOf(f.heal.it):-1,f.heal?r2(f.heal.t):0,f.heal?r2(f.heal.d):0,
-      r2(Math.max(0,f.cool)),r2(Math.max(0,f.windT)),r2(Math.max(0,f.dashT)),r2(f.sawA),r1(f.sawR),r2(f.hit),f.kills,f.items.bandage,f.items.medkit,f.items.shield,
-      f.place,f.killedBy?f.killedBy.id:0,f.ack||0]}),
-    b:g.bullets.map(b=>[r1(b.x),r1(b.y),Math.round(b.vx),Math.round(b.vy),SHOTS.indexOf(b.shot),WK.indexOf(b.wk),b.r]),
-    fx:g.fx.filter(e=>e.m-e.t<.6).map(e=>{const o={...e,x:r1(e.x),y:r1(e.y),t:r2(e.t)};if(o.a!=null)o.a=r2(o.a);return o}),
-    fd:g.feed.map(e=>({id:e.id,s:e.s,k:e.k,v:e.v,t:r2(e.t)})),
-    over:g.over?g.result:null};
-}
-
-/* the copy of the arena everyone but the host draws */
+/* the copy of the arena this screen draws (from the server's pictures) */
 let VG=null;
 function viewFighter(id,pid,name,color,flag){
   return{id,pid:pid||null,name,color,flag,x:0,y:0,tx:0,ty:0,vx:0,vy:0,angle:0,ta:0,hp:100,shield:0,alive:true,cur:0,slots:[null,null],
@@ -661,14 +286,16 @@ function unpackSnap(sn){
     f.input.mx=dtS>0?f.vx/CFG.speed:0;f.input.my=dtS>0?f.vy/CFG.speed:0;
     if(f===ME)reconcile(f);
   }
-  g.bullets=sn.b.map(([x,y,vx,vy,s,w,r])=>({x,y,vx,vy,shot:SHOTS[s],c:WEAPONS[WK[w]]?WEAPONS[WK[w]].color:'#fff',r}));
-  for(const e of sn.fx)if(e.id>g.lastFx){g.fx.push({...e});g.lastFx=e.id}
+  // your own shots are drawn by this screen the moment you fire (LOC below), so the server's copies of them are skipped
+  const mine=ME?ME.id:-1;
+  g.bullets=sn.b.filter(a=>a[7]!==mine).map(([x,y,vx,vy,s,w,r])=>({x,y,vx,vy,shot:SHOTS[s],c:WEAPONS[WK[w]]?WEAPONS[WK[w]].color:'#fff',r}));
+  for(const e of sn.fx)if(e.id>g.lastFx){g.lastFx=e.id;if(e.k==='flash'&&ME&&d2(e.x,e.y,ME.x,ME.y)<130*130)continue;g.fx.push({...e})}
   g.feed=sn.fd;
   g.over=sn.over;
 }
 
 /* ======================================================================
-   YOUR OWN CIRCLE MOVES AT ONCE ON YOUR SCREEN (the host's answer then nudges it)
+   YOUR OWN CIRCLE MOVES AT ONCE ON YOUR SCREEN (the server's answer then nudges it)
    ====================================================================== */
 const PRED={ok:false,x:0,y:0,hist:[]};
 function predict(dt){
@@ -693,6 +320,49 @@ function reconcile(f){
   if(ex*ex+ey*ey>160*160){PRED.x=f.tx;PRED.y=f.ty;PRED.hist=[];return}
   const cx=ex*.5,cy=ey*.5;
   PRED.x+=cx;PRED.y+=cy;for(const h of PRED.hist){h.x+=cx;h.y+=cy}
+}
+/* your own shots fly the moment you fire; the server decides what they hit.
+   A shot is only shown when the server says you have ammo (minus shots it hasn't counted yet). */
+const LOC={bullets:[],cool:0,shots:[]};
+function localShots(dt){
+  LOC.cool-=dt;
+  const f=ME;
+  if(!f||!f.alive||!L.f||LOC.cool>0)return;
+  const w=wep(f),W=WEAPONS[w.t];
+  if(W.melee||f.heal||f.reloadT>0||f.windT>0||f.dashT>0)return;
+  LOC.shots=LOC.shots.filter(q=>q>f.ack);
+  if(w.mag-LOC.shots.length<=0)return;
+  LOC.cool=1/W.rate;LOC.shots.push(L.seq+1);
+  const R=CFG.radius,c=Math.cos(f.angle),s=Math.sin(f.angle),mz=R+W.len*.8,n=W.pellets||1;
+  for(let p=0;p<n;p++){
+    const a=f.angle+(Math.random()*2-1)*W.spread,sp=W.speed*(n>1?rand(.85,1.1):1);
+    LOC.bullets.push({x:f.x+c*mz,y:f.y+s*mz,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,left:W.range,shot:W.shot,c:W.color,
+      r:W.shot==='ball'?7:W.shot==='rocket'?6:2,bounces:W.bounces||0,pierce:!!W.pierce});
+  }
+  VG.fx.push({id:-1,k:'flash',x:f.x+c*(mz+4),y:f.y+s*(mz+4),t:.06,m:.06,c:'#fff'});
+}
+function moveLocalShots(g,dt){
+  const WD=CFG.world,R=CFG.radius;
+  LOC.bullets=LOC.bullets.filter(b=>{
+    const sp=Math.hypot(b.vx,b.vy),n=Math.max(2,Math.ceil(sp*dt/28));
+    for(let i=0;i<n;i++){
+      b.x+=b.vx*dt/n;b.y+=b.vy*dt/n;b.left-=sp*dt/n;
+      if(b.left<=0)return false;
+      if(b.x<0||b.y<0||b.x>WD||b.y>WD){
+        if(b.bounces<=0)return false;
+        if(b.x<0||b.x>WD)b.vx*=-1;else b.vy*=-1;
+        b.x=clamp(b.x,0,WD);b.y=clamp(b.y,0,WD);b.bounces--;
+      }
+      for(const k of g.rocks){
+        const dx=b.x-k.x,dy=b.y-k.y;if(dx*dx+dy*dy>=k.r*k.r)continue;
+        if(b.bounces<=0)return false;
+        const d=Math.hypot(dx,dy)||1,nx=dx/d,ny=dy/d,dot=b.vx*nx+b.vy*ny;
+        b.vx-=2*dot*nx;b.vy-=2*dot*ny;b.x=k.x+nx*(k.r+1);b.y=k.y+ny*(k.r+1);b.bounces--;break;
+      }
+      if(!b.pierce)for(const f of g.fighters)if(f!==ME&&f.alive&&d2(b.x,b.y,f.x,f.y)<(R+b.r)**2)return false;
+    }
+    return true;
+  });
 }
 /* other circles glide between pictures instead of jumping */
 function smoothOthers(g,dt){
@@ -1093,18 +763,15 @@ function renderOver(isHost){
 }
 
 /* ======================================================================
-   THE MATCH: the host simulates, everyone sends controls and draws
+   THE MATCH: the server runs it; everyone sends controls and draws
    ====================================================================== */
 const playEl = $("#play"), cv = $("#cv"), ctx = cv.getContext("2d");
 const hud = $("#hud"), swapBtn = $("#swap"), slotEls = [...document.querySelectorAll(".slot")];
-let G = null;            // the host's real game
 let MID = null;          // the match running on this screen
-let ME = null;           // your fighter (in G for the host, in VG for everyone else)
-let amHost = false, netGen = 0, overSent = false;
+let ME = null;           // your circle in VG
+let netGen = 0, fireLatch = false;
 let vw = 0, vh = 0, dpr = 1;
-const L = {mx:0,my:0,ax:0,ay:0,f:0,rl:0,hl:0,pk:0,sw:0,to:null,seq:0};  // your controls, sent to the host
-const REMOTE = {};      // host only: pid -> {inp, at}
-const SEEN = {};        // host only: pid -> counters already used
+const L = {mx:0,my:0,ax:0,ay:0,f:0,rl:0,hl:0,pk:0,sw:0,to:null,seq:0};  // your controls, sent to the server
 
 function goFull(){
   if(!(matchMedia("(pointer:coarse)").matches)) return;
@@ -1114,98 +781,49 @@ function showPlay(){
   const m = room.match;
   document.body.classList.add("playing");
   curView = "play";
-  const host = !!hostKey;
-  if(MID === m.id && amHost === host) { updateEndBtn(); return; }
+  if(MID === m.id) { updateEndBtn(); return; }
   stopMatch(true);
-  MID = m.id; amHost = host; overSent = false;
+  MID = m.id;
   Object.assign(L, {mx:0,my:0,ax:0,ay:0,f:0,rl:0,hl:0,pk:0,sw:0,to:null,seq:0});
-  for(const k in REMOTE) delete REMOTE[k];
-  for(const k in SEEN) delete SEEN[k];
-  VG = null; G = null; ME = null; PRED.ok = false;
-  if(amHost){
-    G = newGame({mode: room.mode, bots: m.bots, humans: m.humans.map(pid => ({pid, name: P(pid).name, flag: lookOf(pid)}))});
-    ME = G.fighters.find(f => f.pid === me?.pid) || null;
-    cam.x = ME ? ME.x : CFG.world/2; cam.y = ME ? ME.y : CFG.world/2;
-    hostNet(++netGen, m.id);
-  }else{
-    clientNet(++netGen, m.id);
-  }
+  VG = null; ME = null; PRED.ok = false; LOC.bullets = []; LOC.shots = []; LOC.cool = 0;
+  clientNet(++netGen, m.id);
   resize();
   updateEndBtn();
 }
 function updateEndBtn(){ $("#endBtn").hidden = !hostKey; }
 function stopMatch(keepLayer){
   netGen++;
-  if(!keepLayer){ document.body.classList.remove("playing"); MID = null; G = null; VG = null; ME = null; }
+  if(!keepLayer){ document.body.classList.remove("playing"); MID = null; VG = null; ME = null; }
 }
 function hidePlay(){ stopMatch(); }
 $("#endBtn").onclick = async () => { if(!confirm("End this match and go back to the lobby?")) return; try{ await act("tolobby"); }catch(err){ toast(err.message); } };
 
-/* host: send the picture ~20 times a second, collect everyone's controls */
-async function hostNet(gen, mid){
-  let lastLoot = "", lv = 0, lastStatic = 0;
-  while(gen === netGen){
-    const t0 = performance.now();
-    try{
-      const body = {host: 1, m: mid, pid: me?.pid, key: me?.key, hostKey, snap: packSnap(G)};
-      if(t0 - lastStatic > 2000){ body.static = packStatic(G); lastStatic = t0; }
-      const lootArr = packLoot(G), ls = JSON.stringify(lootArr);
-      if(ls !== lastLoot){ lastLoot = ls; body.loot = lootArr; body.lv = ++lv; }
-      else if(t0 - lastStatic < 30){ body.loot = lootArr; body.lv = lv; }
-      const r = await api(`/api/rooms/${code}/rt`, body);
-      if(gen !== netGen) return;
-      if(!r.inputs) return;  // no longer the host, or the match ended
-      const now = performance.now();
-      for(const [pid, v] of Object.entries(r.inputs || {})) REMOTE[pid] = {inp: v, at: now - (v.age || 0)*1000};
-      if(G.over && !overSent && G.overT <= 0) finishMatch(mid);
-    }catch(e){ await new Promise(res => setTimeout(res, 300)); }
-    await new Promise(res => setTimeout(res, Math.max(0, 50 - (performance.now() - t0))));
-  }
-}
-async function finishMatch(mid){
-  overSent = true;
-  const results = G.fighters.map(f => ({pid: f.pid || "", name: f.name, place: f.place, kills: f.kills, bot: !f.pid, flag: f.pid ? "" : f.flag}));
-  try{ await act("finish", {match: mid, results}); }catch(err){ overSent = false; }
-}
-/* everyone else: send your controls ~15 times a second, take the newest picture back */
+/* send your controls ~22 times a second, take the server's newest picture back */
 async function clientNet(gen, mid){
-  let lv = -1;
-  while(gen === netGen){
-    const t0 = performance.now();
+  // A message goes out every 45 ms without waiting for the last answer (up to 4 at once),
+  // so pictures keep coming ~20 a second even on a slow connection.
+  let lv = -1, inFlight = 0;
+  const send = async () => {
+    inFlight++;
     try{
       const body = {m: mid, pid: me?.pid, key: me?.key, have: VG ? VG.gid : null, lv};
-      if(ME){ L.seq++; body.inp = {...L}; if(PRED.ok){ PRED.hist.push({seq: L.seq, x: PRED.x, y: PRED.y}); if(PRED.hist.length > 80) PRED.hist.shift(); } }
+      if(ME){ L.seq++; body.inp = {...L, f: L.f || fireLatch ? 1 : 0}; fireLatch = false; if(PRED.ok){ PRED.hist.push({seq: L.seq, x: PRED.x, y: PRED.y}); if(PRED.hist.length > 120) PRED.hist.shift(); } }
       const r = await api(`/api/rooms/${code}/rt`, body);
       if(gen !== netGen) return;
-      if(r.static){ unpackStatic(r.static); lv = -1; ME = VG.fighters.find(f => f.pid && f.pid === me?.pid) || null; }
-      if(r.loot && VG){ unpackLoot(r.loot); lv = r.lv; }
+      if(r.static && (!VG || VG.gid !== r.static.gid)){ unpackStatic(r.static); lv = -1; ME = VG.fighters.find(f => f.pid && f.pid === me?.pid) || null; LOC.bullets = []; LOC.shots = []; }
+      if(r.loot && VG && r.lv > lv){ unpackLoot(r.loot); lv = r.lv; }
       if(r.snap && VG){
-        if(r.snap.gid !== VG.gid){ VG = null; ME = null; }  // the host started the arena over
+        if(r.snap.gid !== VG.gid){ VG = null; ME = null; lv = -1; }  // a new arena: its layout comes with the next answer
         else unpackSnap(r.snap);
       }
     }catch(e){ await new Promise(res => setTimeout(res, 300)); }
-    await new Promise(res => setTimeout(res, Math.max(0, 66 - (performance.now() - t0))));
+    finally{ inFlight--; }
+  };
+  while(gen === netGen){
+    if(inFlight < 4) send();
+    await new Promise(res => setTimeout(res, 45));
   }
 }
-/* host: put each person's latest controls on their circle */
-function applyInputs(){
-  for(const f of G.fighters){
-    if(!f.pid || !f.alive) continue;
-    let inp, age = 0;
-    if(f === ME) inp = L;
-    else{ const r = REMOTE[f.pid]; if(!r) continue; inp = r.inp; age = (performance.now() - r.at)/1000; }
-    const i = f.input, s = SEEN[f.pid] || (SEEN[f.pid] = {rl:0,hl:0,pk:0,sw:0});
-    if(age > 1.2){ i.mx = 0; i.my = 0; i.fire = false; }  // their connection dropped: stand still
-    else{ i.mx = inp.mx; i.my = inp.my; i.ax = inp.ax; i.ay = inp.ay; i.fire = !!inp.f; }
-    if(inp.rl !== s.rl){ s.rl = inp.rl; i.reload = true; }
-    if(inp.hl !== s.hl){ s.hl = inp.hl; i.heal = true; }
-    if(inp.pk !== s.pk){ s.pk = inp.pk; i.pickup = true; }
-    if(inp.sw !== s.sw){ s.sw = inp.sw; i.switchTo = inp.to; }
-    f.ack = inp.seq || 0;
-  }
-}
-function clearOneShots(){ for(const f of G.fighters) if(f.pid){ const i = f.input; i.pickup = i.reload = i.heal = false; i.switchTo = null; } }
-
 /* ---------- controls (same as the original game) ---------- */
 const keys = {}, mouse = {x:0, y:0, down:false}, touch = {move:null, aim:null, fire:null};
 let useMouse = false, isTouch = false, lastAim = [0, 0];
@@ -1292,7 +910,7 @@ function readControls(){
     }
   }else if(useMouse){ ax = mouse.x - vw/2; ay = mouse.y - vh/2; fire = mouse.down; }
   if(keys.Space) fire = true;
-  L.ax = r2(ax); L.ay = r2(ay); L.f = fire ? 1 : 0;
+  L.ax = r2(ax); L.ay = r2(ay); L.f = fire ? 1 : 0; if(fire) fireLatch = true;  // a quick tap between two messages still counts
   if(Q.reload){ L.rl++; Q.reload = false; }
   if(Q.heal){ L.hl++; Q.heal = false; }
   if(Q.pickup){ L.pk++; Q.pickup = false; }
@@ -1448,6 +1066,7 @@ function drawWorld(g){
   ctx.strokeStyle='#0d1510';ctx.lineWidth=8;ctx.strokeRect(0,0,WD,WD);
   for(const l of g.loot)if(l.x>Lf&&l.x<Rr&&l.y>T&&l.y<B)drawLoot(l,g.t);
   for(const b of g.bullets)drawBullet(b);
+  for(const b of LOC.bullets)drawBullet(b);
   for(const f of g.fighters)if(f.alive&&f.x>Lf-80&&f.x<Rr+80&&f.y>T-80&&f.y<B+80)drawFighter(f,g);
   for(const k of g.rocks){
     if(k.x+k.r<Lf||k.x-k.r>Rr||k.y+k.r<T||k.y-k.r>B)continue;
@@ -1557,28 +1176,24 @@ function feelShake(g,dt){
 }
 
 /* ---------- the frame loop ---------- */
-let last = performance.now(), acc = 0; const STEP = 1/60, wasAlive = {v:null};
+let last = performance.now(); const wasAlive = {v:null};
 function frame(now){
   const dt = Math.min(.1, (now - last)/1000); last = now;
   if(playing()){
     ctx.setTransform(dpr,0,0,dpr,0,0); ctx.fillStyle = '#14201a'; ctx.fillRect(0,0,vw,vh);
     readControls();
     let view = null;
-    if(amHost && G){
-      applyInputs();
-      acc += dt; let first = true;
-      while(acc >= STEP){ update(G, STEP); acc -= STEP; if(first){ clearOneShots(); first = false; } }
-      if(G.over) G.overT -= dt;
-      view = G;
-    }else if(VG){
+    if(VG){
       predict(dt);
       smoothOthers(VG, dt);
+      localShots(dt);
+      moveLocalShots(VG, dt);
       view = VG;
     }
     if(view){
       feelShake(view, dt);
       drawWorld(view); drawHUD(view); updateDOM(view);
-      const over = amHost ? (G.over ? G.result : null) : VG.over;
+      const over = VG.over;
       if(over){
         const w = over.winner, mineWin = w && ME && w.id === ME.id;
         setMsg(mineWin ? "Winner winner!" : w ? `${w.name} wins!` : "Match over", w && w.bot ? "The bots take this one." : "");
@@ -1591,7 +1206,7 @@ function frame(now){
       wasAlive.v = ME ? ME.alive : null;
     }else{
       hud.classList.add('hide');
-      setMsg("Dropping in…", amHost ? "" : "Getting the arena from the host");
+      setMsg("Dropping in…", "Getting the arena");
     }
   }
   requestAnimationFrame(frame);
