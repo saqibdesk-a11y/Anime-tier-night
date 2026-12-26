@@ -54,6 +54,7 @@
     "Play": "العب",
     "← Games": "← الألعاب",
     "Language": "اللغة",
+    "Move the buttons": "تحريك الأزرار",
     "Music quiz · 30-second previews": "اختبار موسيقى · مقاطع 30 ثانية",
     "4 choices (keys 1–4 work too).": "4 خيارات (أزرار 1–4 تعمل أيضاً).",
     "← Arcade": "← الألعاب",
@@ -2101,8 +2102,8 @@
   }
 
   /* ---------- Site Version, Silent Auto-Update & Major-Release "What's New" Popup ---------- */
-  const APP_VERSION = window.__AGN_VER__ || "2.12.0";
-  const CHANGELOG_VER = "2.12"; // Only bump for major feature drops — silent hotfixes never spam What's New!
+  const APP_VERSION = window.__AGN_VER__ || "2.13.0";
+  const CHANGELOG_VER = "2.13"; // Only bump for major feature drops — silent hotfixes never spam What's New!
   const CHANGELOG = {
     version: APP_VERSION,
     en: {
@@ -2110,7 +2111,7 @@
       cta: "Let's play",
       items: [
         ["🎧", "AI DJ in Guess the OP", "Type any theme, or paste a YouTube playlist, and the AI picks songs from YouTube. It remembers what you've heard, so games stop repeating. Watch the video on the reveal."],
-        ["🟢", "Circle Royale runs smoother", "New live connection: players no longer freeze, jump or vanish, and your shots land where you saw your target."],
+        ["🟢", "Circle Royale runs smoother", "New live connection: players no longer freeze, jump or vanish, and your shots land where you saw your target. Matches turn sideways on phones, and in Pro you can put every button where you like."],
         ["👤", "Silhouettes you can read", "Shadow rounds in Guess the Silhouette now show a real dark shape instead of a black box, and phone layouts are tidier in every game."],
         ["🟢", "New Game: Circle Royale", "A top-down battle royale for 1–16 friends plus bots. Every player is a round badge: your anime avatar or any country's flag. Loot up, stay in the zone, be the last circle standing."],
         ["🐟", "New Game: Go Fish", "Classic 2–8 player card table! Ask friends for matching ranks, collect sets of 4 (or Quick Pairs), tap the Pond when told Go Fish, and keep your turn if you fish your wish."],
@@ -2122,7 +2123,7 @@
       cta: "لنلعب",
       items: [
         ["🎧", "AI DJ في خمن الأوبننغ", "اكتب أي موضوع أو الصق قائمة تشغيل من يوتيوب، والذكاء الاصطناعي يختار الأغاني. يتذكر ما سمعته فلا تتكرر الأغاني، وشاهد الفيديو عند كشف الإجابة."],
-        ["🟢", "Circle Royale أكثر سلاسة", "اتصال مباشر جديد: اللاعبون لا يتجمدون ولا يقفزون ولا يختفون، وطلقاتك تصيب حيث رأيت هدفك."],
+        ["🟢", "Circle Royale أكثر سلاسة", "اتصال مباشر جديد: اللاعبون لا يتجمدون ولا يقفزون ولا يختفون، وطلقاتك تصيب حيث رأيت هدفك. المباراة تنقلب أفقياً على الهاتف، ومع «محترف» ضع كل زر أينما تريد."],
         ["👤", "ظلال واضحة", "جولات الظل تعرض الآن شكلاً داكناً حقيقياً بدل مربع أسود، والتصميم على الهاتف أرتب في كل الألعاب."],
         ["🟢", "لعبة جديدة: Circle Royale", "معركة من الأعلى لـ 1 إلى 16 صديقاً مع بوتات. كل لاعب دائرة: صورتك الأنمي أو علم أي بلد. اجمع الأسلحة، ابقَ داخل المنطقة، وكن آخر دائرة صامدة."],
         ["🐟", "لعبة جديدة: Go Fish", "طاولة ورق كلاسيكية من 2 إلى 8 لاعبين! اطلب الأوراق المتطابقة من أصدقائك، اجمع مجموعات من 4 (أو أزواج سريعة)، واسحب من البركة عند «اصطد!» — واحتفظ بدورك إذا سحبت ما طلبته."],

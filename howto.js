@@ -71,7 +71,7 @@ Draw the exact rank you asked for (<b>Fished your wish</b>) and you keep your tu
 Walk over weapons, ammo, bandages, medkits and shields to pick them up. You carry <b>2 weapons</b>; stand on another one and tap <b>Swap</b> (or press E).
 The purple <b>storm</b> closes in. Stay inside the circle or you lose health fast. The dashed ring shows where the next safe zone will be.
 # Controls
-<b>Phone:</b> left thumb moves. <b>Easy:</b> push the right stick to the edge to fire. <b>Pro:</b> drag to aim and hold FIRE.
+<b>Phone:</b> left thumb moves. <b>Easy:</b> push the right stick to the edge to fire. <b>Pro:</b> drag to aim and hold FIRE. With Pro you can also tap <b>Move the buttons</b> in the lobby to put every button, the map and the health bar where you like. Matches turn sideways by themselves.
 <b>Computer:</b> WASD to move, mouse to aim, click to fire. R reloads (press R again inside the gold part of the ring for an instant reload), H heals, 1 / 2 / Q switch weapons.
 # How to win
 Be the <b>last circle standing</b>. Out early? You watch whoever got you.`,
@@ -79,7 +79,7 @@ Be the <b>last circle standing</b>. Out early? You watch whoever got you.`,
 امشِ فوق الأسلحة والذخيرة والضمادات وحقائب الإسعاف والدروع لتأخذها. تحمل <b>سلاحين</b>؛ قف فوق سلاح آخر واضغط <b>تبديل</b> (أو E).
 <b>العاصفة</b> البنفسجية تقترب. ابقَ داخل الدائرة وإلا تخسر صحتك بسرعة. الحلقة المتقطعة تُظهر المنطقة الآمنة التالية.
 # التحكم
-<b>الهاتف:</b> الإبهام الأيسر للحركة. <b>سهل:</b> ادفع العصا اليمنى للحافة لتطلق. <b>محترف:</b> اسحب للتصويب واضغط مطولاً على FIRE.
+<b>الهاتف:</b> الإبهام الأيسر للحركة. <b>سهل:</b> ادفع العصا اليمنى للحافة لتطلق. <b>محترف:</b> اسحب للتصويب واضغط مطولاً على FIRE. ومع «محترف» اضغط <b>تحريك الأزرار</b> في الردهة لوضع كل زر والخريطة وشريط الصحة أينما تريد. المباراة تنقلب أفقياً تلقائياً.
 <b>الكمبيوتر:</b> WASD للحركة، الفأرة للتصويب، النقر للإطلاق. R لإعادة التعبئة، H للعلاج، 1 / 2 / Q لتبديل السلاح.
 # كيف تفوز
 كن <b>آخر دائرة صامدة</b>. خرجت مبكراً؟ تشاهد من هزمك.`,

@@ -121,34 +121,51 @@ html[dir="rtl"] .cr-switch:has(button.on:nth-child(2)) .cr-switch-pill{transform
 .srow .pts{font:800 13px var(--body);color:var(--muted);white-space:nowrap}
 
 /* ---------- the arena (full screen while a match runs) ---------- */
-body.playing{overflow:hidden}
-html:has(body.playing){scrollbar-gutter:auto;overflow:hidden}
-body.playing > header,body.playing .stage,body.playing .hostbar{display:none!important}
+body.playing,body.editing{overflow:hidden}
+html:has(body.playing,body.editing){scrollbar-gutter:auto;overflow:hidden}
+body.playing > header,body.playing .stage,body.playing .hostbar,body.editing > header,body.editing .stage,body.editing .hostbar{display:none!important}
 #play{position:fixed;inset:0;z-index:60;background:#14201a;display:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;color:#fff;font-family:var(--body)}
-body.playing #play{display:block}
+body.playing #play,body.editing #play{display:block}
+/* a phone held upright: the whole game is turned a quarter, so it reads right once the phone is sideways */
+#play.side{inset:auto;left:0;top:0;transform-origin:0 0;transform:rotate(90deg) translateY(-100%)}
 #play canvas{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #play button{font-family:var(--body);color:#fff;-webkit-tap-highlight-color:transparent}
 #play .hud.hide{display:none}
 #play .hud button{touch-action:none}
-#swap{position:absolute;left:50%;bottom:116px;transform:translateX(-50%);z-index:4;font:800 15px var(--body)!important;border:0;border-radius:14px;padding:11px 18px;min-height:46px;background:#ffd166;color:#3a2600!important;box-shadow:0 4px 0 #a2621a;display:none;white-space:nowrap;cursor:pointer}
+#swap{position:absolute;left:50%;bottom:calc(116px + var(--ib,0px));transform:translateX(-50%);z-index:4;font:800 15px var(--body)!important;border:0;border-radius:14px;padding:11px 18px;min-height:46px;background:#ffd166;color:#3a2600!important;box-shadow:0 4px 0 #a2621a;display:none;white-space:nowrap;cursor:pointer}
 #swap.show{display:block}
-#slots{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);display:flex;gap:8px;z-index:3}
+#slots{position:absolute;left:50%;bottom:calc(44px + var(--ib,0px));transform:translateX(-50%);display:flex;gap:8px;z-index:3}
 .slot{min-width:118px;border:2px solid rgba(255,255,255,.15);background:rgba(10,16,12,.7);border-radius:12px;padding:5px 12px;cursor:pointer;text-align:left;line-height:1.2}
 .slot.on{border-color:#ffd166}
 .slot b{display:block;font-size:14px;white-space:nowrap}
 .slot span{font-size:13px;color:#cfe3d6;white-space:nowrap}
-#acts{position:absolute;right:12px;top:50%;transform:translateY(-50%);display:none;flex-direction:column;gap:10px;z-index:3}
+#acts{position:absolute;right:calc(12px + var(--ir,0px));top:50%;transform:translateY(-50%);display:none;flex-direction:column;gap:10px;z-index:3}
 #acts button{width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:rgba(10,16,12,.6);font-size:12px;font-weight:800;line-height:1.1;padding:4px}
 #fireBtn{position:absolute;right:max(30px,7vw);bottom:118px;width:96px;height:96px;border-radius:50%;border:3px solid rgba(255,255,255,.5);background:rgba(239,71,111,.7);font:900 22px var(--display)!important;display:none;z-index:3}
 #play.touch #acts{display:flex}
 #play.touch.pro #fireBtn{display:block}
 #play.touch #slots .k{display:none}
-#endBtn{position:absolute;left:12px;bottom:12px;z-index:5;border:1px solid rgba(255,255,255,.25);background:rgba(10,16,12,.6);border-radius:999px;padding:7px 12px;font:800 12px var(--body)!important;cursor:pointer}
+#endBtn{position:absolute;left:calc(12px + var(--il,0px));bottom:calc(12px + var(--ib,0px));z-index:5;border:1px solid rgba(255,255,255,.25);background:rgba(10,16,12,.6);border-radius:999px;padding:7px 12px;font:800 12px var(--body)!important;cursor:pointer}
 #play .msg{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:6;text-align:center;pointer-events:none;width:min(90vw,420px)}
 #play .msg b{display:block;font:900 clamp(30px,8vw,48px)/1.05 var(--display);color:#ffd166;text-shadow:0 4px 0 #a2621a}
 #play .msg span{display:block;margin-top:8px;font:700 15px var(--body);color:#e9ecef;text-shadow:0 2px 6px rgba(0,0,0,.7)}
-@media(max-height:430px){#slots{bottom:36px}#swap{bottom:100px}.slot{padding:3px 10px;min-width:104px}#acts{top:144px;transform:none;flex-direction:row}#acts button{width:56px;height:56px}#fireBtn{bottom:34px;right:34px;width:84px;height:84px}}
-@media(max-width:420px){.slot{min-width:100px}}
+#play.short #slots{bottom:calc(36px + var(--ib,0px))}#play.short #swap{bottom:calc(100px + var(--ib,0px))}#play.short .slot{padding:3px 10px;min-width:104px}#play.short #acts{top:144px;transform:none;flex-direction:row}#play.short #acts button{width:56px;height:56px}#play.short #fireBtn{bottom:calc(34px + var(--ib,0px));right:calc(34px + var(--ir,0px));width:84px;height:84px}
+#play.narrow .slot{min-width:100px}
+/* your own button places (Pro): every piece is placed by its centre, see applyLayout */
+#play.custom #slots,#play.touch.custom #acts{display:contents}
+#play.custom .slot,#play.custom #acts button{position:absolute;z-index:3}
+body.editing #endBtn[hidden]{display:block!important}
+body.editing #swap{display:block}
+body.editing .hud button,body.editing #endBtn{pointer-events:none}
+.ed-item{position:absolute;z-index:8;transform:translate(-50%,-50%);border:2px dashed rgba(255,255,255,.55);border-radius:14px;touch-action:none;cursor:grab;box-sizing:border-box}
+.ed-item.on{border:2px solid #ffd166;background:rgba(255,209,102,.16);z-index:9}
+#edBar{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);z-index:10;background:rgba(10,16,12,.92);border:1px solid rgba(255,255,255,.2);border-radius:18px;padding:10px 12px;display:grid;gap:8px;justify-items:center;width:max-content;max-width:290px;touch-action:none;cursor:grab}
+#edBar i{width:38px;height:4px;border-radius:9px;background:rgba(255,255,255,.4)}
+#edBar p{margin:0;font:700 13px/1.35 var(--body);text-align:center}
+#edBar div{display:flex;gap:6px;align-items:center}
+#edBar button{min-width:44px;min-height:40px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.1);border-radius:12px;padding:6px 12px;font:800 14px var(--body);cursor:pointer}
+#edBar button.go{background:#ffd166;color:#3a2600!important;border-color:transparent}
+#edBar button:disabled{opacity:.4}
 @media (prefers-reduced-motion:reduce){.stage *{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -667,6 +684,7 @@ function renderLobby(isHost){
           <button type="button" data-ctl="easy"><span>Easy</span><small>Push the right stick to the edge to fire</small></button>
           <button type="button" data-ctl="pro"><span>Pro</span><small>Aim stays put; hold the FIRE button</small></button>
         </div>
+        <button type="button" class="btn wide" id="layBtn" style="margin-top:10px" hidden>Move the buttons</button>
         <p class="hint">On a computer: WASD to move, mouse to aim, click to fire. 1, 2 or Q switch weapons, R reloads (press R again in the gold part for an instant reload), H heals, E swaps for the weapon under you.</p>
       </div>
       <div style="display:grid;gap:10px" id="startArea"></div>
@@ -680,6 +698,7 @@ function renderLobby(isHost){
     $("#flagGrid").onclick = e => { const t = e.target.closest("[data-flag]"); if(t) setLook(t.dataset.flag); };
     $("#avBtn").onclick = () => { if(window.Avatars) Avatars.open(act); };
     $("#ctlSeg").onclick = e => { const b = e.target.closest("[data-ctl]"); if(!b) return; store("cr:ctl", b.dataset.ctl); drawCtl(); };
+    $("#layBtn").onclick = openEditor;
     lookTab = lookOf(me.pid) ? "flag" : "avatar";
     drawFlagGrid();
   }
@@ -774,6 +793,7 @@ function drawRules(isHost){
 function drawCtl(){
   const c = store("cr:ctl") === "pro" ? "pro" : "easy";
   document.querySelectorAll("#ctlSeg [data-ctl]").forEach(b => b.classList.toggle("on", b.dataset.ctl === c));
+  const lb = $("#layBtn"); if(lb) lb.hidden = c !== "pro" || !(isTouch || navigator.maxTouchPoints > 0);
 }
 
 function renderOver(isHost){
@@ -825,12 +845,21 @@ let netGen = 0, fireLatch = false;
 let vw = 0, vh = 0, dpr = 1;
 const L = {mx:0,my:0,ax:0,ay:0,f:0,rl:0,hl:0,pk:0,sw:0,to:null,seq:0};  // your controls, sent to the server
 
-function goFull(){
+async function goFull(){
   if(!(matchMedia("(pointer:coarse)").matches)) return;
-  try{ const r = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if(r && r.catch) r.catch(()=>{}); }catch(e){}
+  try{ if(!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen(); }catch(e){}
+  lockSide();
 }
+/* Asks the phone to turn the screen sideways. Phones only allow it in full screen or the installed
+   app, and iPhones never do; until it works, resize() draws the game turned a quarter instead. */
+function lockSide(){
+  if(!isTouch || !(playing() || EDIT)) return;
+  try{ const o = screen.orientation, p = o && o.lock && o.lock("landscape-primary"); if(p && p.catch) p.catch(()=>{}); }catch(e){}
+}
+function freeSide(){ try{ screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); }catch(e){} }
 function showPlay(){
   const m = room.match;
+  if(EDIT) closeEditor();
   document.body.classList.add("playing");
   curView = "play";
   if(MID === m.id) { updateEndBtn(); return; }
@@ -839,16 +868,19 @@ function showPlay(){
   Object.assign(L, {mx:0,my:0,ax:0,ay:0,f:0,rl:0,hl:0,pk:0,sw:0,to:null,seq:0});
   VG = null; ME = null; PRED.ok = false; LOC.bullets = []; LOC.shots = []; LOC.cool = 0;
   clientNet(++netGen, m.id);
-  resize();
+  resize(); lockSide();
   updateEndBtn();
 }
-function updateEndBtn(){ $("#endBtn").hidden = !hostKey; }
+function updateEndBtn(){ $("#endBtn").hidden = !hostKey; if(Date.now() - endSure > 2900) $("#endBtn").textContent = "End match"; }
 function stopMatch(keepLayer){
   netGen++;
-  if(!keepLayer){ document.body.classList.remove("playing"); MID = null; VG = null; ME = null; }
+  if(!keepLayer){ if(playing()) freeSide(); endSure = 0; document.body.classList.remove("playing"); MID = null; VG = null; ME = null; }
 }
 function hidePlay(){ stopMatch(); }
-$("#endBtn").onclick = async () => { if(!confirm("End this match and go back to the lobby?")) return; try{ await act("tolobby"); }catch(err){ toast(err.message); } };
+let endSure = 0;  // asks by itself: the browser's own box would show upright over a sideways game
+$("#endBtn").onclick = async () => {
+  if(Date.now() - endSure > 3000){ endSure = Date.now(); $("#endBtn").textContent = "Tap again to end"; setTimeout(updateEndBtn, 3000); return; }
+  endSure = 0; updateEndBtn(); try{ await act("tolobby"); }catch(err){ toast(err.message); } };
 
 /* your controls go up and pictures come down over one live connection. Where that can't get through
    (some school and office networks), the page falls back to asking the server over and over. */
@@ -937,11 +969,32 @@ let useMouse = false, isTouch = false, lastAim = [0, 0];
 const Q = {pickup:false, reload:false, heal:false, sw:null};
 const STICK = 60;
 const ctlPro = () => store("cr:ctl") === "pro";
-function resize(){ dpr = Math.min(window.devicePixelRatio || 1, 2); vw = innerWidth; vh = innerHeight; cv.width = vw*dpr; cv.height = vh*dpr; }
-addEventListener("resize", resize); resize();
-if(window.matchMedia && matchMedia("(pointer:coarse)").matches){ isTouch = true; playEl.classList.add("touch"); }
-const setTouch = () => { if(!isTouch){ isTouch = true; playEl.classList.add("touch"); } useMouse = false; };
 const playing = () => document.body.classList.contains("playing");
+let side = false, EDIT = null, LAY = null;
+const INS = {l:0, r:0, t:0, b:0};  // notch and home-bar space, as seen in the game
+const safeProbe = document.createElement("div");
+safeProbe.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;width:0;height:0;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)";
+document.body.append(safeProbe);
+function resize(){
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const W = innerWidth, H = innerHeight, turn = isTouch && H > W && (playing() || !!EDIT);
+  if(turn !== side){ side = turn; touch.move = touch.aim = touch.fire = null; }
+  vw = side ? H : W; vh = side ? W : H;
+  playEl.classList.toggle("side", side); playEl.classList.toggle("short", vh <= 430); playEl.classList.toggle("narrow", vw <= 420);
+  playEl.style.width = side ? vw + "px" : ""; playEl.style.height = side ? vh + "px" : "";
+  const c = getComputedStyle(safeProbe), [t, r, b, l] = ["Top", "Right", "Bottom", "Left"].map(k => parseFloat(c["padding" + k]) || 0);
+  Object.assign(INS, side ? {l:t, t:r, r:b, b:l} : {l, t, r, b});
+  playEl.style.setProperty("--il", INS.l + "px"); playEl.style.setProperty("--ir", INS.r + "px"); playEl.style.setProperty("--ib", INS.b + "px");
+  cv.width = vw*dpr; cv.height = vh*dpr;
+  if(EDIT && LAY && EDIT.fresh && !EDIT.moved) LAY = usualLayout();  // nothing moved yet: follow the new shape
+  applyLayout();
+  if(EDIT && LAY) drawHandles();
+}
+/* a point on the glass -> a point in the game (they differ when the game is drawn turned) */
+const spotOf = e => side ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY];
+addEventListener("resize", resize);
+if(window.matchMedia && matchMedia("(pointer:coarse)").matches){ isTouch = true; playEl.classList.add("touch"); }
+const setTouch = () => { if(!isTouch){ isTouch = true; playEl.classList.add("touch"); resize(); lockSide(); } useMouse = false; };
 addEventListener("keydown", e => {
   if(!playing() || /INPUT|TEXTAREA/.test(e.target.tagName) || e.target.isContentEditable) return;
   keys[e.code] = true;
@@ -953,14 +1006,14 @@ addEventListener("keydown", e => {
 });
 addEventListener("keyup", e => { keys[e.code] = false; });
 addEventListener("blur", () => { for(const k in keys) keys[k] = false; mouse.down = false; });
-cv.addEventListener("mousemove", e => { mouse.x = e.clientX; mouse.y = e.clientY; useMouse = true; });
-cv.addEventListener("mousedown", e => { mouse.down = true; useMouse = true; mouse.x = e.clientX; mouse.y = e.clientY; });
+cv.addEventListener("mousemove", e => { [mouse.x, mouse.y] = spotOf(e); useMouse = true; });
+cv.addEventListener("mousedown", e => { mouse.down = true; useMouse = true; [mouse.x, mouse.y] = spotOf(e); });
 addEventListener("mouseup", () => { mouse.down = false; });
 cv.addEventListener("wheel", e => { e.preventDefault(); Q.sw = "cycle"; }, {passive:false});
 cv.addEventListener("contextmenu", e => e.preventDefault());
-const mkTouch = t => ({id:t.identifier, ox:t.clientX, oy:t.clientY, x:t.clientX, y:t.clientY, dragged:false});
+const mkTouch = t => { const [x, y] = spotOf(t); return {id:t.identifier, ox:x, oy:y, x, y, dragged:false}; };
 function moveTouch(s, t, lim){
-  s.x = t.clientX; s.y = t.clientY;
+  [s.x, s.y] = spotOf(t);
   const dx = s.x - s.ox, dy = s.y - s.oy, d = Math.hypot(dx, dy);
   if(d > 10) s.dragged = true;
   if(d > lim){ s.ox = s.x - dx/d*lim; s.oy = s.y - dy/d*lim; }
@@ -968,9 +1021,10 @@ function moveTouch(s, t, lim){
 let triedFull = false;
 cv.addEventListener("touchstart", e => {
   e.preventDefault(); setTouch();
+  if(EDIT) return;
   if(!triedFull){ triedFull = true; goFull(); }
   for(const t of e.changedTouches){
-    if(t.clientX < vw/2 && !touch.move) touch.move = mkTouch(t);
+    if(spotOf(t)[0] < vw/2 && !touch.move) touch.move = mkTouch(t);
     else if(!touch.aim) touch.aim = mkTouch(t);
     else if(!touch.move) touch.move = mkTouch(t);
   }
@@ -1023,6 +1077,133 @@ function readControls(){
   if(Q.pickup){ L.pk++; Q.pickup = false; }
   if(Q.sw != null){ L.sw++; L.to = Q.sw; Q.sw = null; }
 }
+
+/* ---------- your own layout (Pro on phones): every button and read-out can be moved and resized ----------
+   Saved on this device as {id: {x, y, s}}: the centre as a share of the screen, and the size. */
+const LAY_DOM = {fire:"#fireBtn", reload:"#reloadBtn", heal:"#healBtn", slot0:'.slot[data-i="0"]', slot1:'.slot[data-i="1"]', swap:"#swap", end:"#endBtn"};
+const LAY_IDS = [...Object.keys(LAY_DOM), "map", "info", "zone", "hp"];
+LAY = store("cr:layout");
+if(!LAY || typeof LAY !== "object" || !LAY_IDS.every(id => LAY[id] && ["x", "y", "s"].every(k => Number.isFinite(LAY[id][k])))) LAY = null;
+const customOn = () => isTouch && ctlPro() && !!LAY;
+/* read-outs drawn on the canvas: their size and where they normally sit */
+function hudBox(id){
+  const pad = 14;
+  if(id === "map"){ const m = Math.min(120, vw*.26); return {w:m, h:m, x:vw - m/2 - pad - INS.r, y:pad + m/2 + INS.t}; }
+  if(id === "info") return {w:150, h:92, x:pad + INS.l + 75, y:pad + INS.t + 46};
+  if(id === "zone") return {w:180, h:26, x:vw/2, y:pad + 12 + INS.t};
+  const w = Math.min(260, vw*.6); return {w, h:22, x:vw/2, y:vh - pad - 11 - INS.b};
+}
+function sizeOf(id){
+  if(!LAY_DOM[id]) return hudBox(id);
+  const el = $(LAY_DOM[id]); return {w:el.offsetWidth || 60, h:el.offsetHeight || 46};
+}
+/* where a piece goes now; always kept on the screen, whatever phone or shape the layout came from */
+function placeOf(id){
+  const b = sizeOf(id), l = LAY[id], s = clamp(l.s, .6, 1.8), hw = Math.min(b.w*s/2, vw/2), hh = Math.min(b.h*s/2, vh/2);
+  return {x:clamp(l.x*vw, hw, vw - hw), y:clamp(l.y*vh, hh, vh - hh), s, w:b.w, h:b.h};
+}
+function hudAt(id){ return customOn() ? placeOf(id) : {...hudBox(id), s:1}; }
+function applyLayout(){
+  const on = customOn(); playEl.classList.toggle("custom", on);
+  for(const id in LAY_DOM){
+    const el = $(LAY_DOM[id]);
+    if(!on){ for(const k of ["left", "top", "right", "bottom", "transform"]) el.style[k] = ""; continue; }
+    const p = placeOf(id);
+    Object.assign(el.style, {left:p.x + "px", top:p.y + "px", right:"auto", bottom:"auto", transform:`translate(-50%,-50%) scale(${p.s})`});
+  }
+}
+function usualLayout(){
+  LAY = null; applyLayout();
+  const out = {}, box = playEl.getBoundingClientRect();
+  for(const id of LAY_IDS){
+    let x, y;
+    if(LAY_DOM[id]){
+      const r = $(LAY_DOM[id]).getBoundingClientRect(), c = {clientX:r.left + r.width/2, clientY:r.top + r.height/2};
+      [x, y] = side ? spotOf(c) : [c.clientX - box.left, c.clientY - box.top];
+    }else ({x, y} = hudBox(id));
+    out[id] = {x:x/vw, y:y/vh, s:1};
+  }
+  return out;
+}
+const SAMPLE = {fighters:Array.from({length:12}, () => ({alive:true})), over:null, fx:[], loot:[],
+  zone:{x:1000, y:1000, r:900, tx:1100, ty:900, tr:450, state:"wait", timer:24}, feed:[{s:"Luna ✕ Milo", t:9}, {s:"Dot ✕ Pebble", t:9}],
+  me:{x:1000, y:1000, alive:true, hp:80, shield:50, kills:3}};
+const edBar = document.createElement("div"); edBar.id = "edBar"; edBar.hidden = true; playEl.append(edBar);
+function openEditor(){
+  if(EDIT || playing()) return;
+  EDIT = {pick:null, full:!!document.fullscreenElement, moved:false};
+  isTouch = true; useMouse = false; playEl.classList.add("touch", "pro");
+  hud.classList.remove("hide"); domCache.clear(); setMsg("");
+  slotEls[0].innerHTML = "<b>Popper</b><span>12 / 48</span>"; slotEls[1].innerHTML = "<b>Empty</b><span>—</span>";
+  $("#reloadBtn").textContent = "Reload"; $("#healBtn").textContent = "Heal"; swapBtn.textContent = "Swap"; $("#endBtn").textContent = "End match";
+  document.body.classList.add("editing");
+  const T = (en, ar) => window.I18n ? I18n.t(en, ar) : en;
+  edBar.innerHTML = `<i></i><p>${T("Drag anything where you want it, this box too. Tap a piece to resize it.", "اسحب أي شيء إلى المكان الذي تريده، وهذا المربع أيضاً. اضغط على قطعة لتغيير حجمها.")}</p>
+    <div><button type="button" data-z="-1" aria-label="${T("Smaller", "أصغر")}">−</button><button type="button" data-z="1" aria-label="${T("Bigger", "أكبر")}">+</button><button type="button" data-reset>${T("Reset", "إعادة")}</button><button type="button" class="go" data-done>${T("Done", "تم")}</button></div>`;
+  edBar.hidden = false; edBar.style.top = edBar.style.left = "";
+  resize(); if(!LAY){ LAY = usualLayout(); EDIT.fresh = true; } applyLayout(); drawHandles();
+  goFull();
+}
+function closeEditor(){
+  if(!EDIT) return;
+  const was = EDIT; EDIT = null;
+  if(was.fresh && !was.moved){ LAY = null; }  // opened and left alone: keep following the usual places
+  store("cr:layout", LAY);
+  playEl.querySelectorAll(".ed-item").forEach(e => e.remove()); edBar.hidden = true;
+  document.body.classList.remove("editing"); domCache.clear(); swapBtn.classList.remove("show");
+  if(!room || room.phase !== "playing"){ freeSide(); if(!was.full && document.fullscreenElement) document.exitFullscreen().catch(()=>{}); }
+  resize(); updateEndBtn();
+}
+function drawHandles(){
+  for(const id of LAY_IDS){
+    let h = playEl.querySelector(`[data-ed="${id}"]`);
+    if(!h){
+      h = document.createElement("div"); h.className = "ed-item"; h.dataset.ed = id; playEl.append(h);
+      h.onpointerdown = e => {
+        e.preventDefault(); h.setPointerCapture(e.pointerId);
+        const p = placeOf(id), [x, y] = spotOf(e); EDIT.pick = id; EDIT.drag = {id, dx:p.x - x, dy:p.y - y, pointer:e.pointerId}; drawHandles();
+      };
+      h.onpointermove = e => {
+        const d = EDIT && EDIT.drag; if(!d || d.id !== id || d.pointer !== e.pointerId) return;
+        const [x, y] = spotOf(e), b = sizeOf(id), s = LAY[id].s;
+        LAY[id].x = clamp(x + d.dx, b.w*s/2, vw - b.w*s/2)/vw; LAY[id].y = clamp(y + d.dy, b.h*s/2, vh - b.h*s/2)/vh;
+        EDIT.moved = true; applyLayout(); drawHandles();
+      };
+      h.onpointerup = h.onpointercancel = () => { if(!EDIT) return; EDIT.drag = null; store("cr:layout", LAY); dodge(); };
+    }
+    const p = placeOf(id);
+    Object.assign(h.style, {left:p.x + "px", top:p.y + "px", width:Math.max(40, p.w*p.s + 8) + "px", height:Math.max(36, p.h*p.s + 8) + "px"});
+    h.classList.toggle("on", EDIT.pick === id);
+  }
+  edBar.querySelectorAll("[data-z]").forEach(b => b.disabled = !EDIT.pick);
+}
+/* the toolbar steps aside if a piece was dropped under it */
+function dodge(){
+  if(!EDIT.pick) return;
+  const p = placeOf(EDIT.pick), w = edBar.offsetWidth/2, h = edBar.offsetHeight/2;
+  if(Math.abs(p.x - edBar.offsetLeft) < w && Math.abs(p.y - edBar.offsetTop) < h) edBar.style.top = p.y > vh/2 ? "28%" : "68%";
+}
+/* and it can be dragged away itself */
+edBar.onpointerdown = e => {
+  if(e.target.closest("button")) return;
+  e.preventDefault(); edBar.setPointerCapture(e.pointerId);
+  const [x, y] = spotOf(e); edBar.drag = {dx:edBar.offsetLeft - x, dy:edBar.offsetTop - y};
+};
+edBar.onpointermove = e => {
+  if(!edBar.drag) return;
+  const [x, y] = spotOf(e), w = edBar.offsetWidth/2, h = edBar.offsetHeight/2;
+  edBar.style.left = clamp(x + edBar.drag.dx, w, vw - w) + "px"; edBar.style.top = clamp(y + edBar.drag.dy, h, vh - h) + "px";
+};
+edBar.onpointerup = edBar.onpointercancel = () => { edBar.drag = null; };
+edBar.onclick = e => {
+  const b = e.target.closest("button"); if(!b || !EDIT) return;
+  if(b.dataset.z && EDIT.pick){ const l = LAY[EDIT.pick]; l.s = Math.round(clamp(l.s + .1*b.dataset.z, .6, 1.8)*10)/10; EDIT.moved = true; applyLayout(); drawHandles(); store("cr:layout", LAY); }
+  if("reset" in b.dataset){ LAY = usualLayout(); EDIT.fresh = true; EDIT.moved = false; EDIT.pick = null; store("cr:layout", null); edBar.style.top = edBar.style.left = ""; applyLayout(); drawHandles(); }
+  if("done" in b.dataset) closeEditor();
+};
+addEventListener("keydown", e => { if(EDIT && e.code === "Escape") closeEditor(); });
+if(window.BackGuard) BackGuard.onBack(() => { if(!EDIT) return false; closeEditor(); return true; });
+resize();
 
 /* ---------- each circle's face: a flag, or the player's avatar picture ---------- */
 const faceCache = {};
@@ -1228,33 +1409,43 @@ function drawStick(s,col,ring){
   if(ring){ctx.strokeStyle='rgba(239,71,111,.5)';ctx.setLineDash([4,6]);circle(s.ox,s.oy,STICK*.8);ctx.stroke();ctx.setLineDash([])}
   ctx.fillStyle=col;circle(s.ox+x*STICK,s.oy+y*STICK,26);ctx.fill();
 }
-function drawHUD(g){
-  const p=ME,z=g.zone,pad=14;
+/* draws one read-out in its own corner-based space, wherever it was put and at whatever size */
+function hudPart(id,draw){
+  const a=hudAt(id);ctx.save();ctx.translate(a.x,a.y);ctx.scale(a.s,a.s);ctx.translate(-a.w/2,-a.h/2);draw(a.w,a.h);ctx.restore();
+}
+function drawHUD(g,p=ME){
+  const z=g.zone;
   ctx.textBaseline='middle';
-  text(`${aliveCount(g)} alive`,pad,pad+12,20,'#fff');
-  if(p)text(`${p.kills} kill${p.kills===1?'':'s'}`,pad,pad+38,16,'#ffd166');
-  else text('Watching',pad,pad+38,16,'#cfe3d6');
-  (g.feed||[]).forEach((e,i)=>{ctx.globalAlpha=clamp(e.t,0,1);const mine=ME&&(e.k===ME.id||e.v===ME.id);text(e.s,pad,pad+66+i*22,14,mine?'#ffd166':'#e9ecef',null,600);ctx.globalAlpha=1});
-  const mm=Math.min(120,vw*.26),mx=vw-mm-pad,my=pad,s=mm/CFG.world;
+  hudPart('info',()=>{
+  text(`${aliveCount(g)} alive`,0,12,20,'#fff');
+  if(p)text(`${p.kills} kill${p.kills===1?'':'s'}`,0,38,16,'#ffd166');
+  else text('Watching',0,38,16,'#cfe3d6');
+  (g.feed||[]).forEach((e,i)=>{ctx.globalAlpha=clamp(e.t,0,1);const mine=ME&&(e.k===ME.id||e.v===ME.id);text(e.s,0,66+i*22,14,mine?'#ffd166':'#e9ecef',null,600);ctx.globalAlpha=1});
+  });
+  hudPart('map',mm=>{
+  const mx=0,my=0,s=mm/CFG.world;
   ctx.fillStyle='rgba(10,20,14,.75)';ctx.fillRect(mx,my,mm,mm);
   ctx.save();ctx.beginPath();ctx.rect(mx,my,mm,mm);ctx.clip();
   if(z.r>0){ctx.strokeStyle='#c77dff';ctx.lineWidth=2;circle(mx+z.x*s,my+z.y*s,z.r*s);ctx.stroke()}
   if(z.tr>0&&z.state!=='final'){ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1;circle(mx+z.tx*s,my+z.ty*s,z.tr*s);ctx.stroke()}
-  const tg=camTarget(g);
-  if(tg){ctx.fillStyle=tg===ME?'#ffd166':'#fff';circle(mx+tg.x*s,my+tg.y*s,3.5);ctx.fill()}
+  const tg=p===SAMPLE.me?p:camTarget(g);
+  if(tg){ctx.fillStyle=tg===p?'#ffd166':'#fff';circle(mx+tg.x*s,my+tg.y*s,3.5);ctx.fill()}
   ctx.restore();ctx.strokeStyle='rgba(255,255,255,.3)';ctx.lineWidth=1.5;ctx.strokeRect(mx,my,mm,mm);
+  });
   const zt=z.state==='wait'?`Zone shrinks in ${Math.max(0,Math.ceil(z.timer))}s`:z.state==='shrink'?'Zone shrinking!':'Final zone';
-  text(zt,vw/2,pad+12,16,z.state==='wait'?'#e9ecef':'#e599f7','center');
+  hudPart('zone',(w,h)=>text(zt,w/2,h/2,16,z.state==='wait'?'#e9ecef':'#e599f7','center'));
   if(p&&p.alive&&d2(p.x,p.y,z.x,z.y)>z.r*z.r){
     const gr=ctx.createRadialGradient(vw/2,vh/2,Math.min(vw,vh)*.3,vw/2,vh/2,Math.max(vw,vh)*.7);
     gr.addColorStop(0,'rgba(122,40,200,0)');gr.addColorStop(1,'rgba(122,40,200,.5)');ctx.fillStyle=gr;ctx.fillRect(0,0,vw,vh);
-    text('Outside the zone, get back in!',vw/2,pad+38,15,'#f3d9fa','center');
+    text('Outside the zone, get back in!',vw/2,52+INS.t,15,'#f3d9fa','center');
   }
   if(p&&p.alive){
-    const bw=Math.min(260,vw*.6),bx=vw/2-bw/2,by=vh-pad-14;
+    hudPart('hp',bw=>{
+    const bx=0,by=8;
     ctx.fillStyle='rgba(0,0,0,.55)';rrect(bx,by,bw,12,6);ctx.fill();
     ctx.fillStyle=p.hp>50?'#69db7c':p.hp>25?'#ffd43b':'#ff6b6b';rrect(bx,by,Math.max(0,bw*p.hp/CFG.maxHp),12,6);ctx.fill();
     if(p.shield>0){ctx.fillStyle='#4dabf7';rrect(bx,by-7,bw*p.shield/100,5,3);ctx.fill()}
+    });
     drawStick(touch.move,'rgba(255,255,255,.55)');
     if(touch.aim){const am=stickVec(touch.aim)[2],easy=!ctlPro();drawStick(touch.aim,easy&&am>.8?'rgba(239,71,111,.9)':'rgba(255,255,255,.55)',easy)}
   }
@@ -1264,7 +1455,7 @@ const setHTML=(el,s)=>{if(domCache.get(el)!==s){domCache.set(el,s);el.innerHTML=
 function updateDOM(g){
   const p=ME,show=!!(p&&p.alive);
   hud.classList.toggle('hide',!show);
-  playEl.classList.toggle('pro',ctlPro());
+  if(playEl.classList.contains('pro')!==ctlPro()){playEl.classList.toggle('pro',ctlPro());applyLayout()}
   if(!show)return;
   slotEls.forEach((el,i)=>{
     const s=p.slots[i];el.classList.toggle('on',p.cur===i);
@@ -1303,7 +1494,13 @@ let last = performance.now(); const wasAlive = {v:null};
 function frame(now){
   requestAnimationFrame(frame);  // asked for first, so one bad frame can never freeze the game
   const dt = Math.min(.1, (now - last)/1000); last = now;
-  if(playing()){
+  if(EDIT){
+    ctx.setTransform(dpr,0,0,dpr,0,0); ctx.fillStyle = "#33503f"; ctx.fillRect(0,0,vw,vh);
+    ctx.strokeStyle = "rgba(255,255,255,.05)"; ctx.lineWidth = 1; ctx.beginPath();
+    for(let x = vw/2 % 60; x < vw; x += 60){ ctx.moveTo(x, 0); ctx.lineTo(x, vh); }
+    for(let y = vh/2 % 60; y < vh; y += 60){ ctx.moveTo(0, y); ctx.lineTo(vw, y); }
+    ctx.stroke(); drawHUD(SAMPLE, SAMPLE.me);
+  }else if(playing()){
     ctx.setTransform(dpr,0,0,dpr,0,0); ctx.fillStyle = '#14201a'; ctx.fillRect(0,0,vw,vh);
     readControls();
     let view = null;
