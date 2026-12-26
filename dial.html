@@ -266,7 +266,7 @@ function lobby(){
   const sel=(id,opts,val)=>`<select id="${id}" ${H?"":"disabled"}>${opts.map(([v,t])=>`<option value="${v}" ${String(v)===String(val)?"selected":""}>${t}</option>`).join("")}</select>`;
   $("#stage").innerHTML=`<div class="fadeup"><h1 class="title">${ps.length} player${ps.length===1?"":"s"}</h1>
     <p class="sub">Share code <b style="letter-spacing:.2em;color:var(--amber)">${room.code}</b>. Need at least 2 players.</p></div>
-    <div class="panel" style="margin-top:14px"><div class="photo-pick"><button class="face" id="photoBtn" type="button">${Avatars.src(mine)?picOf(mine):"Choose"}</button>
+    <div class="panel" style="margin-top:14px"><div class="photo-pick"><button class="face" id="photoBtn" type="button" aria-label="Choose your avatar">${Avatars.src(mine)?picOf(mine):"Choose"}</button>
       <div><b>${esc(mine.name)}</b><p class="hint">Tap to pick your avatar.</p></div></div></div>
     <div class="ring">${ps.map(pid=>`<div class="tok">${face(pid,"face")}<span class="nm">${esc(P(pid).name)}</span></div>`).join("")}</div>
     <div class="panel" style="margin-top:16px"><h2>${H?"Game settings":"Settings"}</h2>

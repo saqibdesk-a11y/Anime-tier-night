@@ -122,6 +122,7 @@ html[dir="rtl"] .cr-switch:has(button.on:nth-child(2)) .cr-switch-pill{transform
 
 /* ---------- the arena (full screen while a match runs) ---------- */
 body.playing{overflow:hidden}
+html:has(body.playing){scrollbar-gutter:auto;overflow:hidden}
 body.playing > header,body.playing .stage,body.playing .hostbar{display:none!important}
 #play{position:fixed;inset:0;z-index:60;background:#14201a;display:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;color:#fff;font-family:var(--body)}
 body.playing #play{display:block}
@@ -257,69 +258,128 @@ function viewFighter(id,pid,name,color,flag){
 function unpackStatic(st){
   CFG.world=st.w;CFG.zk=st.w/2400;
   VG={gid:st.gid,t:0,mode:st.mode,rocks:st.rocks.map(([x,y,r])=>({x,y,r})),fighters:st.roster.map(a=>viewFighter(...a)),
-    bullets:[],loot:[],fx:[],feed:[],zone:{x:st.w/2,y:st.w/2,r:st.w,tx:st.w/2,ty:st.w/2,tr:st.w,state:'wait',timer:0},lastFx:0,lastT:null,over:null};
+    bullets:[],loot:[],fx:[],feed:[],zone:{x:st.w/2,y:st.w/2,r:st.w,tx:st.w/2,ty:st.w/2,tr:st.w,state:'wait',timer:0},lastFx:0,over:null};
   VG.byId={};for(const f of VG.fighters)VG.byId[f.id]=f;
-  PRED.ok=false;PRED.hist=[];
+  PRED.ok=false;PRED.hist=[];PRED.sent.clear();resetTimeline();
 }
 function unpackLoot(arr){
   if(!VG)return;
   VG.loot=arr.map(([id,k,s,x,y])=>k===0?{id,kind:'weapon',inst:{t:WK[s]},x,y}:k===1?{id,kind:'ammo',x,y}:{id,kind:'heal',it:HK[s],x,y});
 }
-function unpackSnap(sn){
+/* Pictures arrive about 20 times a second, and never perfectly evenly. This screen keeps the last few and
+   plays them back a moment late (just enough to cover this connection's hiccups), gliding between two real
+   pictures. Nobody is ever drawn where they only might be. */
+const TL={q:[],offs:[],rt:null,delay:.12,newest:-1,at:0,n:0};
+function resetTimeline(){TL.q=[];TL.offs=[];TL.rt=null;TL.delay=.12;TL.newest=-1;TL.at=0;TL.n=0}
+const MK=(t,m,r)=>t<0?null:WEAPONS[WK[t]].melee?{t:WK[t]}:{t:WK[t],mag:m,res:r};
+function unpackSnap(sn,n){
   const g=VG;if(!g||sn.gid!==g.gid)return;
-  const dtS=g.lastT==null?0:sn.t-g.lastT;
-  if(dtS<0)return;  // an older picture arriving late
-  g.lastT=sn.t;g.t=sn.t;g.recvAt=performance.now();
-  const z=sn.z;Object.assign(g.zone,{x:z[0],y:z[1],r:z[2],tx:z[3],ty:z[4],tr:z[5],state:ZST[z[6]],timer:z[7]});
+  if(sn.t<=TL.newest)return;  // a repeat, or an older picture arriving late
+  const now=performance.now()/1000;
+  TL.newest=sn.t;TL.at=now;if(n)TL.n=n;
+  TL.offs.push(now-sn.t);if(TL.offs.length>60)TL.offs.shift();
+  sn.by={};for(const a of sn.f)sn.by[a[0]]=a;
+  sn.shots={};for(const b of sn.b)sn.shots[b[8]]=b;
+  TL.q.push(sn);if(TL.q.length>60)TL.q.splice(0,TL.q.length-60);
+  // what you need to know about yourself counts right away: ammo, items, reloading, where the server has you
+  const a=ME&&sn.by[ME.id];
+  if(a){
+    const f=ME;f.tx=a[1];f.ty=a[2];applyKit(f,a);
+    f.ack=a[32];f.ackAge=a[33]||0;reconcile(f);
+  }
+}
+function applyKit(f,a){
+  f.cur=a[7];f.slots=[MK(a[8],a[10],a[11]),MK(a[9],a[12],a[13])];
+  f.reloadT=a[14];f.reloadDur=a[15]||1;f.perfTried=!!a[16];
+  f.heal=a[17]>=0?{it:HK[a[17]],t:a[18],d:a[19]||1}:null;
+  f.cool=a[20];f.windT=a[21];f.dashT=a[22];
+  f.items={bandage:a[27],medkit:a[28],shield:a[29]};
+}
+/* a picture's moment has come on this screen: health, knockouts, sparks and the feed */
+function reachSnap(sn){
+  const g=VG;
   for(const a of sn.f){
     const f=g.byId[a[0]];if(!f)continue;
-    const nx=a[1],ny=a[2];
-    if(f.fresh||dtS<=0){f.vx=0;f.vy=0}else{f.vx=clamp((nx-f.tx)/dtS,-900,900);f.vy=clamp((ny-f.ty)/dtS,-900,900)}
-    f.tx=nx;f.ty=ny;if(f.fresh){f.x=nx;f.y=ny;f.fresh=false}
-    f.ta=a[3];f.hp=a[4];f.shield=a[5];f.alive=!!a[6];f.cur=a[7];
-    const mk=(t,m,r)=>t<0?null:WEAPONS[WK[t]].melee?{t:WK[t]}:{t:WK[t],mag:m,res:r};
-    f.slots=[mk(a[8],a[10],a[11]),mk(a[9],a[12],a[13])];
-    f.reloadT=a[14];f.reloadDur=a[15]||1;f.perfTried=!!a[16];
-    f.heal=a[17]>=0?{it:HK[a[17]],t:a[18],d:a[19]||1}:null;
-    f.cool=a[20];f.windT=a[21];f.dashT=a[22];f.sawA=a[23];f.sawR=a[24];f.hit=a[25];f.kills=a[26];
-    f.items={bandage:a[27],medkit:a[28],shield:a[29]};f.place=a[30];f.killedBy=a[31]?g.byId[a[31]]||null:null;f.ack=a[32];
-    f.input.mx=dtS>0?f.vx/CFG.speed:0;f.input.my=dtS>0?f.vy/CFG.speed:0;
-    if(f===ME)reconcile(f);
+    f.hp=a[4];f.shield=a[5];f.alive=!!a[6];f.hit=a[25];f.kills=a[26];f.place=a[30];f.killedBy=a[31]?g.byId[a[31]]||null:null;
+    if(f!==ME)applyKit(f,a);
+    if(f.fresh){f.x=f.tx=a[1];f.y=f.ty=a[2];f.angle=a[3];f.fresh=false}
   }
-  // your own shots are drawn by this screen the moment you fire (LOC below), so the server's copies of them are skipped
-  const mine=ME?ME.id:-1;
-  g.bullets=sn.b.filter(a=>a[7]!==mine).map(([x,y,vx,vy,s,w,r])=>({x,y,vx,vy,shot:SHOTS[s],c:WEAPONS[WK[w]]?WEAPONS[WK[w]].color:'#fff',r}));
-  for(const e of sn.fx)if(e.id>g.lastFx){g.lastFx=e.id;if(e.k==='flash'&&ME&&d2(e.x,e.y,ME.x,ME.y)<130*130)continue;g.fx.push({...e})}
-  g.feed=sn.fd;
-  g.over=sn.over;
+  for(const e of sn.fx)if(e.id>g.lastFx){g.lastFx=e.id;if(e.k==='flash'&&ME&&ME.alive&&d2(e.x,e.y,ME.x,ME.y)<130*130)continue;g.fx.push({...e,t:Math.max(e.t,e.m*.7)})}
+  g.feed=sn.fd.map(e=>({...e}));g.over=sn.over;
+  g.zone.state=ZST[sn.z[6]];g.zone.timer=sn.z[7];
+}
+const turn=(a,b,k)=>{const d=b-a;return a+Math.atan2(Math.sin(d),Math.cos(d))*k};
+function playTimeline(g,dt){
+  const q=TL.q;if(!q.length)return false;
+  const now=performance.now()/1000,sorted=[...TL.offs].sort((a,b)=>a-b),base=sorted[0];
+  // one picture's worth of time, plus however uneven this connection has been lately
+  const late=sorted[Math.min(sorted.length-1,Math.floor(sorted.length*.94))]-base;
+  const want=clamp(.065+late,.08,.35);
+  TL.delay+=(want-TL.delay)*Math.min(1,dt*(want>TL.delay?6:.6));
+  const goal=now-base-TL.delay;
+  if(TL.rt==null||Math.abs(goal-TL.rt)>.6)TL.rt=goal;
+  else TL.rt+=dt+clamp((goal-TL.rt)*dt*3,-dt*.5,dt*.5);  // drift gently, never jump and never run backwards
+  while(q.length&&!q[0].done&&(q[0].t<=TL.rt||g.t===0)){reachSnap(q[0]);q[0].done=true;g.t=Math.max(g.t,.001)}
+  while(q.length>1&&q[1].t<=TL.rt){q.shift();if(!q[0].done){reachSnap(q[0]);q[0].done=true}}
+  const A=q[0],B=q[1],k=B?clamp((TL.rt-A.t)/(B.t-A.t),0,1):0;
+  if(!B&&TL.rt>A.t){  // the next picture is late: coast a little in the same direction, then wait
+    const ahead=Math.min(.1,TL.rt-A.t);
+    for(const f of g.fighters){if(f===ME&&PRED.ok)continue;const a=A.by[f.id];if(!a)continue;f.x=a[1]+(f.vx||0)*ahead;f.y=a[2]+(f.vy||0)*ahead;collideRocks(g,f)}
+  }else for(const a of A.f){
+    const f=g.byId[a[0]],b=B&&B.by[a[0]];if(!f||(f===ME&&PRED.ok))continue;
+    if(!b||d2(a[1],a[2],b[1],b[2])>220*220){f.x=a[1];f.y=a[2];f.vx=f.vy=0}
+    else{f.x=lerp(a[1],b[1],k);f.y=lerp(a[2],b[2],k);f.vx=(b[1]-a[1])/(B.t-A.t);f.vy=(b[2]-a[2])/(B.t-A.t)}
+    f.angle=b?turn(a[3],b[3],k):a[3];
+  }
+  for(const a of A.f){const f=g.byId[a[0]],b=B&&B.by[a[0]];if(!f)continue;f.sawA=b?turn(a[23],b[23],k):a[23];f.sawR=b?lerp(a[24],b[24],k):a[24]}
+  const z=A.z,y=B?B.z:z;
+  Object.assign(g.zone,{x:lerp(z[0],y[0],k),y:lerp(z[1],y[1],k),r:lerp(z[2],y[2],k),tx:z[3],ty:z[4],tr:z[5]});
+  // shots fly on from their last picture; your own are drawn by this screen the moment you fire (LOC below)
+  const mine=ME?ME.id:-1,ahead=clamp(TL.rt-A.t,0,.1);
+  g.bullets=[];
+  for(const b of A.b){
+    if(b[7]===mine||(B&&!B.shots[b[8]]&&k>.6))continue;
+    g.bullets.push({x:b[0]+b[2]*ahead,y:b[1]+b[3]*ahead,vx:b[2],vy:b[3],shot:SHOTS[b[4]],c:WEAPONS[WK[b[5]]]?WEAPONS[WK[b[5]]].color:'#fff',r:b[6]});
+  }
+  return true;
 }
 
 /* ======================================================================
    YOUR OWN CIRCLE MOVES AT ONCE ON YOUR SCREEN (the server's answer then nudges it)
    ====================================================================== */
-const PRED={ok:false,x:0,y:0,hist:[]};
+const PRED={ok:false,x:0,y:0,ox:0,oy:0,hist:[],sent:new Map()};
 function predict(dt){
   const f=ME;
-  if(!f||!f.alive){PRED.ok=false;return}
-  if(!PRED.ok){PRED.x=f.tx;PRED.y=f.ty;PRED.ok=true;PRED.hist=[]}
+  if(!f||!f.alive||f.fresh){PRED.ok=false;return}
+  if(!PRED.ok){PRED.x=f.tx;PRED.y=f.ty;PRED.ox=PRED.oy=0;PRED.ok=true;PRED.hist=[]}
   const w=wep(f);
-  if(f.dashT>0){PRED.x=lerp(PRED.x,f.tx,.35);PRED.y=lerp(PRED.y,f.ty,.35)}
+  if(f.dashT>0){const k=1-Math.pow(.0001,dt);PRED.x=lerp(PRED.x,f.tx,k);PRED.y=lerp(PRED.y,f.ty,k)}
   else{
     let mx=L.mx,my=L.my;const m=Math.hypot(mx,my);if(m>1){mx/=m;my/=m}
     const spd=moveSpeed(f,w);PRED.x+=mx*spd*dt;PRED.y+=my*spd*dt;
   }
   collideRocks(VG,PRED);
-  f.x=PRED.x;f.y=PRED.y;
+  const now=performance.now();
+  PRED.hist.push({at:now,x:PRED.x,y:PRED.y});
+  while(PRED.hist.length&&PRED.hist[0].at<now-1500)PRED.hist.shift();
+  const k=Math.exp(-dt*11);PRED.ox*=k;PRED.oy*=k;  // corrections melt in instead of jerking the camera
+  f.x=PRED.x+PRED.ox;f.y=PRED.y+PRED.oy;
 }
+/* compare the server's answer with where this screen had you at that same moment, and close the gap gently */
 function reconcile(f){
   if(!PRED.ok)return;
-  const i=PRED.hist.findIndex(h=>h.seq===f.ack);
-  let ex,ey;
-  if(i>=0){const h=PRED.hist[i];ex=f.tx-h.x;ey=f.ty-h.y;PRED.hist.splice(0,i+1)}
-  else{ex=(f.tx-PRED.x)*.25;ey=(f.ty-PRED.y)*.25}
-  if(ex*ex+ey*ey>160*160){PRED.x=f.tx;PRED.y=f.ty;PRED.hist=[];return}
-  const cx=ex*.5,cy=ey*.5;
-  PRED.x+=cx;PRED.y+=cy;for(const h of PRED.hist){h.x+=cx;h.y+=cy}
+  const sent=PRED.sent.get(f.ack);if(sent==null)return;
+  for(const k of PRED.sent.keys()){if(k<f.ack)PRED.sent.delete(k);else break}
+  const at=sent+f.ackAge*1000,H=PRED.hist;
+  let i=H.length-1;while(i>0&&H[i].at>at)i--;
+  if(i<0)return;
+  const h=H[i],n=H[i+1],k=n?clamp((at-h.at)/(n.at-h.at||1),0,1):0;
+  const ex=f.tx-(n?lerp(h.x,n.x,k):h.x),ey=f.ty-(n?lerp(h.y,n.y,k):h.y),e=Math.hypot(ex,ey);
+  if(e<1.5)return;
+  if(e>220){PRED.x=f.tx;PRED.y=f.ty;PRED.ox=PRED.oy=0;PRED.hist=[];return}
+  const gain=clamp(e/90,.12,.5),cx=ex*gain,cy=ey*gain;
+  PRED.x+=cx;PRED.y+=cy;PRED.ox-=cx;PRED.oy-=cy;
+  for(const q of H){q.x+=cx;q.y+=cy}
 }
 /* your own shots fly the moment you fire; the server decides what they hit.
    A shot is only shown when the server says you have ammo (minus shots it hasn't counted yet). */
@@ -332,7 +392,7 @@ function localShots(dt){
   if(W.melee||f.heal||f.reloadT>0||f.windT>0||f.dashT>0)return;
   LOC.shots=LOC.shots.filter(q=>q>f.ack);
   if(w.mag-LOC.shots.length<=0)return;
-  LOC.cool=1/W.rate;LOC.shots.push(L.seq+1);
+  LOC.cool=Math.max(LOC.cool,-dt)+1/W.rate;LOC.shots.push(L.seq+1);
   const R=CFG.radius,c=Math.cos(f.angle),s=Math.sin(f.angle),mz=R+W.len*.8,n=W.pellets||1;
   for(let p=0;p<n;p++){
     const a=f.angle+(Math.random()*2-1)*W.spread,sp=W.speed*(n>1?rand(.85,1.1):1);
@@ -364,22 +424,14 @@ function moveLocalShots(g,dt){
     return true;
   });
 }
-/* other circles glide between pictures instead of jumping */
-function smoothOthers(g,dt){
-  const age=Math.min(.2,(performance.now()-(g.recvAt||0))/1000);
-  for(const f of g.fighters){
-    if(f===ME&&PRED.ok)continue;
-    const tx=f.tx+f.vx*age,ty=f.ty+f.vy*age;
-    if(d2(f.x,f.y,tx,ty)>250*250){f.x=tx;f.y=ty}
-    else{const k=Math.min(1,dt*14);f.x+=(tx-f.x)*k;f.y+=(ty-f.y)*k}
-    if(f===ME&&Math.hypot(L.ax,L.ay)>.05)f.angle=Math.atan2(L.ay,L.ax);
-    else{let da=f.ta-f.angle;da=Math.atan2(Math.sin(da),Math.cos(da));f.angle+=da*Math.min(1,dt*16)}
-  }
+/* everything that moves on its own between pictures */
+function animate(g,dt){
   if(ME&&PRED.ok){
     if(Math.hypot(L.ax,L.ay)>.05)ME.angle=Math.atan2(L.ay,L.ax);
     else if(Math.hypot(L.mx,L.my)>.1&&ME.dashT<=0)ME.angle=Math.atan2(L.my,L.mx);
+    if(ME.reloadT>0)ME.reloadT=Math.max(.001,ME.reloadT-dt);
+    if(ME.heal)ME.heal.t=Math.max(0,ME.heal.t-dt);
   }
-  for(const b of g.bullets){b.x+=b.vx*dt;b.y+=b.vy*dt}
   for(let i=g.fx.length-1;i>=0;i--)if((g.fx[i].t-=dt)<=0)g.fx.splice(i,1);
   for(const e of g.feed)e.t-=dt;
   g.t+=dt;if(g.zone.timer>0)g.zone.timer-=dt;
@@ -798,30 +850,85 @@ function stopMatch(keepLayer){
 function hidePlay(){ stopMatch(); }
 $("#endBtn").onclick = async () => { if(!confirm("End this match and go back to the lobby?")) return; try{ await act("tolobby"); }catch(err){ toast(err.message); } };
 
-/* send your controls ~22 times a second, take the server's newest picture back */
+/* your controls go up and pictures come down over one live connection. Where that can't get through
+   (some school and office networks), the page falls back to asking the server over and over. */
+function takePicture(r){
+  if(r.static && (!VG || VG.gid !== r.static.gid)){
+    unpackStatic(r.static);
+    ME = VG.fighters.find(f => f.pid && f.pid === me?.pid) || null; LOC.bullets = []; LOC.shots = [];
+  }
+  if(r.loot && VG && r.lv >= (VG.lv ?? -1)){ unpackLoot(r.loot); VG.lv = r.lv; }
+  if(r.snap && VG) unpackSnap(r.snap, r.n);
+}
+function controlsNow(){
+  L.seq++;
+  const now = performance.now();
+  PRED.sent.set(L.seq, now); if(PRED.sent.size > 200) PRED.sent.delete(PRED.sent.keys().next().value);
+  const inp = {...L, f: L.f || fireLatch ? 1 : 0, vt: TL.rt ? Math.round(TL.rt*1000)/1000 : 0,
+    st: TL.newest > 0 ? Math.round((TL.newest + Math.min(.25, now/1000 - TL.at))*1000)/1000 : 0};
+  fireLatch = false;
+  return inp;
+}
+const wait = ms => new Promise(res => setTimeout(res, ms));
 async function clientNet(gen, mid){
-  // A message goes out every 45 ms without waiting for the last answer (up to 4 at once),
+  let fails = 0;
+  while(gen === netGen && fails < 3 && window.WebSocket){
+    const got = await liveNet(gen, mid);
+    if(gen !== netGen || got === "end") return;
+    fails = got ? 1 : fails + 1;   // it worked and then dropped: worth trying again
+    await wait(got ? 150 : 400);
+  }
+  if(gen === netGen) askNet(gen, mid);
+}
+/* resolves true if pictures were coming, false if it never worked, "end" when the match is over */
+function liveNet(gen, mid){
+  return new Promise(done => {
+    let sock, timer = 0, guard = 0, got = false, over = false, heard = performance.now();
+    const finish = result => {
+      if(over) return;
+      over = true; clearInterval(timer); clearTimeout(guard);
+      try{ sock.close(); }catch(e){}
+      done(result);
+    };
+    try{ sock = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/rooms/${code}/live`); }
+    catch(e){ return finish(false); }
+    guard = setTimeout(() => { if(!got) finish(false); }, 5000);
+    sock.onopen = () => {
+      sock.send(JSON.stringify({m: mid, pid: me?.pid, key: me?.key}));
+      timer = setInterval(() => {
+        if(gen !== netGen) return finish(got);
+        if(got && performance.now() - heard > 4000) return finish(got);  // gone quiet: reconnect
+        if(sock.readyState !== 1 || sock.bufferedAmount > 4000) return;  // the way up is clogged: newer controls will follow
+        sock.send(JSON.stringify(ME ? {n: TL.n, inp: controlsNow()} : {n: TL.n}));
+      }, 45);
+    };
+    sock.onmessage = e => {
+      if(gen !== netGen) return finish(got);
+      heard = performance.now();
+      let r; try{ r = JSON.parse(e.data); }catch(err){ return; }
+      if(r.end) return finish("end");
+      got = true; takePicture(r);
+    };
+    sock.onclose = sock.onerror = () => finish(got);
+  });
+}
+async function askNet(gen, mid){
+  // A message goes out every 50 ms without waiting for the last answer (up to 6 at once),
   // so pictures keep coming ~20 a second even on a slow connection.
-  let lv = -1, inFlight = 0;
+  let inFlight = 0;
   const send = async () => {
     inFlight++;
     try{
-      const body = {m: mid, pid: me?.pid, key: me?.key, have: VG ? VG.gid : null, lv};
-      if(ME){ L.seq++; body.inp = {...L, f: L.f || fireLatch ? 1 : 0}; fireLatch = false; if(PRED.ok){ PRED.hist.push({seq: L.seq, x: PRED.x, y: PRED.y}); if(PRED.hist.length > 120) PRED.hist.shift(); } }
+      const body = {m: mid, pid: me?.pid, key: me?.key, have: VG ? VG.gid : null, lv: VG?.lv ?? -1};
+      if(ME) body.inp = controlsNow();
       const r = await api(`/api/rooms/${code}/rt`, body);
-      if(gen !== netGen) return;
-      if(r.static && (!VG || VG.gid !== r.static.gid)){ unpackStatic(r.static); lv = -1; ME = VG.fighters.find(f => f.pid && f.pid === me?.pid) || null; LOC.bullets = []; LOC.shots = []; }
-      if(r.loot && VG && r.lv > lv){ unpackLoot(r.loot); lv = r.lv; }
-      if(r.snap && VG){
-        if(r.snap.gid !== VG.gid){ VG = null; ME = null; lv = -1; }  // a new arena: its layout comes with the next answer
-        else unpackSnap(r.snap);
-      }
-    }catch(e){ await new Promise(res => setTimeout(res, 300)); }
+      if(gen === netGen) takePicture(r);
+    }catch(e){ await wait(300); }
     finally{ inFlight--; }
   };
   while(gen === netGen){
-    if(inFlight < 4) send();
-    await new Promise(res => setTimeout(res, 45));
+    if(inFlight < 6) send();
+    await wait(50);
   }
 }
 /* ---------- controls (same as the original game) ---------- */
@@ -924,15 +1031,27 @@ function coverCanvas(img){
   const k = Math.max(S/img.width, S/img.height), w = img.width*k, h = img.height*k;
   x.drawImage(img, (S - w)/2, (S - h)*.2, w, h); return c;
 }
+/* faces are cut into circles once and reused: clipping every circle every frame is slow on phones */
+const roundCache = new WeakMap();
+function roundFace(src){
+  let c = roundCache.get(src);
+  if(!c){
+    const S = 112; c = document.createElement("canvas"); c.width = c.height = S; const x = c.getContext("2d");
+    x.beginPath(); x.arc(S/2, S/2, S/2, 0, Math.PI*2); x.clip(); x.drawImage(src, 0, 0, S, S);
+    x.fillStyle = 'rgba(255,255,255,.22)'; x.beginPath(); x.arc(S*.325, S*.3, S*.175, 0, Math.PI*2); x.fill();
+    roundCache.set(src, c);
+  }
+  return c;
+}
 function faceOf(f){
-  if(f.flag) return Flags.canvas(f.flag, 96);
+  if(f.flag) return roundFace(Flags.canvas(f.flag, 96));
   const src = f.pid && window.Avatars && Avatars.src(room?.players?.[f.pid]);
   if(!src) return null;
   const e = faceCache[src];
   if(e) return e.c;
   faceCache[src] = {c: null};
   const img = new Image();
-  img.onload = () => { try{ faceCache[src].c = coverCanvas(img); }catch(err){} };
+  img.onload = () => { try{ faceCache[src].c = roundFace(coverCanvas(img)); }catch(err){} };
   img.src = src;
   return null;
 }
@@ -980,13 +1099,14 @@ function drawFighter(f,g){
   const R=CFG.radius,w=wep(f),W=WEAPONS[w.t],mine=f===ME;
   ctx.fillStyle='rgba(0,0,0,.25)';circle(f.x+3,f.y+5,R);ctx.fill();
   ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.angle);drawHeld(f,w,W);ctx.restore();
-  ctx.save();circle(f.x,f.y,R);ctx.clip();
   const face=faceOf(f);
   if(face)ctx.drawImage(face,f.x-R,f.y-R,R*2,R*2);
-  else{ctx.fillStyle=f.color;ctx.fillRect(f.x-R,f.y-R,R*2,R*2);ctx.fillStyle='#14201a';ctx.font='900 18px Nunito,system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText((f.name||'?')[0].toUpperCase(),f.x,f.y+1)}
-  ctx.fillStyle='rgba(255,255,255,.22)';circle(f.x-R*.35,f.y-R*.4,R*.35);ctx.fill();
-  if(f.hit>0){ctx.fillStyle='rgba(255,255,255,.65)';ctx.fillRect(f.x-R,f.y-R,R*2,R*2)}
-  ctx.restore();
+  else{
+    ctx.fillStyle=f.color;circle(f.x,f.y,R);ctx.fill();
+    ctx.fillStyle='#14201a';ctx.font='900 18px Nunito,system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText((f.name||'?')[0].toUpperCase(),f.x,f.y+1);
+    ctx.fillStyle='rgba(255,255,255,.22)';circle(f.x-R*.35,f.y-R*.4,R*.35);ctx.fill();
+  }
+  if(f.hit>0){ctx.fillStyle='rgba(255,255,255,.65)';circle(f.x,f.y,R);ctx.fill()}
   ctx.strokeStyle=mine?'#ffd166':f.pid?'#fff':f.color;ctx.lineWidth=3.5;circle(f.x,f.y,R);ctx.stroke();
   if(f.shield>0){ctx.strokeStyle='#4dabf7';ctx.lineWidth=3;ctx.beginPath();ctx.arc(f.x,f.y,R+5,-Math.PI/2,-Math.PI/2+Math.PI*2*f.shield/100);ctx.stroke()}
   if(w.t==='saws')for(let k=0;k<3;k++){const a=f.sawA+k*2.094;drawSaw(f.x+Math.cos(a)*f.sawR,f.y+Math.sin(a)*f.sawR,12,g.t*18)}
@@ -1052,9 +1172,12 @@ function camTarget(g){
   const al=g.fighters.filter(f=>f.alive);
   return al.find(f=>f.pid)||al.sort((a,b)=>b.kills-a.kills)[0]||ME||g.fighters[0];
 }
-function drawWorld(g){
+function drawWorld(g,dt){
   const tg=camTarget(g),Sc=scaleNow();
-  if(tg){cam.x=lerp(cam.x,tg.x,.15);cam.y=lerp(cam.y,tg.y,.15)}
+  if(tg){
+    if(cam.gid!==g.gid){cam.gid=g.gid;cam.x=tg.x;cam.y=tg.y}  // a new match starts on you, not on a long slide across the map
+    const k=1-Math.exp(-dt*10);cam.x=lerp(cam.x,tg.x,k);cam.y=lerp(cam.y,tg.y,k);
+  }
   const shx=(Math.random()-.5)*shake,shy=(Math.random()-.5)*shake;
   ctx.save();ctx.translate(vw/2+shx,vh/2+shy);ctx.scale(Sc,Sc);ctx.translate(-cam.x,-cam.y);
   const hw=vw/2/Sc,hh=vh/2/Sc,Lf=cam.x-hw-60,T=cam.y-hh-60,Rr=cam.x+hw+60,B=cam.y+hh+60,WD=CFG.world;
@@ -1178,21 +1301,24 @@ function feelShake(g,dt){
 /* ---------- the frame loop ---------- */
 let last = performance.now(); const wasAlive = {v:null};
 function frame(now){
+  requestAnimationFrame(frame);  // asked for first, so one bad frame can never freeze the game
   const dt = Math.min(.1, (now - last)/1000); last = now;
   if(playing()){
     ctx.setTransform(dpr,0,0,dpr,0,0); ctx.fillStyle = '#14201a'; ctx.fillRect(0,0,vw,vh);
     readControls();
     let view = null;
     if(VG){
-      predict(dt);
-      smoothOthers(VG, dt);
-      localShots(dt);
-      moveLocalShots(VG, dt);
-      view = VG;
+      if(playTimeline(VG, dt)){
+        predict(dt);
+        animate(VG, dt);
+        localShots(dt);
+        moveLocalShots(VG, dt);
+        view = VG;
+      }
     }
     if(view){
       feelShake(view, dt);
-      drawWorld(view); drawHUD(view); updateDOM(view);
+      drawWorld(view, dt); drawHUD(view); updateDOM(view);
       const over = VG.over;
       if(over){
         const w = over.winner, mineWin = w && ME && w.id === ME.id;
@@ -1209,7 +1335,6 @@ function frame(now){
       setMsg("Dropping in…", "Getting the arena");
     }
   }
-  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 

@@ -10,6 +10,7 @@ import os
 import queue
 import random
 import re
+import signal
 import string
 import threading
 import traceback
@@ -30,6 +31,7 @@ import forged_game
 import gofish_game
 import imposter_game
 import lantern_game
+import livesock
 import mask_game
 import media
 import op_game
@@ -47,7 +49,7 @@ GAMES = {
 }  # every game module has the same hooks
 
 PORT = int(os.environ.get("PORT", "8000"))
-APP_VERSION = "2.11.0"
+APP_VERSION = "2.12.0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(HERE, "rooms.json")
 TIERS = ["S", "A", "B", "C", "D", "F"]
@@ -99,15 +101,43 @@ def write_snapshot(snapshot):
     os.replace(tmp, DATA_FILE)
 
 
+_saved_text = {}  # room code -> (created, version, json text) so one busy room doesn't re-encode them all
+_write_lock = threading.Lock()
+
+
+def snapshot_rooms():
+    """All rooms as one JSON text. Only rooms that changed since the last save are encoded again, one
+    at a time, so a live Circle Royale match never waits while every old room is written out."""
+    with lock:
+        codes = list(rooms)
+    parts = []
+    for code in codes:
+        with lock:
+            room = rooms.get(code)
+            if room is None:
+                continue
+            stamp = (room.get("created"), room.get("version"))
+            kept = _saved_text.get(code)
+            if not kept or kept[0] != stamp:
+                kept = _saved_text[code] = (stamp, json.dumps(room))
+        parts.append(json.dumps(code) + ": " + kept[1])
+    for code in set(_saved_text) - set(codes):
+        _saved_text.pop(code, None)
+    return "{" + ", ".join(parts) + "}"
+
+
+def save_now():
+    with _write_lock:
+        _save_pending.clear()
+        write_snapshot(snapshot_rooms())
+
+
 def saver():
     while True:
         _save_pending.wait()
-        time.sleep(1)
-        _save_pending.clear()
-        with lock:
-            snapshot = json.dumps(rooms)
+        time.sleep(3 if REDIS_URL else 1)  # online every save sends all rooms, so gather a few changes first
         try:
-            write_snapshot(snapshot)
+            save_now()
         except Exception as e:  # keep serving; the next change retries the save
             print("Save failed:", e)
             _save_pending.set()
@@ -1210,6 +1240,7 @@ class QuietServer(ThreadingHTTPServer):
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
+    disable_nagle_algorithm = True  # small live messages leave at once instead of waiting for more
 
     def log_message(self, fmt, *args):
         pass
@@ -1364,6 +1395,16 @@ class Handler(BaseHTTPRequestHandler):
         if parts[:2] == ["api", "search"]:
             q, kind = (qs.get("q") or [""])[0].strip(), (qs.get("kind") or ["anime"])[0]
             return self.send_json({"results": search(q, 12, kind if kind in KINDS else "anime") if q else []})
+
+        # live games: one WebSocket per player (Circle Royale)
+        if len(parts) == 4 and parts[:2] == ["api", "rooms"] and parts[3] == "live":
+            code = parts[2].upper()
+            with lock:
+                room = rooms.get(code)
+                game = GAMES.get(room.get("game")) if room else None
+            if not hasattr(game, "live") or not livesock.wanted(self.headers):
+                return self.err("Not found", 404)
+            return game.live(code, livesock.LiveSocket(self))
 
         # long-poll: GET /api/rooms/CODE?v=N waits until version > N (max ~25s)
         if len(parts) == 3 and parts[:2] == ["api", "rooms"]:
@@ -1921,7 +1962,21 @@ def main():
     srv = QuietServer(("0.0.0.0", PORT), Handler)
     srv.daemon_threads = True
     print(f"Anime Tier Night running on http://localhost:{PORT}")
-    srv.serve_forever()
+
+    def stop(*_):  # Render sends this before every deploy or restart
+        raise KeyboardInterrupt
+    signal.signal(signal.SIGTERM, stop)
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        if _save_pending.is_set():
+            try:
+                save_now()
+                print("Saved rooms before stopping")
+            except Exception as e:
+                print("Last save failed:", e)
 
 
 if __name__ == "__main__":

@@ -17,11 +17,13 @@
   T.op = {
     en:`Turn up your volume — a real 30-second music clip starts playing!
 Pick <b>Anime OPs</b> (All, Shounen, Modern, Classics, Romance) OR switch to normal songs: <b>Global Pop</b>, <b>Hip-Hop</b>, <b>K-Pop</b>, <b>Rock</b>, <b>Bollywood</b>, or search any <b>Custom Artist</b>.
+Want something different every time? Choose <b>AI DJ</b> and type any theme, or paste a YouTube playlist link. The AI finds the songs, and skips ones you heard recently.
 In <b>4 Choices</b> mode, tap the right option fast (or press keys <b>1–4</b>). In <b>Type Name</b> mode, type the anime, song, or artist — small typos are forgiven!
 # How to win
 Faster correct answers earn up to <b>+1000</b> points. Answer right in a row to build a <b>Streak Bonus</b> (+150 per streak!).`,
     ar:`ارفع الصوت — سيعمل مقطع موسيقي حقيقي مدته 30 ثانية!
 اختر <b>شارات الأنمي</b> أو بدّل إلى أغاني عادية: <b>بوب عالمي</b>، <b>راب</b>، <b>كيبوب</b>، <b>روك</b>، <b>بوليوود</b>، أو ابحث عن أي <b>فنان مخصص</b>.
+تريد شيئاً مختلفاً كل مرة؟ اختر <b>دي جي الذكاء الاصطناعي</b> واكتب أي فكرة أو الصق رابط قائمة تشغيل يوتيوب، وسيجد الأغاني ويتجنب ما سمعتموه مؤخراً.
 في وضع <b>4 خيارات</b>، اضغط الإجابة الصحيحة بسرعة (أو أزرار <b>1–4</b>). في وضع <b>كتابة الاسم</b>، اكتب اسم الأنمي أو الأغنية أو الفنان — والأخطاء الإملائية البسيطة مقبولة!
 # كيف تفوز
 كلما أجبت أسرع كسبت حتى <b>+1000</b> نقطة، ومع الإجابات الصحيحة المتتالية تحصل على <b>مكافأة سلسلة</b> (+150 لكل سلسلة!).`,

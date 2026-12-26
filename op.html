@@ -59,7 +59,7 @@ select option{background:#0D1122;color:#F4F6FF}
 @media (max-width:580px){.row2{grid-template-columns:1fr}}
 
 /* Playlist grid */
-.packs{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:9px}
+.packs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(175px,46%),1fr));gap:9px}
 .pack{
   position:relative;border:1.5px solid var(--line);background:rgba(8,11,24,.62);
   border-radius:14px;padding:12px;text-align:left;display:grid;gap:4px;
@@ -79,6 +79,21 @@ select option{background:#0D1122;color:#F4F6FF}
 .pack small{font-size:12px;color:var(--muted);line-height:1.3}
 
 .chips{display:flex;flex-wrap:wrap;gap:7px}
+.pack.wide{grid-column:1/-1;border-color:color-mix(in srgb,var(--neon-violet) 45%,var(--line))}
+.pack.wide b{font-size:18px}
+.pack.wide small{font-size:13px}
+.yt{width:100%;display:grid;justify-items:center}
+.yt:empty{display:none}
+.yt iframe{width:100%;aspect-ratio:16/9;min-height:200px;border:0;border-radius:14px;background:#000}
+.setlist{max-width:660px;margin:22px auto 0;display:grid;gap:8px}
+.setlist h2{font-size:18px;margin:0 0 2px}
+.song{display:grid;grid-template-columns:46px 1fr auto;gap:12px;align-items:center;padding:8px 12px 8px 8px;border-radius:14px;background:var(--glass);border:1px solid var(--line);color:var(--fg);text-decoration:none;transition:border-color .15s}
+.song:hover{border-color:var(--neon-cyan)}
+.song img,.song .noart{width:46px;height:46px;border-radius:9px;object-fit:cover;display:grid;place-items:center;background:var(--night-3)}
+.song b,.song small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.song > span{min-width:0}
+.song small{color:var(--muted);font-size:12.5px}
+.song .go{font-size:12px;font-weight:800;color:var(--neon-cyan);white-space:nowrap}
 .chips button{border:1px solid var(--line);background:rgba(8,11,24,.6);border-radius:999px;padding:7px 14px;font-weight:700;font-size:13px;transition:all .15s}
 .chips button:hover:not(:disabled){border-color:rgba(255,255,255,.3)}
 .chips button.on{border-color:var(--neon-violet);background:rgba(192,132,252,.22);color:#F5D0FE;box-shadow:none}
@@ -195,7 +210,7 @@ select option{background:#0D1122;color:#F4F6FF}
 /* 4 Arcade Buzzer Choices */
 .qprompt{text-align:center;font-size:18px;font-weight:800;margin:4px 0 0;color:#F8FAFC}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:660px;margin:14px auto 0}
-@media (max-width:540px){.opts{grid-template-columns:1fr}}
+@media (max-width:540px){.opts{gap:8px}.opt{padding:11px 10px!important;gap:8px!important;font-size:14.5px!important;line-height:1.25;min-width:0;overflow-wrap:anywhere}}
 .opt{
   border:2px solid rgba(255,255,255,.14);background:rgba(14,19,38,.86);
   border-radius:16px;padding:14px 16px;font-weight:800;font-size:15.5px;text-align:left;
@@ -285,6 +300,7 @@ async function api(path, body){
 if(window.Juice) Juice.mountMute();
 
 const PACKS = [
+  {id:"ai", ico:"🎧", tag:"New", name:"AI DJ", sub:"Type any theme or paste a playlist link. The AI finds the songs on YouTube", wide:true},
   {id:"anime_op", ico:"⚡", tag:"Anime", name:"Anime OPs & EDs", sub:"54 iconic bangers: JJK, AoT, Naruto, Chainsaw Man & more"},
   {id:"pop", ico:"✨", tag:"Normal", name:"Global Pop", sub:"The Weeknd, Dua Lipa, Billie Eilish, Bruno Mars, Taylor Swift"},
   {id:"hiphop", ico:"🔥", tag:"Normal", name:"Hip-Hop & Rap", sub:"Kendrick, Travis Scott, Eminem, Drake, Post Malone"},
@@ -299,11 +315,19 @@ const ANIME_SUBS = [
   ["all", "All OPs"], ["shounen", "Shounen Bangers"], ["modern", "Modern (2019+)"],
   ["classic", "Classics"], ["romance", "Movies & Romance"],
 ];
+const THEMES = ["Sad anime endings", "90s anime openings", "Anime openings everyone skips", "2010s throwbacks", "TikTok hits", "Punjabi party songs", "Movie soundtracks", "Songs for a road trip"];
+const DEPTHS = [["hits", "Big hits"], ["mix", "A bit of both"], ["deep", "Deep cuts"]];
+/* songs heard in earlier games on this device, so tomorrow's game picks different ones */
+const heardList = () => { const h = store("op:heard"); return Array.isArray(h) ? h : []; };
+function rememberSong(t){
+  if(!t?.key) return;
+  store("op:heard", [...heardList().filter(h => h[0] !== t.key), [t.key, `${t.song} by ${t.artist}`]].slice(-300));
+}
 const CUSTOM_SUGGESTIONS = ["YOASOBI", "The Weeknd", "Eminem", "One Piece", "BTS", "Arijit Singh", "Linkin Park", "Studio Ghibli"];
 
 const player = $("#player");
-let vol = Number(store("op:vol"));
-if(!Number.isFinite(vol) || vol < 0 || vol > 1) vol = 0.72;
+let vol = store("op:vol");
+if(typeof vol !== "number" || !(vol >= 0 && vol <= 1)) vol = 0.72;  // nothing saved yet reads as null, which must not become 0
 player.volume = vol;
 
 let playingKey = "", needTap = false, isPlaying = false;
@@ -374,7 +398,7 @@ function home(){
   $("#stage").innerHTML = `<div class="fadeup" style="margin-top:2.5vh">
     <div class="eyebrow">Music quiz · 30-second previews</div>
     <h1 class="title">Guess the OP &amp; Songs</h1>
-    <p class="sub">Blast real 30-second previews of iconic Anime Openings—or switch to Global Pop, Hip-Hop, K-Pop, Rock, Bollywood, or any Custom Artist!</p>
+    <p class="sub">Tell the AI DJ any theme and it finds fresh songs on YouTube, or play anime openings, pop, hip-hop, K-pop, rock and Bollywood.</p>
   </div>
   <div class="row2 fadeup" style="margin-top:20px">
     <form class="panel" id="createForm"><h2>Host a music quiz</h2>
@@ -452,7 +476,9 @@ function render(){
     $("#stage").innerHTML = `<div class="fadeup" style="margin-top:11vh;text-align:center">
       <div class="vinyl-wrap" style="margin:0 auto 18px"><div class="vinyl-halo"></div><div class="vinyl"></div><span class="vinyl-note">♪</span></div>
       <h1 class="title">Cueing up the tracks…</h1>
-      <p class="sub">Fetching live 30-second previews and cover art for <b>${esc(PACK_NAME[room.settings.pack] || "Music Quiz")}</b>.</p>
+      ${room.settings.pack === "ai"
+        ? `<p class="sub">The AI DJ is digging for <b data-no-i18n="1">${esc(themeName(room.settings.theme))}</b></p><p class="hint" style="text-align:center;margin-top:6px">This can take up to a minute.</p>`
+        : `<p class="sub">Fetching live 30-second previews and cover art for <b>${esc(PACK_NAME[room.settings.pack] || "Music Quiz")}</b>.</p>`}
     </div>`;
   }
   else if(ph === "question") questionView();
@@ -461,6 +487,9 @@ function render(){
   prevPhase = ph; prevQ = room.qIndex;
   tickTimer();
 }
+
+const isLink = s => /list=[\w-]{10,}/.test(s || "");
+const themeName = s => isLink(s) ? "your YouTube playlist" : (s || "AI DJ");
 
 function gate(){
   if($("#gate")) return; curView="gate";
@@ -477,7 +506,7 @@ function gate(){
 
 function lobby(){
   // Avoid clobbering focused custom search input while host is typing
-  const focusedCust = document.activeElement && document.activeElement.id === "sCust";
+  const focusedCust = document.activeElement && /^(sCust|sTheme)$/.test(document.activeElement.id);
   if(curView === "lobby" && focusedCust) return;
   curView = "lobby";
   const s = room.settings, ps = Object.keys(room.players), mine = P(me.pid), H = !!hostKey;
@@ -490,7 +519,7 @@ function lobby(){
   ${room.loadErr ? `<div class="errbox fadeup" style="margin-top:12px">⚠️ ${esc(room.loadErr)}</div>` : ""}
   <div class="panel" style="margin-top:14px">
     <div class="photo-pick">
-      <button class="face" id="photoBtn" type="button">${Avatars.src(mine)?picOf(mine):"Choose"}</button>
+      <button class="face" id="photoBtn" type="button" aria-label="Choose your avatar">${Avatars.src(mine)?picOf(mine):"Choose"}</button>
       <div><b>${esc(mine.name)}</b><p class="hint">Tap your avatar to customize it.</p></div>
     </div>
   </div>
@@ -498,13 +527,22 @@ function lobby(){
   <div class="panel" style="margin-top:16px">
     <h2>${H ? "Choose Playlist &amp; Rules" : "Quiz Settings"}</h2>
     <div><label>Music Playlist (Anime OPs OR Normal Songs)</label>
-      <div class="packs">${PACKS.map(pk => `<button type="button" class="pack ${s.pack===pk.id?"on":""}" data-pack="${pk.id}" ${H?"":"disabled"}>
+      <div class="packs">${PACKS.map(pk => `<button type="button" class="pack ${pk.wide?"wide":""} ${s.pack===pk.id?"on":""}" data-pack="${pk.id}" ${H?"":"disabled"}>
         <div class="ptop"><span class="pico">${pk.ico}</span><span class="ptag">${pk.tag}</span></div>
         <b>${pk.name}</b><small>${pk.sub}</small></button>`).join("")}</div>
     </div>
     ${s.pack === "anime_op" ? `<div><label>Anime OP Vibe</label>
       <div class="chips">${ANIME_SUBS.map(([v,t])=>`<button type="button" class="${s.sub===v?"on":""}" data-sub="${v}" ${H?"":"disabled"}>${t}</button>`).join("")}</div>
       <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">${window.AnimeFilter ? AnimeFilter.playerButton(mine, room) + AnimeFilter.button(s, H) : ""}</div>
+    </div>` : ""}
+    ${s.pack === "ai" ? `<div class="dj">
+      <label for="sTheme">What should the AI DJ play?</label>
+      <input type="text" id="sTheme" maxlength="300" value="${esc(s.theme || "")}" ${H?"":"disabled"} placeholder="Any theme, or a YouTube playlist link">
+      ${H ? `<div class="chips" style="margin-top:8px">${THEMES.map(q=>`<button type="button" data-th="${esc(q)}">${esc(q)}</button>`).join("")}</div>` : ""}
+      <label style="margin-top:14px">How well known?</label>
+      <div class="chips">${DEPTHS.map(([v,t])=>`<button type="button" class="${s.depth===v?"on":""}" data-depth="${v}" ${H?"":"disabled"}>${t}</button>`).join("")}</div>
+      ${room.dj && !room.dj.ai ? `<p class="hint" style="margin-top:10px">The AI isn't set up on this server yet.${room.dj.yt ? " Playlist links still work." : ""}</p>`
+        : room.dj && !room.dj.yt ? `<p class="hint" style="margin-top:10px">YouTube search isn't switched on yet, so the AI picks from what it knows.</p>` : ""}
     </div>` : ""}
     ${s.pack === "custom" ? `<div><label for="sCust">Search Any Artist, Anime, or Genre</label>
       <input type="text" id="sCust" maxlength="120" value="${esc(s.custom)}" ${H?"":"disabled"} placeholder="e.g. Taylor Swift, Naruto, Eminem, Studio Ghibli, Arijit Singh">
@@ -536,6 +574,15 @@ function lobby(){
     document.querySelectorAll("[data-pack]").forEach(b => b.onclick = () => save({pack: b.dataset.pack}));
     document.querySelectorAll("[data-sub]").forEach(b => b.onclick = () => save({sub: b.dataset.sub}));
     document.querySelectorAll("[data-input]").forEach(b => b.onclick = () => save({input: b.dataset.input}));
+    document.querySelectorAll("[data-th]").forEach(b => b.onclick = () => { document.activeElement?.blur(); save({theme: b.dataset.th}); });
+    document.querySelectorAll("[data-depth]").forEach(b => b.onclick = () => save({depth: b.dataset.depth}));
+    const th = $("#sTheme");
+    if(th){
+      let t = null;
+      const send = () => { clearTimeout(t); act("settings", {theme: th.value}).catch(()=>{}); };
+      th.oninput = () => { clearTimeout(t); t = setTimeout(send, 420); };
+      th.onchange = send;
+    }
     document.querySelectorAll("[data-q]").forEach(b => b.onclick = () => save({custom: b.dataset.q}));
     $("#sRounds").onchange = e => save({rounds: Number(e.target.value)});
     $("#sSec").onchange = e => save({sec: Number(e.target.value)});
@@ -588,7 +635,7 @@ function questionView(){
   }
   curView = qKey;
 
-  const packLabel = s.pack === "custom" && s.custom ? s.custom : (PACK_NAME[s.pack] || "Music Quiz");
+  const packLabel = s.pack === "ai" ? themeName(s.theme) : s.pack === "custom" && s.custom ? s.custom : (PACK_NAME[s.pack] || "Music Quiz");
   const isAnime = t.kind === "anime_op";
   const eqHeights = [14,22,10,26,18,28,12,24,20,27,15,25,11,22,19,26,13,20];
   const LTRS = ["A", "B", "C", "D"];
@@ -656,6 +703,7 @@ function revealView(){
   if(curView === rKey) return;
   curView = rKey;
   const t = room.track || {};
+  rememberSong(t);
   const ans = room.answers || {};
   const my = ans[me.pid];
   const isAnime = t.kind === "anime_op";
@@ -686,6 +734,7 @@ function revealView(){
           ${isAnime ? `<div class="rev-artst">🎤 ${esc(t.artist)}</div>` : ""}
         </div>
       </div>
+      <div class="yt" id="ytBox">${t.video ? `<button type="button" class="btn small" id="ytBtn">▶ Watch the video</button>` : ""}</div>
       ${deckAudioBarHTML()}
     </div>
     ${s.input === "choices" ? `<div class="opts">${(t.options || []).map((opt, idx) => {
@@ -707,6 +756,22 @@ function revealView(){
   </div>`;
 
   wireDeckControls();
+  const yb = $("#ytBtn");
+  if(yb) yb.onclick = () => {
+    try{ player.pause(); }catch(e){}
+    $("#ytBox").innerHTML = `<iframe src="https://www.youtube.com/embed/${encodeURIComponent(t.video)}?autoplay=1&playsinline=1&rel=0" title="${esc(t.song)}"
+      allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+    if(hostKey && room.deadline) act("hold").catch(()=>{});  // the host is watching: don't cut everyone off
+  };
+}
+
+const ytMusic = t => t.video ? `https://music.youtube.com/watch?v=${encodeURIComponent(t.video)}` : `https://music.youtube.com/search?q=${encodeURIComponent(`${t.song} ${t.artist}`)}`;
+function setlistHTML(){
+  const l = room.setlist || [];
+  return l.length ? `<div class="setlist"><h2>Songs you heard</h2>${l.map(t => `<a class="song" href="${ytMusic(t)}" target="_blank" rel="noopener">
+    ${t.art ? `<img src="${esc(t.art)}" alt="" loading="lazy">` : `<span class="noart">♪</span>`}
+    <span data-no-i18n="1"><b>${esc(t.song)}</b><small>${esc(t.artist)}${t.anime ? ` · ${esc(t.anime)}` : ""}</small></span>
+    <span class="go">YouTube Music</span></a>`).join("")}</div>` : "";
 }
 
 function finalView(){
@@ -729,6 +794,7 @@ function finalView(){
     <div class="scores">${board.map((pid,i) => `<div class="srow ${i===0?"first":""}">
       <span class="rk">#${i+1}</span>${face(pid,"mini")}<span>${esc(P(pid).name)}</span><span></span><span class="pts">${room.scores[pid]||0}</span>
     </div>`).join("")}</div>
+    ${setlistHTML()}
   </div>`;
 }
 
@@ -737,14 +803,17 @@ function renderHostbar(){
   if(!hostKey || !room){ hb.hidden = true; return; }
   const ph = room.phase;
   if(ph === "lobby"){
-    const needCustom = room.settings.pack === "custom" && !room.settings.custom;
+    const pk = room.settings.pack, needCustom = (pk === "custom" && !room.settings.custom) || (pk === "ai" && !room.settings.theme);
     hb.innerHTML = `<button class="btn primary" id="hbStart" ${needCustom?"disabled":""}>▶ Start Music Quiz (${room.settings.rounds} songs)</button>`;
     hb.hidden = false;
     $("#hbStart").onclick = async () => {
       if(window.Juice) Juice.sfx.pop();
       // Prime audio element on user gesture so autoplay works smoothly for host
       try{ player.play().catch(()=>{}); }catch(e){}
-      try{ await act("start"); }catch(e){ toast(e.message); }
+      const typed = {};  // the last few letters may not have been saved yet
+      if($("#sTheme")) typed.theme = $("#sTheme").value;
+      if($("#sCust")) typed.custom = $("#sCust").value;
+      try{ if(Object.keys(typed).length) await act("settings", typed); await act("start", {heard: heardList()}); }catch(e){ toast(e.message); }
     };
   } else if(ph === "question"){
     hb.innerHTML = `<button class="btn" id="hbSkip">Reveal Answer Now</button>`;
@@ -752,8 +821,9 @@ function renderHostbar(){
     $("#hbSkip").onclick = () => act("skip").catch(e=>toast(e.message));
   } else if(ph === "reveal"){
     const last = room.qIndex + 1 >= room.totalTracks;
-    hb.innerHTML = `<button class="btn primary" id="hbNext">${last ? "See Final Podium →" : "Next Song →"}</button>`;
+    hb.innerHTML = `${room.deadline ? `<button class="btn" id="hbHold">Stay here</button>` : ""}<button class="btn primary" id="hbNext">${last ? "See Final Podium →" : "Next Song →"}</button>`;
     hb.hidden = false;
+    if($("#hbHold")) $("#hbHold").onclick = () => act("hold").catch(e=>toast(e.message));
     $("#hbNext").onclick = () => act("next").catch(e=>toast(e.message));
   } else if(ph === "final"){
     hb.innerHTML = `<button class="btn primary" id="hbAgain">Play Again</button>`;

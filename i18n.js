@@ -53,6 +53,7 @@
     "Play →": "العب ←",
     "Play": "العب",
     "← Games": "← الألعاب",
+    "Language": "اللغة",
     "Music quiz · 30-second previews": "اختبار موسيقى · مقاطع 30 ثانية",
     "4 choices (keys 1–4 work too).": "4 خيارات (أزرار 1–4 تعمل أيضاً).",
     "← Arcade": "← الألعاب",
@@ -66,6 +67,7 @@
     "Guess the OP & Songs": "خمّن شارات الأنمي والأغاني",
     "Music Quiz": "اختبار موسيقى",
     "Anime OPs & Normal Songs": "شارات أنمي وأغاني عادية",
+    "Tell the AI DJ any theme and it finds fresh songs on YouTube, or play anime openings, pop, hip-hop, K-pop, rock and Bollywood.": "قل لـ AI DJ أي موضوع وسيجد أغاني جديدة على يوتيوب، أو العب بشارات الأنمي والبوب والهيب هوب والكيبوب والروك وبوليوود.",
     "Blast live 30-second previews of iconic Anime Openings—or switch to Global Pop, Hip-Hop, K-Pop, Rock, Bollywood, or any Custom Artist!": "استمع لمقاطع حقيقية مدتها 30 ثانية لأشهر شارات الأنمي — أو بدّل إلى البوب العالمي، الراب، الكيبوب، الروك، بوليوود، أو أي فنان تريده!",
     "Blast real 30-second previews of iconic Anime Openings—or switch to Global Pop, Hip-Hop, K-Pop, Rock, Bollywood, or any Custom Artist!": "استمع لمقاطع حقيقية مدتها 30 ثانية لأشهر شارات الأنمي — أو بدّل إلى البوب العالمي، الراب، الكيبوب، الروك، بوليوود، أو أي فنان تريده!",
     "Last Card": "أونو",
@@ -704,6 +706,32 @@
     "e.g. Marvel, football, our school, Pakistan": "مثال: مارفل، كرة قدم، مدرستنا، أنمي",
 
     /* === Guess the OP & Songs === */
+    "AI DJ": "دي جي الذكاء الاصطناعي",
+    "New": "جديد",
+    "Type any theme or paste a playlist link. The AI finds the songs on YouTube": "اكتب أي فكرة أو الصق رابط قائمة تشغيل، والذكاء الاصطناعي يجد الأغاني على يوتيوب",
+    "What should the AI DJ play?": "ماذا يشغّل الدي جي؟",
+    "Any theme, or a YouTube playlist link": "أي فكرة، أو رابط قائمة تشغيل يوتيوب",
+    "How well known?": "ما مدى شهرتها؟",
+    "Big hits": "الأشهر",
+    "A bit of both": "مزيج",
+    "Deep cuts": "أغاني نادرة",
+    "Sad anime endings": "نهايات أنمي حزينة",
+    "90s anime openings": "شارات أنمي التسعينات",
+    "Anime openings everyone skips": "شارات يتخطاها الجميع",
+    "2010s throwbacks": "ذكريات 2010",
+    "TikTok hits": "أغاني تيك توك",
+    "Punjabi party songs": "أغاني حفلات بنجابية",
+    "Movie soundtracks": "موسيقى أفلام",
+    "Songs for a road trip": "أغاني للسفر",
+    "The AI isn't set up on this server yet.": "الذكاء الاصطناعي غير مفعّل على هذا الخادم بعد.",
+    "The AI isn't set up on this server yet. Playlist links still work.": "الذكاء الاصطناعي غير مفعّل بعد، لكن روابط قوائم التشغيل تعمل.",
+    "YouTube search isn't switched on yet, so the AI picks from what it knows.": "بحث يوتيوب غير مفعّل بعد، لذلك يختار الذكاء الاصطناعي مما يعرفه.",
+    "The AI DJ is digging for": "الدي جي يبحث عن",
+    "This can take up to a minute.": "قد يستغرق هذا حتى دقيقة.",
+    "▶ Watch the video": "▶ شاهد الفيديو",
+    "Songs you heard": "الأغاني التي سمعتموها",
+    "Type a theme for the AI DJ first.": "اكتب فكرة للدي جي أولاً.",
+    "Couldn't find enough playable songs for that. Try a broader theme.": "لم نجد أغاني كافية لهذه الفكرة. جرّب فكرة أوسع.",
     "Neon Music Quiz · 30s Live Previews": "اختبار موسيقى نيون · مقاطع 30 ثانية",
     "Sound Booth Lobby": "ردهة استوديو الموسيقى",
     "Music Playlist (Anime OPs OR Normal Songs)": "قائمة الموسيقى (شارات أنمي أو أغاني عادية)",
@@ -1815,7 +1843,7 @@
 
   function mountButton(){
     const slots = document.querySelectorAll("[data-theme-slot]");
-    const targets = slots.length ? slots : document.querySelectorAll("header.top, .bar .wrap");
+    const targets = slots.length ? slots : document.querySelectorAll(document.querySelector("header.top") ? "header.top" : ".bar .wrap, .hero");
     targets.forEach(h => {
       if(h.querySelector(":scope > .lang-btn")) return;
       const b = document.createElement("button");
@@ -1826,6 +1854,7 @@
       b.title = lang === "ar" ? "Switch to English" : "التبديل إلى العربية";
       b.setAttribute("aria-label", b.title);
       b.onclick = toggle;
+      if(h.classList.contains("hero")) b.style.cssText = "position:absolute;top:0;inset-inline-end:48px";
       const before = h.querySelector(":scope > .th-btn, :scope > #soundBtn, :scope > .timer");
       before ? h.insertBefore(b, before) : h.appendChild(b);
     });
@@ -2072,28 +2101,32 @@
   }
 
   /* ---------- Site Version, Silent Auto-Update & Major-Release "What's New" Popup ---------- */
-  const APP_VERSION = window.__AGN_VER__ || "2.11.0";
-  const CHANGELOG_VER = "2.11"; // Only bump for major feature drops — silent hotfixes never spam What's New!
+  const APP_VERSION = window.__AGN_VER__ || "2.12.0";
+  const CHANGELOG_VER = "2.12"; // Only bump for major feature drops — silent hotfixes never spam What's New!
   const CHANGELOG = {
     version: APP_VERSION,
     en: {
       title: "What's New in Game Night",
       cta: "Let's play",
       items: [
+        ["🎧", "AI DJ in Guess the OP", "Type any theme, or paste a YouTube playlist, and the AI picks songs from YouTube. It remembers what you've heard, so games stop repeating. Watch the video on the reveal."],
+        ["🟢", "Circle Royale runs smoother", "New live connection: players no longer freeze, jump or vanish, and your shots land where you saw your target."],
+        ["👤", "Silhouettes you can read", "Shadow rounds in Guess the Silhouette now show a real dark shape instead of a black box, and phone layouts are tidier in every game."],
         ["🟢", "New Game: Circle Royale", "A top-down battle royale for 1–16 friends plus bots. Every player is a round badge: your anime avatar or any country's flag. Loot up, stay in the zone, be the last circle standing."],
         ["🐟", "New Game: Go Fish", "Classic 2–8 player card table! Ask friends for matching ranks, collect sets of 4 (or Quick Pairs), tap the Pond when told Go Fish, and keep your turn if you fish your wish."],
         ["🎭", "Who Am I? made simple", "One question per turn: type it and tap Send, or ask on voice and tap Asked out loud. Friends answer Yes, No or Maybe. Guess by typing or out loud, and friends confirm it."],
-        ["🌙", "A calmer look", "The neon is gone. Soft colours, rounded text, simple game cards and four gentle themes (tap the palette button)."],
       ],
     },
     ar: {
       title: "جديد ليلة ألعاب الأنمي",
       cta: "لنلعب",
       items: [
+        ["🎧", "AI DJ في خمن الأوبننغ", "اكتب أي موضوع أو الصق قائمة تشغيل من يوتيوب، والذكاء الاصطناعي يختار الأغاني. يتذكر ما سمعته فلا تتكرر الأغاني، وشاهد الفيديو عند كشف الإجابة."],
+        ["🟢", "Circle Royale أكثر سلاسة", "اتصال مباشر جديد: اللاعبون لا يتجمدون ولا يقفزون ولا يختفون، وطلقاتك تصيب حيث رأيت هدفك."],
+        ["👤", "ظلال واضحة", "جولات الظل تعرض الآن شكلاً داكناً حقيقياً بدل مربع أسود، والتصميم على الهاتف أرتب في كل الألعاب."],
         ["🟢", "لعبة جديدة: Circle Royale", "معركة من الأعلى لـ 1 إلى 16 صديقاً مع بوتات. كل لاعب دائرة: صورتك الأنمي أو علم أي بلد. اجمع الأسلحة، ابقَ داخل المنطقة، وكن آخر دائرة صامدة."],
         ["🐟", "لعبة جديدة: Go Fish", "طاولة ورق كلاسيكية من 2 إلى 8 لاعبين! اطلب الأوراق المتطابقة من أصدقائك، اجمع مجموعات من 4 (أو أزواج سريعة)، واسحب من البركة عند «اصطد!» — واحتفظ بدورك إذا سحبت ما طلبته."],
         ["🎭", "من أنا؟ أصبحت أسهل", "سؤال واحد في كل دور: اكتبه واضغط أرسل، أو اسأله بصوتك واضغط سألت بصوتي. الأصدقاء يجيبون نعم أو لا أو ربما."],
-        ["🌙", "مظهر أهدأ", "وداعاً للنيون. ألوان ناعمة، خط دائري، بطاقات ألعاب بسيطة، وأربعة مظاهر هادئة (اضغط زر الألوان)."],
       ],
     },
   };

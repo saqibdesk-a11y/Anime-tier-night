@@ -71,6 +71,8 @@
         <span class="dots"><i style="background:${t.lantern};color:${t.lantern}"></i><i style="background:${t.gold};color:${t.gold}"></i><i style="background:${t.shrine};color:${t.shrine}"></i></span>
         <span class="info"><b>${t.name}</b><small>${t.note}</small></span></button>`).join("")}</div>
       <div class="th-sec"><h3>App &amp; Phone</h3>
+        ${window.I18n ? `<div class="th-row"><div><b>Language</b><small data-no-i18n="1">English · العربية</small></div>
+          <button type="button" class="th-pill" data-lang data-no-i18n="1">${I18n.get() === "ar" ? "English" : "العربية"}</button></div>` : ""}
         <div class="th-row"><div><b>Phone Haptics</b><small id="thHapNote">Feel crisp vibration feedback on taps &amp; turns</small></div>
           <div style="display:flex;align-items:center;gap:8px;flex:none">
             <button type="button" class="th-pill" data-haptest style="background:rgba(255,255,255,.1);color:var(--fg);border:1px solid var(--line-2);padding:6px 11px">Test</button>
@@ -127,6 +129,7 @@
         oa.setAttribute("aria-pressed", String(next));
         return;
       }
+      if(e.target.closest("[data-lang]")){ I18n.toggle(); close(); return; }
       const inst = e.target.closest("[data-install]");
       if(inst && window.AppInstall){
         const ok = await AppInstall.promptInstall();
@@ -146,11 +149,11 @@
   const ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".8" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".8" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".8" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".8" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c3.31 0 6-2.69 6-6 0-4.96-4.49-9-10-9z"/></svg>`;
   function addButtons(){
     const slots = document.querySelectorAll("[data-theme-slot]");
-    (slots.length ? slots : document.querySelectorAll("header.top, .bar .wrap, .hero")).forEach(h => {
+    (slots.length ? slots : document.querySelectorAll(document.querySelector("header.top") ? "header.top" : ".bar .wrap, .hero")).forEach(h => {
       if(h.querySelector(":scope > .th-btn")) return;
       const b = document.createElement("button"); b.className = "th-btn"; b.type = "button"; b.title = "Theme and settings"; b.setAttribute("aria-label", "Theme and settings"); b.innerHTML = ICON;
       b.onclick = open;
-      if(h.classList.contains("hero")){ b.style.cssText = "position:absolute;top:0;right:0"; if(getComputedStyle(h).position === "static") h.style.position = "relative"; }
+      if(h.classList.contains("hero")){ b.style.cssText = "position:absolute;top:0;inset-inline-end:0"; if(getComputedStyle(h).position === "static") h.style.position = "relative"; }
       const before = h.querySelector(":scope > #soundBtn, :scope > .timer");
       before ? h.insertBefore(b, before) : h.appendChild(b);
     });

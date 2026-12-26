@@ -353,3 +353,34 @@ input[type=text],input[type=number],input[type=password],input[type=search],text
   .bar .th-btn,.bar .iconbtn,.bar .rb-btn,.bar .ht-top-btn,.bar .lang-btn{width:34px!important;height:34px!important}
 }
 html[lang="ar"] .bar #copyLink::before{content:"دعوة"}
+/* Inside a room the phone bar keeps only what you need mid-game: language moves to the settings
+   sheet (palette button), which leaves room for the game's name, the code and the timer. */
+@media (max-width:480px){
+  .noren:has(.code:not([hidden]),.pill-code:not([hidden])) .lang-btn,.bar .lang-btn,.bar .acc-btn{display:none}
+  .bar .wrap{gap:8px 6px!important}
+  .bar .back{font-size:0;width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:var(--night-3);opacity:1!important}
+  .bar .back::before{content:"\2190";font-size:19px;line-height:1}
+  html[dir="rtl"] .bar .back::before{content:"\2192"}
+  .bar .code{padding:4px 9px;letter-spacing:.1em}
+  .bar .spacer{order:4}
+  .bar .timer{order:5}
+  .bar .tabs,.bar #hostBtn,.bar #roundLbl{order:6}
+}
+
+/* The prank and chat buttons sit inside the host bar instead of on top of the game. */
+.fc-fab,.pk-fab{width:50px!important;height:50px!important}
+body.has-hostbar{--chat-lift:66px}
+body.has-hostbar .hostbar{min-height:calc(62px + env(safe-area-inset-bottom,0px));align-items:center;padding:8px 76px calc(8px + env(safe-area-inset-bottom,0px))!important}
+body.has-hostbar .fc-fab,body.has-hostbar .pk-fab{bottom:calc(6px + env(safe-area-inset-bottom,0px))!important}
+@media (max-width:480px){
+  .fc-fab,.pk-fab{width:46px!important;height:46px!important}
+  body.has-hostbar .fc-fab,body.has-hostbar .pk-fab{bottom:calc(8px + env(safe-area-inset-bottom,0px))!important}
+  body.has-hostbar .hostbar{gap:6px;padding-left:66px!important;padding-right:66px!important}
+  body.has-hostbar .hostbar .btn{padding:9px 13px;font-size:13.5px;line-height:1.2}
+}
+
+/* Comfortable tap targets for the small room controls */
+.noren .code,.pill-code{min-height:32px}
+.kick,.deckchip,.back{min-height:32px}
+.kick{padding-left:10px!important;padding-right:10px!important}
+.bar .back,.hero .back{display:inline-flex;align-items:center}

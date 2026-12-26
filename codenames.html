@@ -94,8 +94,8 @@ select option{background:var(--bg2)}
 .hero-grid i.r{--to:var(--red)} .hero-grid i.b{--to:var(--blue)} .hero-grid i.n{--to:var(--neutral2)} .hero-grid i.a{--to:#111}
 @keyframes herocard{0%,35%{background:var(--card);transform:rotateY(0)}45%,85%{background:var(--to);transform:rotateY(180deg)}95%,100%{background:var(--card);transform:rotateY(360deg)}}
 .hero h1{font-size:clamp(48px,13vw,88px);line-height:1}
-.teams{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
-.team{border-radius:16px;padding:12px;display:grid;gap:10px;align-content:start;border:1px solid var(--line);position:relative;overflow:hidden}
+.teams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.team{border-radius:16px;padding:12px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-content:start;border:1px solid var(--line);position:relative;overflow:hidden}
 .team.red{background:linear-gradient(180deg,color-mix(in srgb,var(--lantern) 16%,transparent),color-mix(in srgb,var(--lantern) 3%,transparent));border-color:color-mix(in srgb,var(--lantern) 35%,transparent)}
 .team.blue{background:linear-gradient(180deg,color-mix(in srgb,var(--shrine) 16%,transparent),color-mix(in srgb,var(--shrine) 3%,transparent));border-color:color-mix(in srgb,var(--shrine) 35%,transparent)}
 .team h3{font-size:24px;display:flex;justify-content:space-between;align-items:baseline}
@@ -107,8 +107,9 @@ select option{background:var(--bg2)}
 .seat b{display:block;font-size:13px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .seat small{display:block;font-size:12px;color:var(--muted);font-weight:700}
 .seat .ai{background:var(--night-3);color:var(--gold)}
-.ops{display:grid;gap:6px}
-.op{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px;animation:fadeup .4s backwards}
+.ops{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+@media (max-width:480px){.op{gap:6px!important}.op .kick{padding:2px 4px!important}}
+.op{display:flex;min-width:0;align-items:center;gap:8px;font-weight:700;font-size:13px;animation:fadeup .4s backwards}
 .op .face{width:30px;height:30px;font-size:12px;flex:none}
 .op span:not(.face):not(.mini){overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
 .op .kick{border:0;background:none;color:var(--muted);font-size:11px;padding:2px 4px}

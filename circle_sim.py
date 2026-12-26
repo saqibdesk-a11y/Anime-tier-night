@@ -7,6 +7,7 @@ Plain Python, no dependencies.
 """
 import math
 import random
+from collections import deque
 
 RADIUS = 18
 SPEED = 240
@@ -107,17 +108,44 @@ class Game:
 class Fighter:
     __slots__ = ("id", "x", "y", "angle", "hp", "shield", "slots", "cur", "items", "reloadT", "reloadDur", "perfTried", "cool",
                  "windT", "dashT", "katHit", "kx", "ky", "heal", "sawA", "sawR", "sawCd", "alive", "pid", "name", "color", "flag",
-                 "kills", "hit", "place", "ack", "killedBy", "input", "ai")
+                 "kills", "hit", "place", "ack", "ackT", "lag", "ownLag", "killedBy", "input", "ai")
 
 
 class Bullet:
-    __slots__ = ("x", "y", "vx", "vy", "left", "dmg", "owner", "wk", "shot", "bounces", "pierce", "hitSet", "splash", "r", "selfOk")
+    __slots__ = ("x", "y", "vx", "vy", "left", "dmg", "owner", "wk", "shot", "bounces", "pierce", "hitSet", "splash", "r", "selfOk", "id", "lag")
 
 
 def add_fx(g, e):
     e["id"] = g.fxn
     g.fxn += 1
     g.fx.append(e)
+
+
+MAX_REWIND = .4  # seconds a shot may look back, so a very slow connection can't hit someone long gone
+
+
+def targets(g, by, lag):
+    """Everyone `by` could hit, as (fighter, x, y), where they stood `lag` seconds ago.
+    A player sees the others a moment late; checking their shots against that same moment means
+    what looked like a hit on their screen is a hit. Bots have no lag."""
+    back = min(lag, MAX_REWIND) / g.dt if lag > 0 else 0.0
+    k = int(back)
+    if back <= 0 or not g.hist:
+        return [(o, o.x, o.y) for o in g.fighters if o.alive]
+    mix, n = back - k, len(g.hist)
+    new = g.hist[-k] if 0 < k <= n else g.hist[0] if k > n else None
+    old = g.hist[-(k + 1)] if k + 1 <= n else g.hist[0]
+    out = []
+    for i, o in enumerate(g.fighters):
+        if not o.alive:
+            continue
+        if o is by:
+            out.append((o, o.x, o.y))
+            continue
+        ax, ay = new[i] if new else (o.x, o.y)
+        bx, by_ = old[i]
+        out.append((o, ax + (bx - ax) * mix, ay + (by_ - ay) * mix))
+    return out
 
 
 def new_game(mode, humans, bots):
@@ -129,6 +157,7 @@ def new_game(mode, humans, bots):
     W, R, M, k2 = g.W, RADIUS, MODES.get(mode) or MODES["guns"], g.zk * g.zk
     g.t, g.mode, g.fighters, g.bullets, g.loot, g.rocks, g.feed, g.fx = 0.0, mode, [], [], [], [], [], []
     g.over, g.overT, g.result, g.nid, g.fxn, g.feedn = False, 0.0, None, 1, 1, 1
+    g.lootv, g.bid, g.dt, g.hist = 0, 1, 1 / 20, deque(maxlen=12)  # hist: where everyone stood in the last few steps
     g.gid = "%07x" % random.getrandbits(28)
     for _ in range(round(38 * k2)):
         r = rand(30, 85)
@@ -194,6 +223,7 @@ def make_fighter(g, s, pid, name, color, flag):
     f.katHit, f.kx, f.ky, f.heal, f.sawA, f.sawR, f.sawCd = None, 0.0, 0.0, None, rand(0, 6), 52.0, {}
     f.alive, f.pid, f.name, f.color, f.flag = True, pid, name, color, flag
     f.kills, f.hit, f.place, f.ack, f.killedBy = 0, 0.0, 0, 0, None
+    f.ackT, f.lag, f.ownLag = 0.0, 0.0, 0.0
     f.input = {"mx": 0.0, "my": 0.0, "ax": 0.0, "ay": 0.0, "fire": False, "pickup": False, "pickupId": None,
                "reload": False, "heal": False, "switchTo": None}
     f.ai = None if pid else {"thinkT": 0.0, "target": None, "threat": None, "spot": 0.0, "react": rand(.45, .9),
@@ -273,6 +303,7 @@ def damage(g, t, amt, by, kx, ky, raw=False):
         def drop(l):
             l.update(id=g.nid, x=t.x + rand(-26, 26), y=t.y + rand(-26, 26))
             g.nid += 1
+            g.lootv += 1
             g.loot.append(l)
 
         for s2 in t.slots:
@@ -333,6 +364,8 @@ def shoot(g, f, W, key):
         b.splash = W.get("splash", 0)
         b.r = 7 if W["shot"] == "ball" else 6 if W["shot"] == "rocket" else 2
         b.selfOk = False
+        b.id, b.lag = g.bid, f.lag
+        g.bid += 1
         g.bullets.append(b)
     add_fx(g, {"k": "flash", "x": f.x + c * (mz + 4), "y": f.y + s * (mz + 4), "t": .06, "m": .06, "c": "#fff"})
     if W["shot"] == "rocket":
@@ -355,10 +388,10 @@ def explode(g, b):
 
 
 def melee_arc(g, f, W, reach, arc, once):
-    for o in g.fighters:
-        if o is f or not o.alive or (once is not None and o.id in once):
+    for o, ox, oy in targets(g, f, f.lag):
+        if o is f or (once is not None and o.id in once):
             continue
-        dx, dy = o.x - f.x, o.y - f.y
+        dx, dy = ox - f.x, oy - f.y
         d = math.hypot(dx, dy) or 1
         if d > RADIUS * 2 + reach:
             continue
@@ -388,10 +421,10 @@ def melee_attack(g, f, w, W):
 
 def hammer_slam(g, f, W):
     cx, cy = f.x + math.cos(f.angle) * 40, f.y + math.sin(f.angle) * 40
-    for o in g.fighters:
-        if o is f or not o.alive:
+    for o, ox, oy in targets(g, f, f.lag):
+        if o is f:
             continue
-        dx, dy = o.x - cx, o.y - cy
+        dx, dy = ox - cx, oy - cy
         d = math.hypot(dx, dy) or 1
         if d < W["aoe"] + RADIUS:
             damage(g, o, W["dmg"], f, dx / d * W["knock"], dy / d * W["knock"])
@@ -400,15 +433,16 @@ def hammer_slam(g, f, W):
 
 def saw_tick(g, f, W, dt, rev):
     f.sawA += dt * (11 if rev else 6)
-    f.sawR = lerp(f.sawR, W["orbit"] * (1.35 if rev else 1), .2)
-    for k in range(3):
+    f.sawR = lerp(f.sawR, W["orbit"] * (1.35 if rev else 1), .28)
+    near = [t for t in targets(g, f, f.lag) if t[0] is not f and abs(t[1] - f.x) < 110 and abs(t[2] - f.y) < 110]
+    for k in range(3 if near else 0):
         a = f.sawA + k * 2.094
         bx, by = f.x + math.cos(a) * f.sawR, f.y + math.sin(a) * f.sawR
-        for o in g.fighters:
-            if o is f or not o.alive or f.sawCd.get(o.id, 0) > g.t:
+        for o, ox, oy in near:
+            if not o.alive or f.sawCd.get(o.id, 0) > g.t:
                 continue
-            if d2(bx, by, o.x, o.y) < (RADIUS + 11) ** 2:
-                dx, dy = o.x - f.x, o.y - f.y
+            if d2(bx, by, ox, oy) < (RADIUS + 11) ** 2:
+                dx, dy = ox - f.x, oy - f.y
                 d = math.hypot(dx, dy) or 1
                 damage(g, o, W["dmg"], f, dx / d * W["knock"], dy / d * W["knock"])
                 f.sawCd[o.id] = g.t + .3
@@ -456,6 +490,8 @@ def step_fighter(g, f, dt):
     spd = move_speed(f, w)
     if f.dashT > 0 and w["t"] == "katana":
         f.dashT -= dt
+        if f.dashT < .001:  # rounding dust must not add a whole extra step of dash
+            f.dashT = 0.0
         f.x += math.cos(f.angle) * W["dash"] * dt
         f.y += math.sin(f.angle) * W["dash"] * dt
         melee_arc(g, f, W, W["reach"], 1.2, f.katHit)
@@ -485,7 +521,7 @@ def step_fighter(g, f, dt):
             if f.reloadT > 0:
                 if not f.perfTried:
                     f.perfTried = True
-                    p = 1 - f.reloadT / f.reloadDur
+                    p = 1 - (f.reloadT + f.ownLag) / f.reloadDur  # judged by the bar they were looking at
                     if PERF[0] <= p <= PERF[1]:
                         finish_reload(f)
                         fx_text(g, f, "Perfect!", "#ffd166")
@@ -518,11 +554,11 @@ def step_fighter(g, f, dt):
     if inp["fire"] and f.cool <= 0 and not f.heal and f.windT <= 0 and f.dashT <= 0:
         if W.get("melee"):
             if w["t"] != "saws":
-                f.cool = 1 / W["rate"]
+                f.cool = max(f.cool, -dt) + 1 / W["rate"]
                 melee_attack(g, f, w, W)
         elif f.reloadT <= 0:
             if w["mag"] > 0:
-                f.cool = 1 / W["rate"]
+                f.cool = max(f.cool, -dt) + 1 / W["rate"]  # carry the remainder: every gun keeps its real fire rate
                 w["mag"] -= 1
                 shoot(g, f, W, w["t"])
                 if w["mag"] == 0:
@@ -539,16 +575,22 @@ def step_fighter(g, f, dt):
             hammer_slam(g, f, W)
     if w["t"] == "saws":
         saw_tick(g, f, W, dt, inp["fire"] and not f.heal)
-    reach2 = (R + 18) ** 2
+    fx, fy, reach = f.x, f.y, R + 18
+    reach2 = reach * reach
     for i in range(len(g.loot) - 1, -1, -1):
         l = g.loot[i]
-        if d2(f.x, f.y, l["x"], l["y"]) > reach2:
+        dx = l["x"] - fx
+        if dx > reach or dx < -reach:
+            continue
+        dy = l["y"] - fy
+        if dx * dx + dy * dy > reach2:
             continue
         if l["kind"] == "heal":
             H = HEAL[l["it"]]
             if f.items[l["it"]] < H["max"]:
                 f.items[l["it"]] += 1
                 g.loot.pop(i)
+                g.lootv += 1
                 if f.pid:
                     fx_text(g, f, "+" + H["name"], H["color"])
         elif l["kind"] == "ammo":
@@ -559,6 +601,7 @@ def step_fighter(g, f, dt):
                     took = True
             if took:
                 g.loot.pop(i)
+                g.lootv += 1
                 if f.pid:
                     fx_text(g, f, "+Ammo", "#ffe066")
         else:
@@ -567,6 +610,7 @@ def step_fighter(g, f, dt):
                 f.slots[e] = l["inst"]
                 f.cur, f.reloadT, f.windT, f.dashT = e, 0.0, 0.0, 0.0
                 g.loot.pop(i)
+                g.lootv += 1
                 break
             if inp["pickup"] or inp["pickupId"] == l["id"]:
                 old = f.slots[f.cur]
@@ -574,6 +618,7 @@ def step_fighter(g, f, dt):
                 f.reloadT, f.windT, f.dashT, f.cool = 0.0, 0.0, 0.0, .25
                 inp["pickup"], inp["pickupId"] = False, None
                 l["inst"] = old
+                g.lootv += 1
                 break
 
 
@@ -732,6 +777,7 @@ def bot_think(g, f, dt):
 
 def update(g, dt):
     g.t += dt
+    g.dt = dt
     for f in g.fighters:
         if f.alive and f.ai:
             bot_think(g, f, dt)
@@ -755,10 +801,18 @@ def update(g, dt):
                     b.y += uy * p
                     collide_rocks(g, a)
                     collide_rocks(g, b)
-    keep = []
+    keep, seen = [], {}
     for b in g.bullets:
         dead = False
         sp = math.hypot(b.vx, b.vy)
+        # only what this shot can reach in one step is worth checking
+        far = sp * dt + 60
+        bx, by = b.x, b.y
+        rocks = [k for k in g.rocks if abs(k["x"] - bx) < far + k["r"] and abs(k["y"] - by) < far + k["r"]]
+        key = (b.owner.id, b.lag) if b.lag > 0 else 0
+        if key not in seen:
+            seen[key] = targets(g, b.owner, b.lag)
+        near = [t for t in seen[key] if abs(t[1] - bx) < far and abs(t[2] - by) < far]
         steps = max(3, int(sp * dt / 28) + 1)  # small enough steps that fast shots can't skip through a circle
         for _ in range(steps):
             b.x += b.vx * dt / steps
@@ -783,7 +837,7 @@ def update(g, dt):
                         explode(g, b)
                     dead = True
                     break
-            for k in g.rocks:
+            for k in rocks:
                 dx, dy = b.x - k["x"], b.y - k["y"]
                 if dx * dx + dy * dy >= k["r"] * k["r"]:
                     continue
@@ -806,10 +860,10 @@ def update(g, dt):
             if dead:
                 break
             hr = (R + b.r) ** 2
-            for f in fs:
+            for f, ox, oy in near:
                 if not f.alive or (f is b.owner and not b.selfOk) or (b.hitSet is not None and f.id in b.hitSet):
                     continue
-                if d2(b.x, b.y, f.x, f.y) >= hr:
+                if d2(b.x, b.y, ox, oy) >= hr:
                     continue
                 if b.splash:
                     explode(g, b)
@@ -827,6 +881,7 @@ def update(g, dt):
         if not dead:
             keep.append(b)
     g.bullets = keep
+    g.hist.append([(f.x, f.y) for f in g.fighters])
     update_zone(g, dt)
     z = g.zone
     zr2 = z["r"] * z["r"]
@@ -895,7 +950,7 @@ def pack_snap(g):
                          HK.index(h["it"]) if h else -1, _r2(h["t"]) if h else 0, _r2(h["d"]) if h else 0,
                          _r2(max(0, f.cool)), _r2(max(0, f.windT)), _r2(max(0, f.dashT)), _r2(f.sawA), _r1(f.sawR), _r2(f.hit),
                          f.kills, f.items["bandage"], f.items["medkit"], f.items["shield"],
-                         f.place, f.killedBy.id if f.killedBy else 0, f.ack])
+                         f.place, f.killedBy.id if f.killedBy else 0, f.ack, _r2(g.t - f.ackT) if f.ack else 0])
     fx = []
     for e in g.fx:
         if e["m"] - e["t"] < .6:
@@ -907,7 +962,7 @@ def pack_snap(g):
     return {"gid": g.gid, "t": _r2(g.t),
             "z": [_r1(z["x"]), _r1(z["y"]), _r1(z["r"]), _r1(z["tx"]), _r1(z["ty"]), _r1(z["tr"]), ZST.index(z["state"]), _r2(z["timer"])],
             "f": fighters,
-            "b": [[_r1(b.x), _r1(b.y), round(b.vx), round(b.vy), SHOTS.index(b.shot), WK.index(b.wk), b.r, b.owner.id] for b in g.bullets],
+            "b": [[_r1(b.x), _r1(b.y), round(b.vx), round(b.vy), SHOTS.index(b.shot), WK.index(b.wk), b.r, b.owner.id, b.id] for b in g.bullets],
             "fx": fx,
             "fd": [{"id": e["id"], "s": e["s"], "k": e["k"], "v": e["v"], "t": _r2(e["t"])} for e in g.feed],
             "over": g.result if g.over else None}

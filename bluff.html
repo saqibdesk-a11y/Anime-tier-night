@@ -70,7 +70,7 @@ select option{background:var(--night)}
 /* ---------- CIRCULAR BLUFFING TABLE ---------- */
 .b-arena{
   position:relative;container-type:inline-size;
-  width:min(100%,610px,max(290px,calc(100svh - 330px)));
+  width:min(100%,610px,max(290px,calc(100svh - 350px - var(--chat-lift,0px))));
   aspect-ratio:1;margin:8px auto 0;
   --rail:var(--amber);
 }
@@ -428,7 +428,7 @@ function lobby(){
   const sel=(id,opts,val)=>`<select id="${id}" ${H?"":"disabled"}>${opts.map(([v,t])=>`<option value="${v}" ${String(v)===String(val)?"selected":""}>${t}</option>`).join("")}</select>`;
   $("#stage").innerHTML=`<div class="fadeup"><h1 class="title">${ps.length} at the table</h1>
     <p class="sub">Share code <b style="letter-spacing:.2em;color:var(--amber)">${room.code}</b>. 2 to 8 players.</p></div>
-    <div class="panel" style="margin-top:14px"><div class="photo-pick"><button class="face" id="photoBtn" type="button">${Avatars.src(mine)?picOf(mine):"Choose"}</button>
+    <div class="panel" style="margin-top:14px"><div class="photo-pick"><button class="face" id="photoBtn" type="button" aria-label="Choose your avatar">${Avatars.src(mine)?picOf(mine):"Choose"}</button>
       <div><b>${esc(mine.name)}</b><p class="hint">Tap to change your avatar.</p></div></div></div>
     <div class="ring">${ps.map(pid=>`<div class="tok">${face(pid,"face")}<span class="nm">${esc(P(pid).name)}</span></div>`).join("")}</div>
     <div class="panel" style="margin-top:16px"><h2>${H?"Table rules":"Rules"}</h2>

@@ -1,8 +1,11 @@
 """Circle Royale — a top-down battle royale where every player is a round badge (1–16 players + bots).
 
-The server runs the match itself (circle_sim.py), in one background thread per match, 30 steps a second:
-  - every player sends their controls (move, aim, fire, reload...) to POST /api/rooms/CODE/rt
-    and gets back the newest picture of the arena;
+The server runs the match itself (circle_sim.py), in one background thread per match, 20 steps a second:
+  - every player keeps one live connection open (GET /api/rooms/CODE/live, a WebSocket): their controls
+    (move, aim, fire, reload...) go up, and a fresh picture of the arena comes down after every step;
+  - where a WebSocket can't get through, the page asks POST /api/rooms/CODE/rt over and over instead;
+  - each screen plays the pictures back a moment late so movement stays smooth, and shots are judged
+    by what the shooter saw (see targets() in circle_sim.py);
   - nobody's phone runs the game, so the host's connection doesn't slow anyone else down,
     and a host whose screen sleeps doesn't freeze the match.
 That live traffic is kept in memory only (RT below) and never saved with the room.
@@ -15,12 +18,15 @@ import traceback
 
 import media
 import circle_sim as S
+import livesock
 from media import Refuse
 
 HOST_ACTIONS = {"settings", "start", "playagain", "tolobby", "kick"}
 
 MAX_FIGHTERS = 16     # humans + bots in one arena
-STEP = 1 / 30         # one step of the match
+STEP = 1 / 20         # one step of the match (screens fill in the movement between steps)
+MAX_BEHIND = 30       # pictures a screen may be behind before we stop sending more
+MAX_LIVE = 48         # live connections per match
 STAND_STILL_SEC = 1.2  # no controls from a player this long: their circle stops moving
 IDLE_END_SEC = 45     # nobody sent anything this long: the match ends (everyone closed the page)
 
@@ -76,6 +82,8 @@ def _stop(code):
     rt = RT.pop(code, None)
     if rt:
         rt["stop"] = True
+        for c in list(rt["live"]):
+            c.fresh.set()
 
 
 def _start(room):
@@ -97,7 +105,8 @@ def _start(room):
     _stop(room["code"])
     now = time.time()
     rt = {"m": mid, "g": g, "stop": False, "inputs": {}, "seen": {}, "lastIn": now,
-          "static": _dump(S.pack_static(g)), "lootJ": None, "loot": b"[]", "lv": 0, "snap": b"null"}
+          "static": _dump(S.pack_static(g)), "lootN": -1, "loot": b"[]", "lv": 0, "snap": b"null", "n": 0,
+          "live": set()}
     _pack(rt)
     RT[room["code"]] = rt
     threading.Thread(target=_run, args=(room["code"], rt), daemon=True, name="circle-" + room["code"]).start()
@@ -105,10 +114,11 @@ def _start(room):
 
 def _pack(rt):
     g = rt["g"]
-    loot = _dump(S.pack_loot(g))
-    if loot != rt["loot"]:
-        rt["loot"], rt["lv"] = loot, rt["lv"] + 1
-    rt["snap"] = _dump(S.pack_snap(g))
+    if g.lootv != rt["lootN"]:
+        rt["loot"], rt["lootN"], rt["lv"] = _dump(S.pack_loot(g)), g.lootv, rt["lv"] + 1
+    rt["snap"], rt["n"] = _dump(S.pack_snap(g)), rt["n"] + 1
+    for c in list(rt["live"]):
+        c.fresh.set()
 
 
 def _apply_inputs(rt):
@@ -119,6 +129,7 @@ def _apply_inputs(rt):
         inp = rt["inputs"].get(f.pid)
         if not inp:
             continue
+        inp["used"] = True
         i, s = f.input, rt["seen"].setdefault(f.pid, {"rl": 0, "hl": 0, "pk": 0, "sw": 0})
         if now - inp["at"] > STAND_STILL_SEC:  # their connection dropped: stand still
             i["mx"] = i["my"] = 0.0
@@ -133,7 +144,11 @@ def _apply_inputs(rt):
             s["pk"], i["pickup"] = inp["pk"], True
         if inp["sw"] != s["sw"]:
             s["sw"], i["switchTo"] = inp["sw"], inp["to"]
-        f.ack = inp["seq"]
+        if inp["seq"] != f.ack:
+            f.ack, f.ackT = inp["seq"], g.t
+            # how late this player sees the others, and their own circle
+            f.lag = max(0.0, min(S.MAX_REWIND, g.t - inp["vt"])) if inp["vt"] else 0.0
+            f.ownLag = max(0.0, min(S.MAX_REWIND, g.t - inp["st"])) if inp["st"] else 0.0
 
 
 def _clear_one_shots(g):
@@ -143,21 +158,23 @@ def _clear_one_shots(g):
 
 
 def _run(code, rt):
-    """The match's own loop: controls in, one step, a fresh picture out — 30 times a second."""
+    """The match's own loop: controls in, one step, a fresh picture out — 20 times a second."""
     g, nxt = rt["g"], time.perf_counter()
     try:
         while not rt["stop"]:
             _apply_inputs(rt)
             S.update(g, STEP)
             _clear_one_shots(g)
-            _pack(rt)
+            nxt += STEP
+            wait = nxt - time.perf_counter()
+            if wait > -STEP or g.over:  # running late: catch up first, draw after
+                _pack(rt)
+                wait = nxt - time.perf_counter()
             if g.over:
                 g.overT -= STEP
                 if g.overT <= 0:
                     _finish(code, rt)
                     return
-            nxt += STEP
-            wait = nxt - time.perf_counter()
             if wait > 0:
                 time.sleep(wait)
             elif wait < -1:  # the computer was asleep or very busy: don't race to catch up
@@ -246,7 +263,98 @@ def _clean_input(raw):
     t = raw.get("to")
     out["to"] = t if t in (0, 1, "cycle") else None
     out["seq"] = int(_num(raw.get("seq"), 0, 1e12))
+    out["vt"], out["st"] = _num(raw.get("vt"), 0, 1e6), _num(raw.get("st"), 0, 1e6)
     return out
+
+
+def _controls(rt, pid, raw):
+    """Keeps a player's newest controls; an older message overtaken by a newer one is skipped."""
+    now = time.time()
+    rt["lastIn"] = now
+    inp, prev = _clean_input(raw), rt["inputs"].get(pid)
+    if not prev or inp["seq"] > prev["seq"]:
+        if prev and prev["f"] and not prev["used"]:  # a quick tap between two steps still fires
+            inp["f"] = 1
+        rt["inputs"][pid] = {**inp, "at": now, "used": False}
+
+
+def _picture(rt, have, lv):
+    parts = [b'{"m":', _dump(rt["m"]), b',"n":', str(rt["n"]).encode(), b',"lv":', str(rt["lv"]).encode(), b',"snap":', rt["snap"]]
+    if have != rt["g"].gid:
+        parts += [b',"static":', rt["static"]]
+    if lv != rt["lv"]:
+        parts += [b',"loot":', rt["loot"]]
+    parts.append(b"}")
+    return b"".join(parts)
+
+
+class _Viewer:
+    """One screen's live connection. Its own thread sends, so a slow phone never holds up the match."""
+
+    def __init__(self, sock, rt):
+        self.sock, self.rt, self.fresh, self.gone, self.seen = sock, rt, threading.Event(), False, 0
+
+    def pump(self):
+        rt, have, lv, sent = self.rt, None, -1, 0
+        try:
+            while not self.gone:
+                self.fresh.wait(5)
+                self.fresh.clear()
+                if self.gone:
+                    return
+                if rt["stop"]:
+                    self.sock.send(b'{"end":1}')
+                    self.sock.bye()
+                    return
+                if rt["n"] == sent or (self.seen and rt["n"] - self.seen > MAX_BEHIND and rt["n"] % 10):
+                    continue  # nothing new, or this connection is clogged: let it drain (a trickle still goes out)
+                sent, newlv = rt["n"], rt["lv"]
+                self.sock.send(_picture(rt, have, lv))
+                have, lv = rt["g"].gid, newlv
+        except livesock.Closed:
+            self.gone = True
+
+
+def live(code, sock):
+    """Serves one live connection until the match or the connection ends. Runs without the server lock."""
+    try:
+        hello = json.loads(sock.recv())
+        pid = str(hello.get("pid") or "")
+        with lock:
+            room, rt = rooms.get(code), RT.get(code)
+            p = room["players"].get(pid) if room else None
+            m = (room.get("match") or {}) if room else {}
+            ok = bool(rt) and hello.get("m") == rt["m"] and len(rt["live"]) < MAX_LIVE
+            fighter = bool(p) and p["key"] == hello.get("key") and pid in (m.get("humans") or [])
+    except (ValueError, AttributeError):
+        return sock.bye()
+    except livesock.Closed:
+        return
+    if not ok:
+        return sock.bye()
+    v = _Viewer(sock, rt)
+    rt["live"].add(v)
+    v.fresh.set()
+    threading.Thread(target=v.pump, daemon=True, name="live-" + code).start()
+    touched = 0.0
+    try:
+        while not v.gone and not rt["stop"]:
+            msg = json.loads(sock.recv())
+            if not isinstance(msg, dict):
+                break
+            v.seen = max(v.seen, int(_num(msg.get("n"), 0, 1e9)))
+            rt["lastIn"] = now = time.time()
+            if fighter and "inp" in msg:
+                _controls(rt, pid, msg["inp"])
+            if fighter and now - touched > 2:
+                touched = now
+                media.touch(code, pid)
+    except (ValueError, livesock.Closed):
+        pass
+    finally:
+        v.gone = True
+        v.fresh.set()
+        rt["live"].discard(v)
 
 
 def realtime(room, b, is_host, pid):
@@ -256,19 +364,10 @@ def realtime(room, b, is_host, pid):
     m = room.get("match")
     if room.get("phase") != "playing" or not rt or not m or b.get("m") != rt["m"]:
         return {"phase": room.get("phase"), "m": rt["m"] if rt else None}
-    now = time.time()
-    rt["lastIn"] = now
+    rt["lastIn"] = time.time()
     if pid and pid in m["humans"] and "inp" in b:
-        inp, prev = _clean_input(b.get("inp")), rt["inputs"].get(pid)
-        if not prev or inp["seq"] > prev["seq"]:  # an older message overtaken by a newer one is skipped
-            rt["inputs"][pid] = {**inp, "at": now}
-    parts = [b'{"m":', _dump(rt["m"]), b',"lv":', str(rt["lv"]).encode(), b',"snap":', rt["snap"]]
-    if b.get("have") != rt["g"].gid:
-        parts += [b',"static":', rt["static"]]
-    if b.get("lv") != rt["lv"]:
-        parts += [b',"loot":', rt["loot"]]
-    parts.append(b"}")
-    return b"".join(parts)
+        _controls(rt, pid, b.get("inp"))
+    return _picture(rt, b.get("have"), b.get("lv"))
 
 
 def tick(room):

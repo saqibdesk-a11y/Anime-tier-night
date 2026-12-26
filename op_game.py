@@ -1,30 +1,29 @@
 """OP Beat Clash: Guess the Anime Opening OR Normal Song from live 30-second music previews!
 
-Uses Apple's free public iTunes Search API (zero API keys, zero Python deps) to fetch real
-30-second HTTPS .m4a previews + high-res cover artwork for:
+songpicker.py finds the songs: the AI DJ (any theme or YouTube playlist link), and a checked 30-second clip
+with cover artwork for every song (Apple Music, then Deezer; no keys needed), for:
+  - AI DJ: any theme you type, searched on YouTube
   - Anime OPs & EDs (Shounen Bangers, Modern Hits, Classics, Movies & Romance, or All)
   - Global Pop, Hip-Hop & Rap, K-Pop, Rock & Throwbacks, Bollywood & Desi
   - Any Custom Artist / Franchise / Song search!
 Supports both fast 4-Choice and Hardcore Type-Answer modes with fuzzy typo tolerance and
 speed + streak scoring."""
-import concurrent.futures
 import difflib
-import json
 import random
 import re
 import threading
 import time
-import urllib.parse
-import urllib.request
+import traceback
 
 import media
+import songpicker
 from media import Refuse
 
 rooms = lock = changed = rid = None
 
-HOST_ACTIONS = ("start", "settings", "next", "skip", "kick", "playagain")
+HOST_ACTIONS = ("start", "hold", "settings", "next", "skip", "kick", "playagain")
 MIN_PLAYERS, MAX_PLAYERS = 1, 12
-REVEAL_SEC = 7
+REVEAL_SEC = 8
 
 # Curated Anime OPs: (search_query, anime_title, song_title, artist, era_tag)
 ANIME_OPS = [
@@ -44,7 +43,7 @@ ANIME_OPS = [
     ("Guren no Yumiya Linked Horizon", "Attack on Titan", "Guren no Yumiya", "Linked Horizon", "shounen"),
     ("Shinzou wo Sasageyo Linked Horizon", "Attack on Titan", "Shinzou wo Sasageyo!", "Linked Horizon", "shounen"),
     ("The Rumbling SiM", "Attack on Titan", "The Rumbling", "SiM", "modern"),
-    ("My War Shinsei Kamattechan", "Attack on Titan", "My War", "Shinsei Kamattechan", "modern"),
+    ("My War Shinsei Kamattechan", "Attack on Titan", "Boku no Sensou", "Shinsei Kamattechan", "modern"),
     ("A Cruel Angel's Thesis Yoko Takahashi", "Neon Genesis Evangelion", "A Cruel Angel's Thesis", "Yoko Takahashi", "classic"),
     ("Again YUI", "Fullmetal Alchemist: Brotherhood", "Again", "YUI", "classic"),
     ("Crossing Field LiSA", "Sword Art Online", "Crossing Field", "LiSA", "classic"),
@@ -186,10 +185,6 @@ SONG_PLAYLISTS = {
     ],
 }
 
-# In-memory cache of iTunes previews so repeated games start instantaneously!
-_PREVIEW_CACHE = {}
-_CACHE_LOCK = threading.Lock()
-
 
 def setup(rooms_, lock_, changed_, rid_):
     global rooms, lock, changed, rid
@@ -200,7 +195,7 @@ def clean_settings(b, old=None):
     old = old or {}
     pick = lambda k, d: b.get(k, old.get(k, d))
     pack = pick("pack", "anime_op")
-    if pack not in ("anime_op", "pop", "hiphop", "kpop", "rock", "bollywood", "mix_songs", "custom"):
+    if pack not in ("anime_op", "pop", "hiphop", "kpop", "rock", "bollywood", "mix_songs", "custom", "ai"):
         pack = "anime_op"
     sub = pick("sub", "all")
     if sub not in ("all", "shounen", "modern", "classic", "romance"):
@@ -212,6 +207,8 @@ def clean_settings(b, old=None):
         "includeAnime": media.clean_anime_list(pick("includeAnime", [])),
         "excludeAnime": media.clean_anime_list(pick("excludeAnime", [])),
         "custom": str(pick("custom", "")).strip()[:120],
+        "theme": " ".join(str(pick("theme", "")).split())[:300],
+        "depth": pick("depth", "mix") if pick("depth", "mix") in songpicker.DEPTH else "mix",
         "input": inp,
         "rounds": max(5, min(20, int(pick("rounds", 10)))),
         "sec": max(10, min(28, int(pick("sec", 18)))),
@@ -222,7 +219,7 @@ def create(room, b):
     room.update({
         "game": "op", "phase": "lobby", "settings": clean_settings(b), "deadline": None,
         "startedAt": 0, "tracks": [], "qIndex": -1, "scores": {}, "streaks": {}, "answers": {},
-        "loadErr": None,
+        "loadErr": None, "djNote": None, "heard": [],
     })
 
 
@@ -232,8 +229,7 @@ def on_join(room, pid):
 
 
 def norm(s):
-    w = re.sub(r"[^a-z0-9]", "", str(s or "").lower())
-    return w
+    return songpicker.norm(s)
 
 
 def clean_title(t):
@@ -265,153 +261,127 @@ def matches_answer(guess, track):
     return False
 
 
-def itunes_search(term, limit=5):
-    """Fetches songs with playable 30-second HTTPS .m4a previews from Apple's free iTunes Search API."""
-    key = (term.lower().strip(), limit)
-    with _CACHE_LOCK:
-        hit = _PREVIEW_CACHE.get(key)
-        if hit and time.time() - hit[0] < 86400:
-            return hit[1]
-    url = "https://itunes.apple.com/search?" + urllib.parse.urlencode({
-        "term": term, "media": "music", "entity": "song", "limit": limit, "country": "us",
-    })
-    try:
-        req = urllib.request.Request(url, headers={"User-Agent": "AnimeGameNight/1.0", "Accept": "application/json"})
-        with urllib.request.urlopen(req, timeout=10) as r:
-            rows = (json.loads(r.read().decode("utf-8")) or {}).get("results") or []
-    except Exception:
-        return []
+HEARD_MAX = 300
+
+
+def clean_heard(raw):
+    """What the host's browser remembers from earlier nights: [[key, "Song by Artist"], ...], oldest first."""
     out = []
-    for x in rows:
-        prev = x.get("previewUrl") or ""
-        if not prev.startswith("https://"):
-            continue
-        art = (x.get("artworkUrl100") or "").replace("100x100bb", "400x400bb")
-        out.append({
-            "preview": prev,
-            "art": art,
-            "song": clean_title(x.get("trackName") or ""),
-            "artist": str(x.get("artistName") or "").strip()[:50],
-        })
-    if out:
-        with _CACHE_LOCK:
-            _PREVIEW_CACHE[key] = (time.time(), out)
-    return out
+    for x in raw if isinstance(raw, list) else []:
+        if isinstance(x, list) and len(x) == 2 and isinstance(x[0], str) and "|" in x[0]:
+            out.append([x[0][:120], " ".join(str(x[1]).split())[:90]])
+    return out[-HEARD_MAX:]
 
 
-def fetch_curated_entry(entry, is_anime):
-    if is_anime:
-        q, anime, song, artist, era = entry
-        hits = itunes_search(q, limit=3)
-        if not hits:
-            return None
-        h = hits[0]
-        return {
-            "kind": "anime_op", "answer": anime, "anime": anime,
-            "song": song, "artist": artist, "preview": h["preview"], "art": h["art"], "era": era,
-        }
-    else:
-        q, song, artist = entry
-        hits = itunes_search(q, limit=3)
-        if not hits:
-            return None
-        h = hits[0]
-        return {
-            "kind": "song", "answer": song, "anime": "",
-            "song": song, "artist": artist, "preview": h["preview"], "art": h["art"],
-        }
+def unheard_first(pool, heard, key):
+    """Shuffles, then puts songs nobody has heard lately in front and the most recently heard last."""
+    order = {k: i for i, k in enumerate(heard)}
+    pool = list(pool)
+    random.shuffle(pool)
+    pool.sort(key=lambda x: order.get(key(x), -1))
+    return pool
 
 
-def build_tracks(settings):
-    n = settings["rounds"]
-    pack = settings["pack"]
+def track(s, anime_mode):
+    is_anime = bool(anime_mode and s.get("anime"))
+    return {"kind": "anime_op" if is_anime else "song", "answer": s["anime"] if is_anime else s["song"], "anime": s.get("anime") or "",
+            "song": s["song"], "artist": s["artist"], "preview": s["preview"], "art": s["art"], "until": s.get("until"),
+            "video": s.get("video"), "key": songpicker.song_key(s["song"], s["artist"])}
+
+
+def add_options(tracks, songs, animes):
+    """Four different choices per track, wrong ones drawn from the same kind of answer."""
+    for t in tracks:
+        opts, seen = [t["answer"]], {songpicker.norm(t["answer"])}
+        own, spare = (animes, [x[1] for x in ANIME_OPS]) if t["kind"] == "anime_op" else (songs, [x[1] for v in SONG_PLAYLISTS.values() for x in v])
+        for names in (own, spare):
+            names = list(names)
+            random.shuffle(names)
+            for a in names:
+                k = songpicker.norm(a)
+                if len(opts) < 4 and k and k not in seen:
+                    seen.add(k)
+                    opts.append(a)
+        random.shuffle(opts)
+        t["options"], t["correctIdx"] = opts, opts.index(t["answer"])
+    return tracks
+
+
+def build_tracks(settings, heard=(), names=()):
+    """Returns (tracks, a note about where they came from). Raises songpicker.PickError with a message for the host."""
+    n, pack = settings["rounds"], settings["pack"]
+    inc, exc = settings.get("includeAnime") or [], settings.get("excludeAnime") or []
+
+    if pack == "ai":
+        extra = media.anime_prompt_clause(None, exc)
+        picked, pool, note = songpicker.pick(settings["theme"], n, settings["depth"], heard, names, extra)
+        shows = {songpicker.norm(s["anime"]) for s in picked if s["anime"]}
+        # "which anime?" is only a question when the answers differ (not for a "Naruto openings" theme)
+        anime_mode = len(shows) >= max(4, len(picked) // 2)
+        tracks = [track(s, anime_mode) for s in picked]
+        random.shuffle(tracks)
+        return add_options(tracks, [s["song"] for s in pool], [s["anime"] for s in pool if s["anime"]]), note
 
     if pack == "custom" and settings["custom"]:
-        hits = itunes_search(settings["custom"], limit=min(45, n * 3))
-        seen, uniq = set(), []
-        for h in hits:
-            k = norm(h["song"])
-            if k and k not in seen and h["preview"]:
+        rows, seen = songpicker.apple(settings["custom"], 50) or songpicker.deezer(settings["custom"], 50), set()
+        uniq = []
+        for h in rows:
+            k = songpicker.norm(songpicker.bare(h["song"]))
+            if k and k not in seen:
                 seen.add(k)
-                uniq.append({
-                    "kind": "song", "answer": h["song"], "anime": "",
-                    "song": h["song"], "artist": h["artist"], "preview": h["preview"], "art": h["art"],
-                })
-        random.shuffle(uniq)
-        chosen = uniq[:n]
-        pool_answers = [x["answer"] for x in uniq]
-    elif pack == "anime_op":
+                uniq.append({**h, "song": songpicker.bare(h["song"])[:60], "anime": ""})
+        uniq = unheard_first(uniq, heard, lambda s: songpicker.song_key(s["song"], s["artist"]))
+        return add_options([track(s, False) for s in uniq[:n]], [s["song"] for s in uniq], []), None
+
+    if pack == "anime_op":
         sub = settings["sub"]
-        inc = settings.get("includeAnime") or []
-        exc = settings.get("excludeAnime") or []
         pool = [x for x in ANIME_OPS if sub == "all" or x[4] == sub]
         if inc or exc:
-            fpool = media.filter_anime(ANIME_OPS if inc else pool, inc, exc, get_names=lambda x: [x[1], x[2], x[3]])
-            if fpool:
-                pool = fpool
-        if not pool:
-            pool = ANIME_OPS[:]
-        random.shuffle(pool)
-        sample = pool[:min(len(pool), n + 6)]
-        with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
-            fetched = [r for r in ex.map(lambda e: fetch_curated_entry(e, True), sample) if r]
-        # Avoid duplicate anime titles in same match if possible
-        seen_a, chosen = set(), []
-        for t in fetched:
-            if t["anime"] not in seen_a or len(fetched) <= n:
-                seen_a.add(t["anime"])
-                chosen.append(t)
-            if len(chosen) >= n:
-                break
-        pool_answers = list({x[1] for x in (pool if len({x[1] for x in pool}) >= 4 else ANIME_OPS)})
+            pool = media.filter_anime(ANIME_OPS if inc else pool, inc, exc, get_names=lambda x: [x[1], x[2], x[3]]) or pool
+        songs = [{"song": x[2], "artist": x[3], "anime": x[1]} for x in pool]
     else:
-        if pack == "mix_songs":
-            raw_pool = [x for xs in SONG_PLAYLISTS.values() for x in xs]
-        else:
-            raw_pool = SONG_PLAYLISTS.get(pack, SONG_PLAYLISTS["pop"])[:]
-        random.shuffle(raw_pool)
-        sample = raw_pool[:min(len(raw_pool), n + 6)]
-        with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
-            chosen = [r for r in ex.map(lambda e: fetch_curated_entry(e, False), sample) if r][:n]
-        pool_answers = list({x[1] for x in raw_pool})
-
-    if not chosen:
-        return []
-
-    # Build 4 crisp choices per track
-    for t in chosen:
-        distractors = [a for a in pool_answers if norm(a) != norm(t["answer"])]
-        random.shuffle(distractors)
-        opts = [t["answer"]] + distractors[:3]
-        while len(opts) < 4:
-            opts.append(f"Track #{len(opts) + 1}")
-        random.shuffle(opts)
-        t["options"] = opts
-        t["correctIdx"] = opts.index(t["answer"])
-    return chosen
+        rows = [x for xs in SONG_PLAYLISTS.values() for x in xs] if pack == "mix_songs" else SONG_PLAYLISTS.get(pack, SONG_PLAYLISTS["pop"])
+        songs = [{"song": x[1], "artist": x[2], "anime": ""} for x in rows]
+    songs = unheard_first(songs, heard, lambda s: songpicker.song_key(s["song"], s["artist"]))
+    # one song per anime first, so a match isn't four Attack on Titan openings
+    seen, first, rest = set(), [], []
+    for s in songs:
+        (rest if s["anime"] and s["anime"] in seen else first).append(s)
+        seen.add(s["anime"])
+    tracks = [track(s, True) for s in songpicker.clips_for(first + rest, n)]
+    random.shuffle(tracks)
+    return add_options(tracks, [s["song"] for s in songs], [s["anime"] for s in songs if s["anime"]]), None
 
 
 def begin_game(code):
     with lock:
         room = rooms.get(code)
         settings = dict(room["settings"]) if room else None
+        heard = list(room.get("heard") or []) if room else []
         if room and settings and not settings.get("includeAnime"):
             w, _ = media.room_watched_anime(room, settings.get("excludeAnime"))
             if w:
                 settings["includeAnime"] = w
     if not settings:
         return
-    tracks = build_tracks(settings)
+    note, err = None, "Couldn't load music previews for that topic right now. Try another playlist or search term!"
+    try:
+        tracks, note = build_tracks(settings, [k for k, _ in heard], [nm for _, nm in heard])
+    except songpicker.PickError as e:
+        tracks, err = [], str(e)
+    except Exception:  # never leave the room stuck on the loading screen
+        traceback.print_exc()
+        tracks = []
     with lock:
         room = rooms.get(code)
         if not room or room["phase"] != "starting":
             return
         if not tracks:
             room["phase"] = "lobby"
-            room["loadErr"] = "Couldn't load music previews for that topic right now. Try another playlist or search term!"
+            room["loadErr"] = err
             changed(room)
             return
-        room["loadErr"] = None
+        room["loadErr"], room["djNote"] = None, note
         room["tracks"] = tracks
         room["scores"] = {pid: 0 for pid in room["players"]}
         room["streaks"] = {pid: 0 for pid in room["players"]}
@@ -448,8 +418,21 @@ def finish_track(room):
             room["streaks"][pid] = 0
             if ans:
                 ans["pts"] = 0
+    t = room["tracks"][room["qIndex"]]
+    if t.get("key"):  # remembered so the next game picks something else
+        room["heard"] = ([h for h in room.get("heard") or [] if h[0] != t["key"]] + [[t["key"], f'{t["song"]} by {t["artist"]}']])[-HEARD_MAX:]
+    nxt = room["tracks"][room["qIndex"] + 1] if room["qIndex"] + 1 < len(room["tracks"]) else None
+    if nxt and nxt.get("until") and nxt["until"] < time.time() + 120:  # its link would run out mid-song
+        threading.Thread(target=refresh_clip, args=(nxt,), daemon=True).start()
     room["phase"] = "reveal"
     room["deadline"] = time.time() + REVEAL_SEC
+
+
+def refresh_clip(t):
+    try:
+        songpicker.fresh_clip(t)
+    except Exception:
+        traceback.print_exc()
 
 
 def advance_after_reveal(room):
@@ -483,10 +466,13 @@ def chat_rules(room, pid):
 
 
 def public(room, viewer):
-    r = {k: v for k, v in room.items() if k not in ("hostKey", "tracks", "answers")}
+    r = {k: v for k, v in room.items() if k not in ("hostKey", "tracks", "answers", "heard")}
     r["now"] = time.time()
     r["players"] = {pid: {k: v for k, v in p.items() if k != "key"} for pid, p in room["players"].items()}
     r["totalTracks"] = len(room["tracks"])
+    r["dj"] = songpicker.ready()
+    if room["phase"] == "final":  # everything that played, to look up afterwards
+        r["setlist"] = [{k: t.get(k) for k in ("song", "artist", "anime", "art", "video")} for t in room["tracks"]]
     if 0 <= room["qIndex"] < len(room["tracks"]):
         t = room["tracks"][room["qIndex"]]
         if room["phase"] == "question":
@@ -542,6 +528,11 @@ def host_action(room, action, b):
             raise Refuse("The quiz already started.")
         if len(room["players"]) < MIN_PLAYERS:
             raise Refuse("Wait for at least 1 player to join.")
+        if room["settings"]["pack"] == "ai" and not room["settings"]["theme"]:
+            raise Refuse("Type a theme for the AI DJ first.")
+        mine = room.get("heard") or []
+        known = {h[0] for h in mine}
+        room["heard"] = ([h for h in clean_heard(b.get("heard")) if h[0] not in known] + mine)[-HEARD_MAX:]
         room["phase"] = "starting"
         room["loadErr"] = None
         threading.Thread(target=begin_game, args=(room["code"],), daemon=True).start()
@@ -552,6 +543,10 @@ def host_action(room, action, b):
             advance_after_reveal(room)
         else:
             raise Refuse("Nothing to skip right now.")
+    elif action == "hold":  # stay on the answer, for example to watch the video together
+        if ph != "reveal":
+            raise Refuse("There's nothing to pause right now.", 409)
+        room["deadline"] = None if b.get("on", True) else time.time() + 3
     elif action == "kick":
         room["players"].pop(b.get("pid"), None)
         room["answers"].pop(b.get("pid"), None)

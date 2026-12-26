@@ -59,7 +59,7 @@ input[type=text]:focus{border-color:var(--gold)}
 .toggle button.on::after{transform:translateX(22px);background:var(--gold)}
 .face{width:44px;height:44px;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-weight:900;color:var(--ink);flex:none}
 .face img{width:100%;height:100%;object-fit:cover;object-position:50% 20%}
-.people{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.people{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:8px}
 .person{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.18);border-radius:12px;padding:8px 10px;min-width:0}
 .person b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .person .kick{border:0;background:none;color:var(--muted);font-size:13px;cursor:pointer}
@@ -131,7 +131,7 @@ body.has-hostbar .stage{padding-bottom:calc(170px + env(safe-area-inset-bottom,0
    A round table seen from above: it fits a phone screen best. You sit at the bottom and everyone
    else sits around the rim in play order. A beam from the middle swings to whoever's turn it is,
    the ring round the piles spins the way play is going, and the rim glows in the colour to match. */
-.arena{position:relative;container-type:inline-size;width:min(100%,620px,max(270px,calc(100svh - 370px)));aspect-ratio:1;margin:8px auto 0;--cc:var(--c-w)}
+.arena{position:relative;container-type:inline-size;width:min(100%,620px,max(270px,calc(100svh - 370px - var(--chat-lift,0px))));aspect-ratio:1;margin:8px auto 0;--cc:var(--c-w)}
 .arena > *{--cw:clamp(40px,14.5cqw,88px)}
 .arena.c-r{--cc:var(--c-r)} .arena.c-b{--cc:var(--c-b)} .arena.c-g{--cc:var(--c-g)} .arena.c-y{--cc:var(--c-y)}
 .felt{position:absolute;inset:8.5%;border-radius:50%;overflow:hidden;
