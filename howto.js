@@ -273,26 +273,26 @@ When rounds finish, either the <b>AI</b> or <b>other players</b> score every dra
 
   /* ---------- Zero-Resize Smooth Modal & Always-On Topbar "?" Button ---------- */
   const css = `
-.howto-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:14px;border:1px solid var(--line-2,rgba(255,255,255,.2));background:rgba(255,255,255,.05);color:inherit;border-radius:14px;padding:13px 16px;font:700 15px var(--body,system-ui);cursor:pointer;transition:background .15s,border-color .15s}
-.howto-btn:hover{background:rgba(255,255,255,.1);border-color:color-mix(in srgb,var(--lantern,#FF3E78) 55%,var(--line-2))}
+.howto-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:14px;border:1px solid var(--line-2,color-mix(in srgb,var(--fg) 20%,transparent));background:color-mix(in srgb,var(--fg) 5%,transparent);color:inherit;border-radius:0;padding:13px 16px;font:700 15px var(--body,system-ui);cursor:pointer;transition:background .15s,border-color .15s}
+.howto-btn:hover{background:color-mix(in srgb,var(--fg) 10%,transparent);border-color:color-mix(in srgb,var(--lantern,#FF3E78) 55%,var(--line-2))}
 .howto-btn svg{width:18px;height:18px}
 .howto-btn small{font-weight:600;opacity:.65;font-size:12px}
-.ht-top-btn{width:38px;height:38px;border-radius:50%;padding:0;flex:none;cursor:pointer;border:1px solid var(--line,rgba(255,255,255,.14));background:rgba(255,255,255,.06);color:var(--fg,#F4F6FF);display:inline-grid;place-items:center;transition:background .16s,border-color .16s,transform .14s,box-shadow .16s}
+.ht-top-btn{width:38px;height:38px;border-radius:50%;padding:0;flex:none;cursor:pointer;border:1px solid var(--line,color-mix(in srgb,var(--fg) 14%,transparent));background:color-mix(in srgb,var(--fg) 6%,transparent);color:var(--fg,#F4F6FF);display:inline-grid;place-items:center;transition:background .16s,border-color .16s,transform .14s,box-shadow .16s}
 .ht-top-btn svg{width:19px;height:19px;display:block}
-.ht-top-btn:hover{background:rgba(255,255,255,.13);border-color:color-mix(in srgb,var(--gold,#FFC83D) 65%,var(--line-2));box-shadow:none;transform:translateY(-1px)}
+.ht-top-btn:hover{background:color-mix(in srgb,var(--fg) 13%,transparent);border-color:color-mix(in srgb,var(--gold,#FFC83D) 65%,var(--line-2));box-shadow:none;transform:translateY(-1px)}
 @media (max-width:480px){.ht-top-btn{width:34px!important;height:34px!important}}
 .howto-scrim{position:fixed;inset:0;z-index:270;direction:ltr;background:rgba(4,6,14,.76);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:flex;align-items:flex-end;justify-content:center;animation:howtoFade .18s ease-out}
 @media (min-width:700px){.howto-scrim{align-items:center;padding:24px}}
-.howto{background:linear-gradient(180deg,var(--night-2,#12172B),var(--night,#0A0D18));color:var(--fg,#F4F6FF);border:1px solid var(--line-2,rgba(255,255,255,.18));width:min(620px,100%);max-height:86vh;max-height:86svh;border-radius:22px 22px 0 0;display:grid;grid-template-rows:auto auto 1fr auto;overflow:hidden;box-shadow:0 -20px 60px rgba(0,0,0,.82);animation:howtoUp .26s cubic-bezier(.22,1,.36,1)}
-@media (min-width:700px){.howto{border-radius:22px}}
+.howto{background:linear-gradient(180deg,var(--night-2,#12172B),var(--night,#0A0D18));color:var(--fg,#F4F6FF);border:1px solid var(--line-2,color-mix(in srgb,var(--fg) 18%,transparent));width:min(620px,100%);max-height:86vh;max-height:86svh;border-radius:0 0 0 0;display:grid;grid-template-rows:auto auto 1fr auto;overflow:hidden;box-shadow:0 -20px 60px rgba(0,0,0,.82);animation:howtoUp .26s cubic-bezier(.22,1,.36,1)}
+@media (min-width:700px){.howto{border-radius:0}}
 .howto header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 18px 10px}
 .howto header h2{font-size:23px;margin:0;line-height:1.2}
-.howto .x{border:1px solid var(--line,rgba(255,255,255,.12));background:rgba(255,255,255,.07);color:inherit;width:36px;height:36px;border-radius:50%;font-size:20px;line-height:1;cursor:pointer;flex:none;transition:background .15s}
-.howto .x:hover{background:rgba(255,255,255,.14)}
-.howto .langs{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:0;margin:4px 18px 12px;padding:4px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid var(--line,rgba(255,255,255,.12))}
-.howto .langs .pill{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:10px;background:var(--paper,#F5F7FF);box-shadow:0 4px 14px rgba(0,0,0,.3);transition:transform .24s cubic-bezier(.22,1,.36,1);pointer-events:none}
+.howto .x{border:1px solid var(--line,color-mix(in srgb,var(--fg) 12%,transparent));background:color-mix(in srgb,var(--fg) 7%,transparent);color:inherit;width:36px;height:36px;border-radius:50%;font-size:20px;line-height:1;cursor:pointer;flex:none;transition:background .15s}
+.howto .x:hover{background:color-mix(in srgb,var(--fg) 14%,transparent)}
+.howto .langs{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:0;margin:4px 18px 12px;padding:4px;border-radius:0;background:color-mix(in srgb,var(--fg) 6%,transparent);border:1px solid var(--line,color-mix(in srgb,var(--fg) 12%,transparent))}
+.howto .langs .pill{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:0;background:var(--paper,#F5F7FF);box-shadow:0 4px 14px rgba(0,0,0,.3);transition:transform .24s cubic-bezier(.22,1,.36,1);pointer-events:none}
 .howto .langs[data-active="ar"] .pill{transform:translateX(100%)}
-.howto .langs button{position:relative;z-index:1;border:0;background:none;color:var(--muted,#97A3C6);border-radius:10px;padding:9px 8px;font:700 15px/1.2 var(--body,system-ui);cursor:pointer;transition:color .2s ease}
+.howto .langs button{position:relative;z-index:1;border:0;background:none;color:var(--muted,#97A3C6);border-radius:0;padding:9px 8px;font:700 15px/1.2 var(--body,system-ui);cursor:pointer;transition:color .2s ease}
 .howto .langs button.on{color:var(--ink,#0D1122)}
 .howto .body-scroll{overflow-y:auto;overscroll-behavior:contain;padding:2px 20px 18px;scrollbar-gutter:stable}
 .howto .panes{display:grid;align-items:start}
@@ -301,13 +301,13 @@ When rounds finish, either the <b>AI</b> or <b>other players</b> score every dra
 .howto .pane[aria-hidden="false"]{opacity:1;transform:none;visibility:visible}
 .howto .pane h3{font-size:16.5px;font-weight:800;letter-spacing:0;margin:16px 0 8px;font-family:inherit;color:var(--gold,#FFC83D)}
 .howto .pane ol{margin:0;padding:0;list-style:none;display:grid;gap:10px;counter-reset:s}
-.howto .pane li{position:relative;padding-inline-start:36px;font-size:15px;line-height:1.58;color:rgba(244,246,255,.92)}
+.howto .pane li{position:relative;padding-inline-start:36px;font-size:15px;line-height:1.58;color:inherit}
 .howto .pane ol.steps li::before{counter-increment:s;content:counter(s);position:absolute;inset-inline-start:0;top:2px;width:26px;height:26px;border-radius:50%;background:var(--lantern,#FF3E78);color:var(--on-lantern,#fff);font:800 13px/26px var(--body,system-ui);text-align:center}
 .howto .pane ol.bullets li::before{content:"";position:absolute;inset-inline-start:9px;top:.62em;width:8px;height:8px;border-radius:50%;background:var(--gold,#FFC83D)}
 .howto .pane.ar{font-family:"Cairo","Plus Jakarta Sans",system-ui,sans-serif}
 .howto .pane.ar li{font-size:15.5px;line-height:1.7}
-.howto footer{padding:10px 18px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line,rgba(255,255,255,.1))}
-.howto footer button{width:100%;border:0;border-radius:999px;padding:13px;background:var(--lantern,#FF3E78);color:var(--on-lantern,#fff);font:800 16px var(--body,system-ui);cursor:pointer;transition:filter .15s,transform .12s}
+.howto footer{padding:10px 18px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line,color-mix(in srgb,var(--fg) 10%,transparent))}
+.howto footer button{width:100%;border:0;border-radius:0;padding:13px;background:var(--lantern,#FF3E78);color:var(--on-lantern,#fff);font:800 16px var(--body,system-ui);cursor:pointer;transition:filter .15s,transform .12s}
 .howto footer button:active{transform:scale(.98)}
 @keyframes howtoUp{from{transform:translateY(22px);opacity:0}}
 @keyframes howtoFade{from{opacity:0}}

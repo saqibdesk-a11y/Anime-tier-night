@@ -52,7 +52,7 @@
   .acc-btn:hover{border-color:var(--line-2)}
   .acc-btn:active{transform:scale(.95)}
   .acc-btn.in{border-color:color-mix(in srgb,var(--shrine) 50%,transparent)}
-  .acc-btn .acc-cnt{background:color-mix(in srgb,var(--shrine) 22%,transparent);color:var(--shrine);border-radius:999px;padding:1px 6px;font:700 10.5px var(--body,system-ui)}
+  .acc-btn .acc-cnt{background:color-mix(in srgb,var(--shrine) 22%,transparent);color:var(--shrine);border-radius:0;padding:1px 6px;font:700 10.5px var(--body,system-ui)}
   @media (max-width:520px){.acc-btn .acc-lbl{max-width:72px;overflow:hidden;text-overflow:ellipsis}}
 
   .acc-scrim{
@@ -64,20 +64,20 @@
   .acc-sheet{
     width:min(520px,100%);max-height:88vh;max-height:88svh;overflow-y:auto;box-sizing:border-box;
     background:var(--night-2);color:var(--fg);
-    border:1px solid var(--line);border-radius:22px 22px 0 0;
+    border:1px solid var(--line);border-radius:0 0 0 0;
     padding:18px 18px calc(20px + env(safe-area-inset-bottom,0px));
     display:grid;gap:12px;box-shadow:0 -12px 40px rgba(0,0,0,.4);
     font-family:var(--body,system-ui);overscroll-behavior:contain;
   }
   .acc-sheet.enter{animation:accUp .26s cubic-bezier(.22,1,.36,1)}
-  @media (min-width:620px){.acc-sheet{border-radius:22px}}
+  @media (min-width:620px){.acc-sheet{border-radius:0}}
   @keyframes accUp{from{transform:translateY(36px);opacity:0}}
   .acc-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
   .acc-head h3{margin:0;font:700 19px var(--display,system-ui)}
   .acc-x{width:34px;height:34px;border-radius:50%;border:0;background:var(--night-3);color:inherit;font-size:20px;line-height:1;cursor:pointer;flex:none}
   .acc-sub{margin:0;font-size:13px;color:var(--muted);line-height:1.45}
-  .acc-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:var(--night-3)}
-  .acc-tab{border:0;background:transparent;color:var(--muted);border-radius:10px;padding:9px;font:700 13.5px var(--body,system-ui);cursor:pointer;transition:background .16s,color .16s}
+  .acc-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:0;background:var(--night-3)}
+  .acc-tab{border:0;background:transparent;color:var(--muted);border-radius:0;padding:9px;font:700 13.5px var(--body,system-ui);cursor:pointer;transition:background .16s,color .16s}
   .acc-tab.on{background:var(--night-2);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.25)}
   .acc-fld{display:grid;gap:5px}
   .acc-fld label{font:600 12.5px var(--body,system-ui);color:var(--muted)}
@@ -90,20 +90,20 @@
   .acc-sel option{background:var(--night-2);color:var(--fg)}
   .acc-err{color:var(--danger);font:600 13px var(--body,system-ui);min-height:16px}
   .acc-ok{color:var(--shrine);font:600 13px var(--body,system-ui)}
-  .acc-pri{width:100%;border:0;border-radius:13px;padding:12px;background:var(--lantern);color:var(--on-lantern);font:700 15px var(--body,system-ui);cursor:pointer}
+  .acc-pri{width:100%;border:0;border-radius:0;padding:12px;background:var(--lantern);color:var(--on-lantern);font:700 15px var(--body,system-ui);cursor:pointer}
   .acc-pri:disabled{opacity:.45;cursor:wait}
-  .acc-ghost{border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:12px;padding:9px 14px;font:600 13px var(--body,system-ui);cursor:pointer}
+  .acc-ghost{border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:0;padding:9px 14px;font:600 13px var(--body,system-ui);cursor:pointer}
   .acc-link{border:0;background:none;color:var(--muted);font:600 13px var(--body,system-ui);cursor:pointer;text-decoration:underline;padding:2px}
   .acc-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
   .acc-grid{display:flex;flex-wrap:wrap;align-content:flex-start;gap:6px;max-height:32vh;overflow-y:auto;padding:2px;overscroll-behavior:contain}
-  .acc-chip{border:1px solid var(--line);background:var(--night-3);color:var(--fg);border-radius:999px;padding:6px 11px;font:600 13px var(--body,system-ui);cursor:pointer;transition:background-color .14s,border-color .14s,color .14s,transform .1s}
+  .acc-chip{border:1px solid var(--line);background:var(--night-3);color:var(--fg);border-radius:0;padding:6px 11px;font:600 13px var(--body,system-ui);cursor:pointer;transition:background-color .14s,border-color .14s,color .14s,transform .1s}
   .acc-chip:active{transform:scale(.95)}
   .acc-chip.on{border-color:color-mix(in srgb,var(--shrine) 55%,transparent);background:color-mix(in srgb,var(--shrine) 18%,var(--night-3));color:var(--shrine)}
   .acc-grid .acc-chip.on::before{content:"✓ "}
   .acc-wsel{display:flex;flex-wrap:wrap;gap:5px;max-height:76px;overflow-y:auto}
   .acc-wsel:empty{display:none}
-  .acc-tog{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:14px;background:var(--night-3)}
-  .acc-sw{width:46px;height:26px;border-radius:999px;border:0;background:var(--line-2);position:relative;cursor:pointer;flex:none;direction:ltr}
+  .acc-tog{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:0;background:var(--night-3)}
+  .acc-sw{width:46px;height:26px;border-radius:0;border:0;background:var(--line-2);position:relative;cursor:pointer;flex:none;direction:ltr}
   .acc-sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .18s}
   .acc-sw.on{background:var(--shrine)}.acc-sw.on::after{transform:translateX(20px)}`;
   const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);

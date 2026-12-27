@@ -14,120 +14,96 @@
 <title>Anime Game Night</title>
 <link rel="stylesheet" href="/festival.css">
 <style>
-/* Hub: a quiet top bar, a join box, and one tidy card per game. Each card has a simple line icon
-   on a soft tint of the game's colour, the name, one or two lines about it and the player count.
-   On phones the cards stack into a list you can scan with a thumb. */
+/* Hub: a manga page. The masthead is the splash panel; every game below is a panel of its own,
+   drawn wider or narrower so the page reads like a page and not a list. */
 body{overflow-x:clip}
-
-.topbar{
-  position:sticky;top:0;z-index:40;
-  display:flex;align-items:center;justify-content:space-between;gap:12px;
-  padding:calc(10px + env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) 10px max(18px,env(safe-area-inset-left,0px));
-  background:var(--night);border-bottom:1px solid var(--line);
-}
+.topbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--night);
+  padding:calc(8px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px))}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--fg);min-width:0}
-.brand-mark{
-  width:34px;height:34px;border-radius:11px;flex:none;display:grid;place-items:center;
-  background:var(--lantern);color:var(--on-lantern);
-}
-.brand-mark svg{width:20px;height:20px}
-.brand-txt b{font-family:var(--display);font-size:17px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
-.top-act{display:flex;align-items:center;gap:8px;flex:none}
-.iconbtn{width:38px;height:38px;border-radius:50%;border:0;background:var(--night-3);color:var(--fg);display:inline-grid;place-items:center;padding:0;cursor:pointer;transition:background .15s,transform .14s}
-.iconbtn:hover{background:color-mix(in srgb,var(--fg) 14%,var(--night-3))}
+.brand-mark{width:38px;height:38px;flex:none;display:grid;place-items:center;background:var(--lantern);color:var(--on-lantern)}
+.brand-mark svg{width:23px;height:23px}
+.brand-txt b{font:400 17px/1.2 var(--display);white-space:nowrap;display:block}
+.top-act{display:flex;align-items:center;gap:7px;flex:none}
+.iconbtn{width:38px;height:38px;display:inline-grid;place-items:center;padding:0;cursor:pointer}
 .iconbtn svg{width:18px;height:18px}
-.me{
-  display:flex;align-items:center;gap:9px;border:0;
-  background:var(--night-3);border-radius:999px;padding:3px 14px 3px 3px;
-  cursor:pointer;text-align:left;color:var(--fg);transition:background .16s;
-}
-.me:hover{background:color-mix(in srgb,var(--fg) 14%,var(--night-3))}
-.me .pic{width:32px;height:32px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--night-2);font-size:17px;font-weight:700;color:var(--muted)}
+.me{display:flex;align-items:center;gap:8px;height:38px;padding:0 12px 0 3px;cursor:pointer}
+html[dir="rtl"] .me{padding:0 3px 0 12px}
+.me .pic{width:28px;height:28px;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-size:18px;font-weight:900}
 .me .pic img{width:100%;height:100%;object-fit:cover;object-position:50% 20%}
-.me b{font-size:13.5px;font-weight:700}
+.me b{font-size:13.5px}
 
-/* Welcome and join */
-.hero{width:min(1100px,100%);margin:0 auto;padding:34px max(18px,env(safe-area-inset-right,0px)) 10px max(18px,env(safe-area-inset-left,0px))}
-.hero h1{font-size:clamp(32px,6.5vw,52px);line-height:1.05}
-.hero p{margin:10px 0 0;font-size:clamp(15px,2vw,17px);max-width:52ch;color:var(--muted)}
-.hero-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:20px}
-.join{
-  display:flex;align-items:center;gap:6px;flex:0 1 380px;max-width:100%;
-  background:var(--night-2);border:1px solid var(--line-2);border-radius:999px;padding:5px 5px 5px 18px;
-  transition:border-color .18s;
-}
-.join:focus-within{border-color:var(--lantern)}
-.join input{
-  flex:1;min-width:0;background:transparent;color:var(--fg);border:0;outline:none;
-  font-family:var(--mono);font-size:16px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;padding:8px 0;
-}
-.join input::placeholder{font-family:var(--body);letter-spacing:0;text-transform:none;font-weight:500;color:var(--muted)}
-.join .f-btn{padding:10px 22px;font-size:14.5px}
-.rand-btn{
-  display:inline-flex;align-items:center;gap:8px;
-  padding:12px 18px;border-radius:999px;border:0;
-  background:var(--night-3);color:var(--fg);font-weight:700;font-size:14.5px;cursor:pointer;
-  transition:background .16s,transform .15s;
-}
-.rand-btn svg{width:17px;height:17px}
-.rand-btn:hover{background:color-mix(in srgb,var(--fg) 14%,var(--night-3))}
-.rand-btn:active{transform:scale(.96)}
-.err{color:var(--danger);font-size:14px;font-weight:600;min-height:1.3em;margin-top:8px}
+.hero{position:relative;overflow:hidden;border-bottom:5px solid var(--fg);isolation:isolate;min-height:300px;
+  padding:26px max(18px,calc((100vw - 1100px)/2)) 24px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:22px}
+.hero::before{content:"";position:absolute;z-index:-2;inset:0;background:repeating-conic-gradient(from 0deg at 74% 36%,var(--fg) 0 1.05deg,transparent 1.05deg 5deg)}
+.hero::after{content:"";position:absolute;z-index:-1;inset:0;background:radial-gradient(circle at 74% 36%,var(--night) 0 110px,transparent 250px)}
+html[dir="rtl"] .hero::before,html[dir="rtl"] .hero::after{transform:scaleX(-1)}
+.hero h1{font-size:clamp(54px,15.5vw,118px);line-height:.96!important;color:var(--lantern);-webkit-text-stroke:clamp(9px,2.4vw,16px) var(--night);paint-order:stroke fill;
+  transform:rotate(-5deg);transform-origin:0 60%;filter:drop-shadow(5px 5px 0 var(--fg));animation:slam .42s cubic-bezier(.2,1.5,.4,1) both}
+html[dir="rtl"] .hero h1{transform:rotate(4deg);transform-origin:100% 60%;line-height:1.1!important}
+@keyframes slam{from{opacity:0;scale:1.5}}
+.hero p{margin:0;background:var(--night);border:4px solid var(--fg);border-radius:50%/60%;padding:16px 34px;font-weight:900;font-size:clamp(14.5px,3.9vw,18px);line-height:1.3;max-width:min(330px,86%);text-align:center}
+.hero h1,.hero p{position:relative;z-index:1}
+.herofig{position:absolute;z-index:0;inset-inline-end:max(6px,calc((100vw - 1100px)/2));top:36%;translate:0 -50%;width:clamp(108px,30vw,300px);color:var(--fg)}
+html[dir="rtl"] .herofig{inset-inline-end:max(6px,calc((100vw - 1100px)/2))}
+.herofig svg{display:block;width:100%}
 
-/* Games */
-.library{width:min(1100px,100%);margin:0 auto;padding:18px max(18px,env(safe-area-inset-right,0px)) 70px max(18px,env(safe-area-inset-left,0px))}
-.lib-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
-.lib-head h2{font-size:clamp(21px,3vw,26px)}
-.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:2px 18px;max-width:calc(100% + 36px)}
+.wrap{width:min(1100px,100%);margin:0 auto;padding:16px max(12px,env(safe-area-inset-right,0px)) 40px max(12px,env(safe-area-inset-left,0px))}
+.hero-bar{display:grid;grid-template-columns:1fr;gap:10px}
+.join{display:flex;border:4px solid var(--fg);background:var(--night)}
+.join:focus-within{outline:3px solid var(--lantern);outline-offset:2px}
+.join input{flex:1;min-width:0;height:54px;background:transparent;color:var(--fg);border:0;outline:none;font:900 19px var(--body);letter-spacing:.14em;text-transform:uppercase;padding:0 14px}
+.join input::placeholder{letter-spacing:0;text-transform:none;font-size:16px}
+.join .f-btn{border:0!important;border-inline-start:4px solid var(--fg)!important;box-shadow:none!important;padding:0 24px;font-size:17px}
+.rand-btn{display:flex;align-items:center;justify-content:center;gap:9px;min-height:52px;padding:0 20px;border:4px solid var(--fg);background:var(--fg);color:var(--night);font-weight:900;font-size:16px;cursor:pointer;transition:transform .12s}
+.rand-btn svg{width:21px;height:21px}
+.rand-btn:hover svg{transform:rotate(90deg)}.rand-btn svg{transition:transform .25s}
+.rand-btn:active{transform:scale(.97)}
+.err{color:var(--danger);font-size:15px;font-weight:900;min-height:1.3em;margin-top:6px}
+.err:empty{min-height:0;margin:0}
+.lib-head h2{font-size:clamp(23px,6vw,34px);margin:20px 0 10px}
+.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -12px 12px;padding:2px 12px}
 .tabs::-webkit-scrollbar{display:none}
-.tab{
-  flex:none;border:0;background:var(--night-2);color:var(--muted);
-  border-radius:999px;padding:8px 15px;font-weight:700;font-size:13.5px;cursor:pointer;
-  transition:background .16s,color .16s;
-}
-.tab:hover{color:var(--fg)}
+.tab{flex:none;border:2px solid var(--fg);background:var(--night);color:var(--fg);min-height:44px;padding:0 14px;font-weight:900;font-size:14px;cursor:pointer}
 .tab.on{background:var(--fg);color:var(--night)}
-.tab b{opacity:.55;font-weight:700;margin-left:5px;font-size:12px}
-html[dir="rtl"] .tab b{margin-left:0;margin-right:5px}
+.tab b{margin-inline-start:6px;opacity:.7}
 
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px}
-.gcard{
-  --acc:var(--lantern);
-  display:grid;grid-template-columns:56px 1fr;gap:14px;align-items:start;
-  padding:16px;border-radius:18px;text-decoration:none;color:var(--fg);
-  background:var(--night-2);border:1px solid var(--line);
-  transition:background .18s,border-color .18s,transform .16s;
-  animation:cardIn .3s ease both;
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.gcard{position:relative;grid-column:span var(--w);height:146px;border:4px solid var(--fg);background:var(--night);color:var(--fg);overflow:hidden;text-decoration:none;padding:10px 11px;
+  display:block;animation:cardIn .28s cubic-bezier(.2,1.2,.4,1) both;transition:transform .14s}
+@keyframes cardIn{from{opacity:0;transform:scale(.94)}}
+.gcard:active{transform:scale(.97)}
+.gcard h3{position:relative;z-index:2;font-size:17px;width:fit-content;max-width:100%;background:var(--bg,var(--night));box-shadow:0 0 0 5px var(--bg,var(--night));line-height:1.08}
+.gcard[style*="--w:6"]{height:172px}.gcard[style*="--w:6"] h3{font-size:clamp(25px,7.6vw,34px)}
+.gcard[style*="--w:2"] h3{font-size:14.5px}
+.gcard p{display:none;position:relative;z-index:2;margin:8px 0 0;font-size:14px;line-height:1.35;font-weight:700;max-width:58%;width:fit-content;background:var(--bg,var(--night));box-shadow:0 0 0 4px var(--bg,var(--night))}
+.gcard[style*="--w:6"] p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow:clip;overflow-clip-margin:4px}
+.gcard .pl{position:absolute;z-index:2;inset-inline-start:0;bottom:0;background:var(--fg);color:var(--night);font-weight:900;font-size:13.5px;padding:2px 9px}
+.gcard .art{position:absolute;inset-inline-end:-8px;bottom:-14px;width:100px;color:var(--fg);transition:transform .25s cubic-bezier(.3,1.5,.5,1);transform-origin:70% 90%}
+.gcard .art svg{display:block;width:100%}
+.gcard[style*="--w:6"] .art{width:158px;bottom:-20px;inset-inline-end:-4px}
+.gcard[style*="--w:2"] .art{width:76px}
+.gcard:hover .art,.gcard:focus-visible .art{transform:scale(1.13) rotate(-5deg)}
+.gcard.ink{--bg:var(--fg);background:var(--fg);color:var(--night)}.gcard.ink .art{color:var(--night)}.gcard.ink .pl{background:var(--night);color:var(--fg)}
+.gcard.spot{--bg:var(--lantern);background:var(--lantern);color:var(--on-lantern)}.gcard.spot .art{color:var(--on-lantern)}
+.gcard.speed{background:var(--speed),var(--night)}
+.gcard.tone{background:var(--tone),var(--night)}
+.gcard.speed .art svg,.gcard.tone .art svg{filter:drop-shadow(0 0 0 var(--night)) drop-shadow(2px 0 0 var(--night)) drop-shadow(-2px 0 0 var(--night)) drop-shadow(0 2px 0 var(--night)) drop-shadow(0 -2px 0 var(--night))}
+@media (min-width:760px){
+  .hero{min-height:400px;padding-top:44px;padding-bottom:40px}
+  .hero-bar{grid-template-columns:minmax(0,460px) auto;justify-content:start}
+  .grid{grid-template-columns:repeat(12,1fr);gap:12px}
+  .gcard,.gcard[style]{grid-column:span var(--d);height:214px;padding:14px 15px}
+  .gcard h3,.gcard[style*="--w"] h3{font-size:25px}
+  .gcard p,.gcard[style*="--w"] p{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:clip;overflow-clip-margin:4px;max-width:60%;font-size:14.5px}
+  .gcard .art,.gcard[style*="--w"] .art{width:158px;bottom:-20px;inset-inline-end:-10px}
+  .gcard[style*="--d:7"] h3,.gcard[style*="--d:12"] h3{font-size:42px}
+  .gcard[style*="--d:7"] .art{width:216px;bottom:-34px}
 }
-@keyframes cardIn{from{opacity:0;transform:translateY(8px)}}
-.gcard:hover{background:color-mix(in srgb,var(--acc) 6%,var(--night-2));border-color:color-mix(in srgb,var(--acc) 35%,var(--line))}
-.gcard:active{transform:scale(.985)}
-.gcard .ico{
-  width:56px;height:56px;border-radius:16px;display:grid;place-items:center;
-  background:color-mix(in srgb,var(--acc) 17%,var(--night-3));color:var(--acc);
-}
-.gcard .ico svg{width:28px;height:28px}
-.gcard .body{display:grid;gap:4px;min-width:0}
-.gcard h3{font-size:18px;line-height:1.2}
-.gcard p{margin:0;font-size:14px;line-height:1.45;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.gcard .foot{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}
-.gcard .chip{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--night-3);color:var(--muted);white-space:nowrap}
-.gcard .chip.acc{background:color-mix(in srgb,var(--acc) 15%,transparent);color:var(--acc)}
-html[dir="rtl"] .hero p,html[dir="rtl"] .gcard p{line-height:1.65}
-
-@media (max-width:600px){
-  .brand-txt{display:none}
-  .topbar{gap:8px;padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px))}
-  .top-act{gap:6px}
-  .top-act .acc-lbl{display:none}
-  .top-act .acc-btn{width:36px;padding:0;justify-content:center}
-  .hero{padding-top:24px}
-  .me b{display:none}
-  .me{padding:3px}
-  .gcard{padding:14px;gap:12px;grid-template-columns:50px 1fr}
-  .gcard .ico{width:50px;height:50px;border-radius:14px}
-  .gcard .ico svg{width:25px;height:25px}
-}
+html[dir="rtl"] .gcard p{line-height:1.5}
+.verpill{display:block;margin:0 auto calc(30px + env(safe-area-inset-bottom,0px));border:2px solid var(--fg);background:var(--night);color:var(--fg);min-height:44px;padding:0 18px;font-weight:900;font-size:14px;cursor:pointer}
+@media (max-width:600px){.brand-txt,.top-act .acc-lbl,.me b{display:none}.top-act{gap:6px}.top-act .acc-btn{width:38px;height:38px;padding:0;justify-content:center}.me{padding:0 3px!important}}
+.hero h1 .ar,html[lang=ar] .hero h1 .en{display:none}
+html[lang=ar] .hero h1 .ar{display:inline}
 </style>
 </head>
 <body>
@@ -142,8 +118,12 @@ html[dir="rtl"] .hero p,html[dir="rtl"] .gcard p{line-height:1.65}
 </nav>
 
 <header class="hero">
-  <h1>Play together.</h1>
-  <p>Pick a game, share the code, and play with friends on any phone or computer.</p>
+  <h1 data-no-i18n="1"><span class="en">Game<br>Night!</span><span class="ar" lang="ar">ليلة<br>ألعاب!</span></h1>
+  <p>Pick a game, share the code, play on any phone.</p>
+  <div class="herofig" aria-hidden="true"><svg viewBox="0 0 24 24" fill="var(--night)" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 6.5h9c3.6 0 5.4 3.4 5.9 8.2.3 2.6-.7 4-2.3 4-2 0-2.8-3.2-4.9-3.2H8.8c-2.1 0-2.9 3.2-4.9 3.2-1.6 0-2.6-1.4-2.3-4 .5-4.8 2.3-8.2 5.9-8.2Z"/><path d="M7.6 9.2v3.6M5.8 11h3.6"/><circle cx="15.4" cy="12.3" r=".9" fill="currentColor"/><circle cx="17.8" cy="9.8" r=".9" fill="var(--lantern)"/></svg></div>
+</header>
+
+<main class="wrap">
   <div class="hero-bar">
     <form class="join" id="joinForm">
       <input id="code" maxlength="6" placeholder="Enter room code..." autocomplete="off" aria-label="Room code">
@@ -152,13 +132,8 @@ html[dir="rtl"] .hero p,html[dir="rtl"] .gcard p{line-height:1.65}
     <button class="rand-btn" id="randBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>Surprise us</button>
   </div>
   <div class="err" id="err" role="alert"></div>
-</header>
-
-<main class="library">
-  <div class="lib-head">
-    <h2>Choose your game</h2>
-  </div>
-  <div class="tabs" id="tabs" role="tablist" style="margin-bottom:16px">
+  <div class="lib-head"><h2>Choose your game</h2></div>
+  <div class="tabs" id="tabs">
     <button type="button" class="tab on" data-cat="all">All<b>16</b></button>
     <button type="button" class="tab" data-cat="cards">Card &amp; Bluff<b>3</b></button>
     <button type="button" class="tab" data-cat="draw">Draw &amp; Laugh<b>4</b></button>
@@ -168,11 +143,7 @@ html[dir="rtl"] .hero p,html[dir="rtl"] .gcard p{line-height:1.65}
   </div>
   <div class="grid" id="grid"></div>
 </main>
-<footer style="width:min(1100px,100%);margin:0 auto;padding:6px 24px calc(32px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center">
-  <button type="button" id="verPill" style="border:0;background:var(--night-2);color:var(--muted);border-radius:999px;padding:8px 16px;font:600 13px var(--body);cursor:pointer;display:inline-flex;align-items:center;gap:8px">
-    <span data-no-i18n="1">v2.13</span><span>·</span><span>What's New</span>
-  </button>
-</footer>
+<button type="button" class="verpill" id="verPill"><span data-no-i18n="1">v2.13</span> · <span>What's New</span></button>
 
 <script src="/avatars.js"></script>
 <script src="/theme.js"></script>
@@ -234,16 +205,28 @@ const GAMES = [
 let activeCat = "all";
 const grid = document.querySelector("#grid");
 
+/* Panel widths: a phone page is 6 wide, a computer page 12. Every row adds up exactly. */
+const PHONE = {circle:6, op:4, lantern:2, werewolf:2, scroll:4, clash:3, bluff:3, silhouette:6, codenames:3, imposter:3, gofish:2, dial:4, mask:3, forged:3, tierlist:3, draw:3};
+const INKS = {circle:"speed", op:"ink", werewolf:"spot", scroll:"tone", bluff:"ink", silhouette:"tone", codenames:"spot", gofish:"ink", dial:"speed", forged:"spot", tierlist:"tone", draw:"ink"};
+const ORDER = Object.keys(PHONE);
+GAMES.sort((a, b) => ORDER.indexOf(a.slug) - ORDER.indexOf(b.slug));
+function wideRows(n){
+  const three = [[5,4,3],[3,5,4],[4,3,5]], out = [];
+  if(n % 3 !== 0 && n > 1){ out.push([7,5]); n -= 2; }
+  if(n % 3 === 2){ out.push([5,7]); n -= 2; }
+  for(let i = 0; n >= 3; i++, n -= 3) out.push(three[i % 3]);
+  if(n === 1) out.push([12]); if(n === 2) out.push([5,7]);
+  return out.flat();
+}
 function renderGrid(){
-  const list = activeCat === "all" ? GAMES : GAMES.filter(g => g.cat === activeCat);
+  const list = activeCat === "all" ? GAMES : GAMES.filter(g => g.cat === activeCat), wide = wideRows(list.length);
+  const phone = i => activeCat === "all" ? PHONE[list[i].slug] : i === 0 || (i === list.length - 1 && list.length % 2 === 0) ? 6 : 3;
   grid.innerHTML = list.map((g, i) => `
-    <a class="gcard" href="/${g.slug}" style="--acc:${g.acc};animation-delay:${Math.min(i * 18, 140)}ms">
-      <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[g.slug] || ""}</svg></span>
-      <div class="body">
-        <h3>${g.title}</h3>
-        <p>${g.desc}</p>
-        <div class="foot"><span class="chip acc">${g.tag}</span><span class="chip">${g.players}</span></div>
-      </div>
+    <a class="gcard ${INKS[g.slug] || ""}" href="/${g.slug}" style="--w:${phone(i)};--d:${wide[i]};animation-delay:${Math.min(i * 22, 200)}ms">
+      <h3>${g.title}</h3>
+      <p>${g.desc}</p>
+      <span class="art" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICON[g.slug] || ""}</svg></span>
+      <span class="pl">${g.players}</span>
     </a>`).join("");
   if(window.I18n) I18n.apply(grid);
 }

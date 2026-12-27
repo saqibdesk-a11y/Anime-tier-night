@@ -29,60 +29,60 @@
   ];
 
   const css = `
-  .rb-btn{position:relative;width:40px;height:40px;border-radius:50%;border:1px solid var(--line-2,rgba(243,235,221,.28));background:none;display:inline-grid;place-items:center;padding:0;cursor:pointer;color:inherit;flex:none}
+  .rb-btn{position:relative;width:40px;height:40px;border-radius:50%;border:1px solid var(--line-2,color-mix(in srgb,var(--fg) 28%,transparent));background:none;display:inline-grid;place-items:center;padding:0;cursor:pointer;color:inherit;flex:none}
   .rb-btn svg{width:20px;height:20px}
   .rb-btn i{position:absolute;top:2px;right:2px;width:9px;height:9px;border-radius:50%;background:var(--gold,#D9A441);border:2px solid var(--night,#1B1F4B)}
   .rb-btn i.urg{background:#FF4D6D;animation:rbpulse 1s infinite}
   @keyframes rbpulse{50%{transform:scale(1.3)}}
   .rb-off{opacity:.48!important;filter:grayscale(.65)}
   .rb-wrap{width:min(820px,100%);margin:6px auto 0;padding:0 max(12px,env(safe-area-inset-left,0px));display:grid;gap:8px;position:relative;z-index:15}
-  .rb-banner{border-radius:14px;padding:11px 14px;display:grid;gap:9px;font:600 14px/1.4 var(--body,system-ui);box-shadow:0 10px 28px -12px rgba(0,0,0,.7);animation:rbfade .25s}
+  .rb-banner{border-radius:0;padding:11px 14px;display:grid;gap:9px;font:600 14px/1.4 var(--body,system-ui);box-shadow:0 10px 28px -12px rgba(0,0,0,.7);animation:rbfade .25s}
   .rb-banner.warn{background:color-mix(in srgb,#E0473F 22%,var(--night-2,#252A5E));border:1.5px solid #FF8A7A;color:var(--fg,#F3EBDD)}
   .rb-banner.info{background:color-mix(in srgb,var(--gold,#D9A441) 16%,var(--night-2,#252A5E));border:1.5px solid var(--gold,#D9A441);color:var(--fg,#F3EBDD);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
   .rb-vrow{display:flex;flex-wrap:wrap;gap:7px}
-  .rb-vbtn{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line-2,rgba(243,235,221,.3));background:rgba(0,0,0,.25);color:inherit;border-radius:999px;padding:4px 12px 4px 5px;font:700 13px var(--body,system-ui);cursor:pointer}
+  .rb-vbtn{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line-2,color-mix(in srgb,var(--fg) 30%,transparent));background:rgba(0,0,0,.25);color:inherit;border-radius:0;padding:4px 12px 4px 5px;font:700 13px var(--body,system-ui);cursor:pointer}
   .rb-vbtn.on{border-color:var(--gold,#D9A441);background:color-mix(in srgb,var(--gold,#D9A441) 24%,transparent)}
   .rb-vbtn .av{width:24px;height:24px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--gold,#D9A441);color:#1E1A2E;font-size:11px;font-weight:900}
   .rb-vbtn .av img{width:100%;height:100%;object-fit:cover;object-position:50% 20%}
-  .rb-vbtn b{background:var(--gold,#D9A441);color:#1E1A2E;border-radius:999px;padding:0 6px;font-size:11px}
-  .rb-pill{border:0;border-radius:999px;padding:6px 13px;background:var(--paper,#F3EBDD);color:var(--ink,#1E1A2E);font:800 13px var(--body,system-ui);cursor:pointer}
+  .rb-vbtn b{background:var(--gold,#D9A441);color:#1E1A2E;border-radius:0;padding:0 6px;font-size:11px}
+  .rb-pill{border:0;border-radius:0;padding:6px 13px;background:var(--paper,#F3EBDD);color:var(--ink,#1E1A2E);font:800 13px var(--body,system-ui);cursor:pointer}
   .rb-scrim{position:fixed;inset:0;z-index:260;background:rgba(4,6,14,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:grid;align-items:end;justify-items:center;animation:rbfade .2s}
   @media (min-width:640px){.rb-scrim{align-items:center}}
   @keyframes rbfade{from{opacity:0}}
-  .rb-sheet{width:min(540px,100%);max-height:86vh;overflow:auto;background:var(--night-2,#12172B);color:var(--fg,#F4F6FF);border:1px solid var(--line-2,rgba(255,255,255,.18));border-radius:22px 22px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom,0px));font:15px/1.45 var(--body,system-ui);display:grid;gap:14px;box-shadow:0 -20px 60px rgba(0,0,0,.78);animation:rbup .28s cubic-bezier(.2,.9,.3,1)}
-  @media (min-width:640px){.rb-sheet{border-radius:22px}}
+  .rb-sheet{width:min(540px,100%);max-height:86vh;overflow:auto;background:var(--night-2,#12172B);color:var(--fg,#F4F6FF);border:1px solid var(--line-2,color-mix(in srgb,var(--fg) 18%,transparent));border-radius:0 0 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom,0px));font:15px/1.45 var(--body,system-ui);display:grid;gap:14px;box-shadow:0 -20px 60px rgba(0,0,0,.78);animation:rbup .28s cubic-bezier(.2,.9,.3,1)}
+  @media (min-width:640px){.rb-sheet{border-radius:0}}
   @keyframes rbup{from{transform:translateY(50px);opacity:0}}
   .rb-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
   .rb-head h2{font:700 24px/1.1 var(--display,sans-serif);margin:0}
-  .rb-x{border:1px solid var(--line,rgba(255,255,255,.12));background:rgba(255,255,255,.07);color:inherit;width:36px;height:36px;border-radius:50%;font-size:20px;cursor:pointer}
-  .rb-sec{display:grid;gap:8px;border-top:1px solid var(--line,rgba(255,255,255,.1));padding-top:12px}
+  .rb-x{border:1px solid var(--line,color-mix(in srgb,var(--fg) 12%,transparent));background:color-mix(in srgb,var(--fg) 7%,transparent);color:inherit;width:36px;height:36px;border-radius:50%;font-size:20px;cursor:pointer}
+  .rb-sec{display:grid;gap:8px;border-top:1px solid var(--line,color-mix(in srgb,var(--fg) 10%,transparent));padding-top:12px}
   .rb-sec h3{font:800 12px var(--body,system-ui);text-transform:uppercase;letter-spacing:.08em;color:var(--muted,#97A3C6);margin:0}
   .rb-list{display:grid;gap:7px}
-  .rb-row{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:8px 11px}
+  .rb-row{display:flex;align-items:center;gap:10px;background:color-mix(in srgb,var(--fg) 5%,transparent);border:1px solid color-mix(in srgb,var(--fg) 6%,transparent);border-radius:0;padding:8px 11px}
   .rb-row .av{position:relative;width:34px;height:34px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--gold,#FFC83D);color:#0D1122;font-weight:900;font-size:14px;flex:none}
   .rb-row .av img{width:100%;height:100%;object-fit:cover;object-position:50% 20%}
   .rb-dot{width:9px;height:9px;border-radius:50%;flex:none}
   .rb-dot.on{background:#1FE6A8;box-shadow:none} .rb-dot.off{background:#646D8A}
   .rb-row .nm{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .rb-tag{font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;background:rgba(255,255,255,.1);color:var(--muted,#97A3C6)}
+  .rb-tag{font-size:11px;font-weight:800;border-radius:0;padding:2px 8px;background:color-mix(in srgb,var(--fg) 10%,transparent);color:var(--muted,#97A3C6)}
   .rb-tag.host{background:var(--gold,#FFC83D);color:#0D1122}
   .rb-tag.off{background:rgba(255,107,123,.18);color:#FF8B99}
-  .rb-act{border:1px solid var(--line-2,rgba(255,255,255,.22));background:rgba(255,255,255,.08);color:var(--fg,#F4F6FF);border-radius:999px;padding:4px 11px;font:700 12px var(--body,system-ui);cursor:pointer;white-space:nowrap}
+  .rb-act{border:1px solid var(--line-2,color-mix(in srgb,var(--fg) 22%,transparent));background:color-mix(in srgb,var(--fg) 8%,transparent);color:var(--fg,#F4F6FF);border-radius:0;padding:4px 11px;font:700 12px var(--body,system-ui);cursor:pointer;white-space:nowrap}
   .rb-act.kick{border-color:rgba(255,77,109,.45);color:#FF8B9E;background:rgba(255,77,109,.12)}
   .rb-act.sure{background:#FF3E78;border-color:#FF3E78;color:#fff}
   .rb-acts{display:inline-flex;align-items:center;gap:6px;flex:none}
-  .rb-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);border-radius:16px;padding:11px 13px}
+  .rb-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;background:color-mix(in srgb,var(--fg) 5%,transparent);border:1px solid color-mix(in srgb,var(--fg) 7%,transparent);border-radius:0;padding:11px 13px}
   .rb-toggle small{display:block;font-size:12.5px;color:var(--muted,#97A3C6)}
-  .rb-sw{width:50px;height:28px;border-radius:999px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.14);position:relative;flex:none;cursor:pointer;transition:background .2s}
+  .rb-sw{width:50px;height:28px;border-radius:0;border:1px solid color-mix(in srgb,var(--fg) 15%,transparent);background:color-mix(in srgb,var(--fg) 14%,transparent);position:relative;flex:none;cursor:pointer;transition:background .2s}
   .rb-sw::after{content:"";position:absolute;top:2px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}
   .rb-sw.on{background:var(--lantern,#FF3E78);border-color:var(--lantern,#FF3E78)} .rb-sw.on::after{transform:translateX(21px)}
   .rb-stalls{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .rb-stall{border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:10px 12px;font:700 13.5px var(--body,system-ui);color:#FFFFFF;text-align:left;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:6px;transition:transform .12s,filter .14s}
+  .rb-stall{border:1px solid color-mix(in srgb,var(--fg) 14%,transparent);border-radius:0;padding:10px 12px;font:700 13.5px var(--body,system-ui);color:#FFFFFF;text-align:left;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:6px;transition:transform .12s,filter .14s}
   .rb-stall:hover:not(:disabled){filter:brightness(1.1);transform:translateY(-1px)}
   .rb-stall:active{transform:scale(.97)}
   .rb-stall.cur{opacity:.42;cursor:default}
   .rb-stall.sure{outline:2.5px solid var(--gold,#FFC83D);outline-offset:1px}
-  .rb-close{width:100%;border:0;border-radius:999px;padding:12px;background:var(--paper,#F5F7FF);color:var(--ink,#0D1122);font:800 15px var(--body,system-ui);cursor:pointer}`;
+  .rb-close{width:100%;border:0;border-radius:0;padding:12px;background:var(--paper,#F5F7FF);color:var(--ink,#0D1122);font:800 15px var(--body,system-ui);cursor:pointer}`;
   const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`;

@@ -49,7 +49,7 @@ GAMES = {
 }  # every game module has the same hooks
 
 PORT = int(os.environ.get("PORT", "8000"))
-APP_VERSION = "2.13.0"
+APP_VERSION = "3.0.0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(HERE, "rooms.json")
 TIERS = ["S", "A", "B", "C", "D", "F"]
@@ -219,14 +219,18 @@ def html_esc(s):
 
 
 FONTS_HEAD = (
-    b'\n<script>(function(){try{var l=localStorage.getItem("agn:lang");'
+    b'\n<script>(function(){var v;try{var l=localStorage.getItem("agn:lang");'
     b'if(l==="ar"){document.documentElement.lang="ar";document.documentElement.dir="rtl";}'
     b'else{document.documentElement.lang="en";document.documentElement.dir="ltr";}'
-    b'}catch(e){}})();</script>'
+    b'v=localStorage.getItem("gn:vars");if(v){var s=document.createElement("style");s.id="gn-boot";s.textContent=v;document.head.appendChild(s);}'
+    b'}catch(e){}'
+    b'document.documentElement.dataset.game=location.pathname.slice(1).split("/")[0]||"home";document.documentElement.dataset.paper=/scheme:dark/.test(v||"")?"dark":"light";})();</script>'
     b'\n<link rel="preconnect" href="https://fonts.googleapis.com">'
     b'\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
-    b'\n<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&family=Nunito:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">'
+    b'\n<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&family=Dela+Gothic+One&family=Lalezar&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">'
 )
+
+MANGA_LINK = f'\n<link rel="stylesheet" href="/manga.css?v={APP_VERSION}">'.encode()  # last, so it wins over each page's own styles
 
 _FILE_CACHE = {}
 _FILE_CACHE_LOCK = threading.Lock()
@@ -291,7 +295,7 @@ def inject_og(raw_bytes, path, qs, proto, host):
     idx = low.find(b"</head>")
     if idx < 0:
         return out
-    return out[:idx] + tags + out[idx:]
+    return out[:idx] + tags + MANGA_LINK + out[idx:]
 
 
 def kick_from_room(room, pid):
@@ -1916,6 +1920,7 @@ STATIC = {  # files the pages load: cached with ETag + gzip for instant zero-rel
     "/sw.js": ("text/javascript; charset=utf-8", "no-cache"),
     "/flags.js": ("text/javascript; charset=utf-8", "no-cache"),
     "/festival.css": ("text/css; charset=utf-8", "no-cache"),
+    "/manga.css": ("text/css; charset=utf-8", "no-cache"),
     "/manifest.webmanifest": ("application/manifest+json", "public, max-age=3600"),
     "/icon-192.png": ("image/png", "public, max-age=86400"),
     "/icon-512.png": ("image/png", "public, max-age=86400"),

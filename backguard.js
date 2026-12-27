@@ -6,7 +6,7 @@
   const handlers = [];
   const style = document.createElement("style");
   style.textContent = `.bg-toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:200;
-    background:#f3eefc;color:#140f24;font:800 14px/1.3 Manrope,system-ui,sans-serif;border-radius:999px;padding:10px 18px;box-shadow:0 10px 30px rgba(0,0,0,.5);white-space:nowrap}`;
+    background:#fff;color:#140f24;font:800 14px/1.3 Zen Kaku Gothic New,system-ui,sans-serif;border:3px solid #111;border-radius:0;padding:10px 18px;box-shadow:0 10px 30px rgba(0,0,0,.5);white-space:nowrap}`;
   document.head.appendChild(style);
 
   function toast(msg){

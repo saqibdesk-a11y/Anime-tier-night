@@ -1,8 +1,8 @@
 /* Lightweight Service Worker: instant static assets + fresh network-first HTML so deploys show up immediately.
    Never caches /api/* requests so live multiplayer polling always stays real-time. */
-const CACHE = "agn-v2.13.0";
+const CACHE = "agn-v3.0.0";
 const SHELL = [
-  "/festival.css", "/i18n.js", "/theme.js", "/juice.js",
+  "/festival.css", "/manga.css", "/i18n.js", "/theme.js", "/juice.js",
   "/avatars.js", "/backguard.js", "/chat.js", "/pranks.js",
   "/roombar.js", "/howto.js", "/animefilter.js", "/account.js", "/flags.js",
 ];

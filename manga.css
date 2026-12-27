@@ -1,0 +1,246 @@
+/* Manga layer: loaded after every page's own styles (server.py adds the link before </head>).
+   Ink outlines, square corners, one spot colour. The four papers in theme.js only swap the tokens,
+   so nothing here names a colour directly except the black and white a page must always keep. */
+:root{
+  --display:"Dela Gothic One","Lalezar","Cairo",system-ui,sans-serif;
+  --body:"Zen Kaku Gothic New","Cairo",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"Zen Kaku Gothic New","Cairo",ui-monospace,monospace;
+  --bd:3px;                       /* ink outline */
+  --r-tag:0px; --r-panel:0px; --r:0px;
+  --speed:repeating-linear-gradient(102deg,var(--fg) 0 2px,transparent 2px 15px);
+  --tone:radial-gradient(var(--fg) 27%,transparent 30%) 0 0/9px 9px;
+}
+html[lang="ar"]{
+  --display:"Lalezar","Cairo",system-ui,sans-serif;
+  --body:"Cairo","Zen Kaku Gothic New",system-ui,sans-serif;
+}
+html{font-synthesis:none;color-scheme:var(--scheme,light)}
+body{font-weight:500}
+b,strong{font-weight:900}
+h1,h2,h3,.title{font-family:var(--display)!important;font-weight:400!important;letter-spacing:0!important;line-height:1.12}
+html[lang="ar"] :is(h1,h2,h3,.title){line-height:1.25}
+
+/* ---------- top bars ---------- */
+.noren,.bar,.topbar{border-bottom:var(--bd) solid var(--fg)!important}
+.noren h1{font-size:clamp(15px,4.4vw,20px)}
+.noren .noren-back,.iconbtn,.lang-btn,.noren .th-btn,.noren .iconbtn,.noren .rb-btn,.th-btn,.ht-top-btn,.acc-btn,.rb-btn,.topbar .me,.bar .btn,.bar .back{
+  border-radius:0!important;border:2px solid var(--fg)!important;background:var(--night)!important;color:var(--fg)!important;box-shadow:none!important}
+:is(.noren-back,.iconbtn,.lang-btn,.th-btn,.ht-top-btn,.rb-btn,.acc-btn,.topbar .me):hover{background:var(--fg)!important;color:var(--night)!important;transform:none!important}
+.noren .code,.noren button.code,.bar .code,.pill-code{
+  border-radius:0!important;background:var(--fg)!important;color:var(--night)!important;border:2px solid var(--fg)!important;font-weight:900!important}
+.noren .timer,.bar .timer{border-radius:0!important;border:2px solid var(--fg)!important;background:var(--night)!important;color:var(--fg)!important;font-weight:900!important}
+.noren .timer.low,.bar .timer.low,.timer.low{background:var(--lantern)!important;color:var(--on-lantern)!important}
+
+/* ---------- buttons ---------- */
+.btn,.f-btn,.howto-btn{
+  border-radius:0!important;border:var(--bd) solid var(--fg)!important;background:var(--night);color:var(--fg);font-weight:900!important;box-shadow:none;
+  transition:transform .12s,box-shadow .12s,background-color .12s!important}
+:is(.btn,.f-btn):hover:not(:disabled){filter:none!important;background:var(--night-3)}
+.btn.primary,.f-btn.primary,.btn.red,.btn.go,.pwa-go,.wn-go,.howto footer button,.acc-pri,.f-btn.join{
+  background:var(--lantern)!important;color:var(--on-lantern)!important;border-radius:0!important}
+.btn.primary,.f-btn.primary{box-shadow:4px 4px 0 var(--fg)!important}
+.noren .btn.primary,.bar .btn.primary,.hostbar .btn{box-shadow:none!important}
+.btn.primary:active:not(:disabled),.f-btn.primary:active:not(:disabled){transform:translate(3px,3px)!important;box-shadow:1px 1px 0 var(--fg)!important}
+.btn.quiet,.btn.ghost{background:transparent}
+.btn:disabled,.f-btn:disabled{opacity:.42}
+
+/* ---------- panels, fields, choices ---------- */
+.panel{border:var(--bd) solid var(--fg)!important;border-radius:0!important;background:var(--night-2)!important}
+.panel>h2:first-child{position:relative}
+input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=color]),textarea,select{border-radius:0!important}
+.eyebrow{letter-spacing:.02em!important;text-transform:none!important;font-weight:900!important;color:var(--fg)!important}
+.seg{border-radius:0!important}
+.seg button{border-radius:0!important;border:2px solid var(--fg)!important;background:var(--night)!important;color:var(--fg)!important}
+.seg button small{color:inherit!important;opacity:.78}
+.seg button.on,.seg button[aria-pressed="true"]{background:var(--fg)!important;color:var(--night)!important}
+.seg button:disabled{opacity:.5}
+.toast{border-radius:0!important;border:var(--bd) solid #111!important;box-shadow:5px 5px 0 rgba(0,0,0,.35)!important;font-weight:900!important}
+.hostbar{border-top:var(--bd) solid var(--fg)!important}
+.howto-btn{color:var(--fg)!important}
+
+/* ---------- pop-ups shared by every page ---------- */
+.th-sheet,.wn-sheet,.rb-sheet,.howto,.pk-sheet,.av-sheet,.acc-sheet,.af-sheet,.pwa-pop,.pwa-ios-sheet,.upd-bar,.fc{
+  border-radius:0!important;border:var(--bd) solid var(--fg)!important;background:var(--night)!important;color:var(--fg)!important;box-shadow:none!important}
+.th-scrim,.wn-scrim,.rb-scrim,.howto-scrim,.pk-scrim,.av-scrim,.acc-scrim,.af-scrim,.pwa-ios-scrim{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(0,0,0,.66)!important}
+.th-tile{border-radius:0;border:var(--bd) solid var(--line-2)}
+.th-tile.on{outline:3px solid var(--lantern);outline-offset:2px}
+.th-row,.wn-list li,.rb-row,.rb-toggle,.acc-tog{border-radius:0!important;border:2px solid var(--line)!important;background:transparent!important}
+.th-sec h3{font-family:var(--body)!important;font-weight:900!important;text-transform:none;letter-spacing:0;color:var(--fg)}
+.th-pill,.rb-pill,.rb-act,.th-close,.rb-close,.wn-ver,.wn-x,.rb-x,.acc-x,.af-x,.howto .x,.av-x,.pwa-ios-done{border-radius:0!important}
+.th-close,.rb-close,.pwa-ios-done,.rb-pill{background:var(--fg)!important;color:var(--night)!important}
+.th-sw,.rb-sw,.acc-sw{border-radius:0!important;border:2px solid var(--fg)!important}
+.th-sw::after,.rb-sw::after,.acc-sw::after{border-radius:0!important;background:var(--fg)!important;top:1px!important}
+.acc-sw::after{height:20px!important}
+:is(.th-sw,.rb-sw,.acc-sw).on{background:var(--lantern)!important}
+:is(.th-sw,.rb-sw,.acc-sw).on::after{background:var(--on-lantern)!important}
+.fc-fab,.pk-fab{border:var(--bd) solid var(--fg)!important;box-shadow:none!important}
+.fc .fc-m.fc-mine .fc-b{background:var(--fg)!important;color:var(--night)!important}
+.rb-banner{border-radius:0}
+
+/* ---------- islands: pieces that keep their own paper whatever the page is printed on ---------- */
+.felt,.b-felt,.b-center,.pool,.tabletop,.vinyl,.file,.cluepop,.vision,.drawer,.showbar,.deck,.scroll .cover,
+html[data-game="imposter"] .wordcard,html[data-game="werewolf"]{
+  --scheme:dark;--fg:#fff;--muted:#c4c4c4;--line:rgba(255,255,255,.3);--line-2:rgba(255,255,255,.7);--night:#0e0e0e;--night-2:#0e0e0e;--night-3:#2b2b2b;--danger:#ff6b78;--shrine:#46d693;color:#fff}
+.pcard,.jcard,.prompt-card,.draw-prompt,.parchment,.qbox,.clue-banner,.acc-box,.guessbox,.vcard,.scroll .paper,html[data-game="forged"] .wordcard,.pole,.cc,.gal-step{
+  --fg:#111;--muted:#575757;--line:rgba(17,17,17,.24);--line-2:#111;--night:#fff;--night-2:#fff;--night-3:#ebebeb;--danger:#c2122b;--shrine:#0b7a4b;color:#111}
+/* Werewolf is always printed on black: it is the middle of the night */
+html[data-game="werewolf"]:root{--scheme:dark;--night:#0e0e0e;--night-2:#0e0e0e;--night-3:#2b2b2b;--fg:#fff;--muted:#c4c4c4;--line:rgba(255,255,255,.3);--line-2:#fff;--danger:#ff6b78;--shrine:#46d693;--deep:#000;--night1:#0a0a0a}
+html[data-game="codenames"]:root{--red:#de1b35;--red2:#de1b35;--blue:#1d4fd8;--blue2:#1d4fd8}
+html[data-game="codenames"][data-paper="dark"]:root{--red:#ff4a60;--blue:#6f9bff}
+html[data-game="op"]:root{--neon-pink:var(--lantern);--neon-cyan:var(--lantern);--neon-violet:var(--fg);--amber:var(--lantern)}
+html[data-game="bluff"]:root{--crimson:var(--danger)}
+
+/* ---------- choices, chips and rows ---------- */
+.pack,.chips button,.seg3 button,.tg,.cats button,.seg span,.cats span,.decks button,.opt,.toolrow button,.sz,.sizes button,.nums button,.bid-nums button[data-bid],
+.gchip,.rchip,.idea,.scroll-tabs button,.reacts button,.gf-switch,.cr-switch,.setbox,.switch,.res,.tog-row,.picked-card{
+  background:var(--night)!important;color:var(--fg)!important;border:2px solid var(--fg)!important;border-radius:0!important;box-shadow:none!important}
+.pack.on,.chips button.on,.seg3 button.on,.tg.on,.cats button.on,.seg input:checked+span,.cats input:checked+span,.decks button.on,.opt.on,.opt.sel,.toolrow button.on,.sz.on,.sizes button.on,.nums button.on,
+.gchip.on,.scroll-tabs button.on,.tabs button[aria-selected=true]{
+  background:var(--fg)!important;color:var(--night)!important}
+:is(.pack.on,.seg3 button.on,.decks button.on,.opt.on,.opt.sel,.tg.on,.seg input:checked+span) :is(small,span,b,i:not([style])){color:inherit}
+:is(.sz,.sizes button).on i:not([style]){background:var(--night)}
+.pack .ptag,.pack.on .ptag{background:var(--lantern)!important;color:var(--on-lantern)!important;border-radius:0}
+.opt .ltr{background:var(--fg)!important;color:var(--night)!important;border-radius:0!important}
+.opt.sel .ltr{background:var(--night)!important;color:var(--fg)!important}
+.opt.ok{background:var(--shrine)!important;color:var(--on-shrine)!important;border-color:var(--fg)!important}
+.opt.bad{background:var(--danger)!important;color:var(--night)!important}
+.opt.ok .ltr,.opt.bad .ltr{background:var(--night)!important;color:var(--fg)!important}
+.person,.prow,.srow,.brow,.sb-row,.qrow,.hands .row,.song,.chip,.pchip,.achip,.msg .bubble,.bubble,.spicy .it,.award,.award-box,.roast,.battle-q,.sc,.cluebar,.hand-bar,html[data-game="mask"] :is(.info,.event,.q-card,.clue),.gal-card,.pboard,.convo,.banner,.done-banner,.inkbadge,.sizes,.errbox,.team,.dial-card{
+  background:var(--night)!important;border:2px solid var(--fg)!important;border-radius:0!important;box-shadow:none!important}
+.chip.role{background:var(--c1)!important}
+.pchip.done,.pchip.ok{background:var(--fg)!important;color:var(--night)!important}
+.srow.first,.srow.top,.brow.first{background:var(--lantern)!important;color:var(--on-lantern)!important}
+:is(.srow.first,.srow.top,.brow.first) :is(span,b,small,div,i):not(.pc,.pc *){color:inherit!important}
+.prow .badge{background:transparent;border:2px solid var(--fg);color:var(--fg)}
+.prow .badge.host{background:var(--lantern);color:var(--on-lantern)}
+.gf-switch button.on,.cr-switch button.on{color:var(--night)!important}
+.gf-switch-pill,.cr-switch-pill{background:var(--fg)!important;border-radius:0!important}
+.gf-go,.cr-go{background:var(--lantern)!important;color:var(--on-lantern)!important;border:3px solid var(--fg)!important;border-radius:0!important;box-shadow:4px 4px 0 var(--fg)}
+.gf-ticket,.cr-ticket{border:3px solid var(--fg)!important;box-shadow:none!important;background:var(--night)!important}
+input[type=text],input[type=number],input[type=password],input[type=search],textarea,select,.inp,.gf-input,.gf-code,.cr-input,.cr-code{
+  background:var(--night)!important;color:var(--fg)!important;border:2px solid var(--fg)!important}
+.join input,.av-tools input{border-width:0!important}.av-tools input{border:2px solid var(--fg)!important}
+select option{background:var(--night)!important;color:var(--fg)!important}
+.toggle button,html[data-game="gofish"] .sw{border:2px solid var(--fg)!important;background:var(--night)!important;border-radius:0!important}
+.toggle button::after,html[data-game="gofish"] .sw::after{background:var(--fg)!important;border-radius:0!important}
+.toggle button.on,html[data-game="gofish"] .sw.on{background:var(--lantern)!important}
+.toggle button.on::after,html[data-game="gofish"] .sw.on::after{background:var(--on-lantern)!important}
+.kick{border-radius:0!important}
+.hint .code,.sub .code,b.code{color:var(--lantern)}
+
+/* ---------- cut-paper pieces: ink outline and a hard shadow ---------- */
+.pcard,.jcard,.prompt-card,.draw-prompt,.qbox,.clue-banner,.acc-box,.guessbox,.vcard,.scroll .paper,.wordcard,.slip,.yourturn,.rolecard,.screen,.easel,.sheet,.rcard,.reveal .art,.file .paper,.file .cover,.scroll .cover,.deck,.gcard:not(a){
+  border:3px solid var(--line-2)!important;border-radius:0!important;box-shadow:none!important}
+.pcard,.jcard,.prompt-card,.qbox,.clue-banner,.easel,.screen{border-color:#111!important}
+html[data-paper="light"] :is(.pcard,.jcard,.prompt-card,.qbox,.clue-banner,.vcard,.easel,.screen){box-shadow:5px 5px 0 #111!important}
+.slip,.yourturn,.rolecard,.rcard{background:var(--night)!important;border-color:var(--fg)!important}
+.slip::before{display:none}
+.jcard.win{outline:4px solid var(--lantern)}
+.file .cover,.scroll .cover{background:repeating-conic-gradient(from 0deg at 50% 38%,rgba(255,255,255,.13) 0 1.2deg,transparent 1.2deg 6deg),#111!important;border-color:#111!important}
+html[data-paper="dark"] :is(.file .cover,.scroll .cover){border-color:#fff!important}
+.file .paper,html[data-game="imposter"] .wordcard{background:#111!important}
+.screen{background:#fff!important}.screen .tag,.screen .showtag,.easel .badge,.easel .passchip,.fsbtn,.sheet .stamp{background:#111!important;color:#fff!important;border-radius:0!important}
+html[data-game="tierlist"] .row{box-shadow:none!important;border:3px solid var(--fg)!important;border-radius:0!important;background:var(--night)!important}
+html[data-game="tierlist"] .row .lab{color:#111!important;border-inline-end:3px solid var(--fg)}
+.dock{background:var(--night)!important;border-color:var(--fg)!important}
+.hint-row,.legend i{border-color:var(--fg)}
+
+/* ---------- tables ---------- */
+.felt,.b-felt{background:repeating-conic-gradient(from 0deg,rgba(255,255,255,.09) 0 1.2deg,transparent 1.2deg 7deg),#111!important;border:4px solid var(--lantern)!important;box-shadow:none!important}
+.b-center{background:#111!important;border-color:#fff!important}
+html[data-game="lantern"] .seat b,.b-seat b,html[data-game="werewolf"] .seat .nm,html[data-game="gofish"] .seat .nm{background:#111!important;color:#fff!important;border:0!important;border-radius:0!important;font-weight:900}
+html[data-game="lantern"] .seat.turn b,.b-seat.turn b,html[data-game="gofish"] .seat.turn .nm{background:var(--lantern)!important;color:var(--on-lantern)!important}
+.status,.status-pill{border-radius:0!important;background:var(--night)!important;color:var(--fg)!important;border:3px solid var(--fg)!important;box-shadow:none!important;font-family:var(--display)!important;font-weight:400!important}
+.status.mine,.status-pill.mine,.status-pill.danger,.status.fish{background:var(--lantern)!important;color:var(--on-lantern)!important}
+.status-pill.win{background:var(--shrine)!important;color:var(--on-shrine)!important}
+html:not([data-game="werewolf"]) .say{border-radius:0!important;border:2px solid #111;color:#111}
+.say.fish,.say.hit{color:#fff}
+html[data-game="mask"] .table-felt{background:var(--tone),var(--night);border:4px solid var(--fg)!important;box-shadow:none!important}
+html[data-game="mask"] .medal{border:3px solid var(--fg)!important}
+
+.pond-n,.pile .count{color:#fff!important;text-shadow:0 0 3px #111,0 0 3px #111}
+.booksbar{background:#111!important;color:#fff!important;border:2px solid #fff!important;border-radius:0!important}
+
+/* Codenames: white word cards, two solid team colours */
+.team.red,.team.blue{border-width:3px!important}
+.team.red{border-color:var(--red)!important}.team.blue{border-color:var(--blue)!important}
+.team h3{padding:0}
+html[data-game="codenames"] .seat{background:var(--night)!important;border:2px solid var(--fg)!important;border-radius:0!important}
+html[data-game="codenames"] .card .front{background:#fff;color:#111;border:3px solid #111!important;border-radius:0!important;box-shadow:none!important}
+html[data-game="codenames"] .card .front::before{display:none}
+html[data-game="codenames"] .card .word{font-family:var(--body)!important;font-weight:900;font-size:calc(var(--fs,1)*clamp(12px,3.7vw,19px))}
+html[data-game="codenames"] .card .up{display:none}
+.cluebar .wait.red,.cluebar .wait.blue{color:var(--fg)!important}
+html[data-game="codenames"] .card .back{border-radius:0!important;border:3px solid #111!important}
+.back.red,.card.k-red:not(.revealed) .front{background:#de1b35!important;color:#fff!important}
+.back.blue,.card.k-blue:not(.revealed) .front{background:#1d4fd8!important;color:#fff!important}
+.back.neutral,.card.k-neutral:not(.revealed) .front{background:#cfcfcf!important;color:#111!important;opacity:1!important}
+.back.assassin,.card.k-assassin:not(.revealed) .front{background:repeating-conic-gradient(from 0deg,#333 0 2deg,#111 2deg 8deg)!important;color:#fff!important}
+.board.pics .card.k-red .front::after,.board.pics .card.k-blue .front::after{border-radius:0!important}
+.board.pics .card .word{background:#111!important;color:#fff!important}
+html[data-paper="dark"][data-game="codenames"] .card :is(.front,.back){border-color:#0e0e0e!important;outline:1px solid #777}
+.card.mine .front{outline:4px solid var(--lantern)!important}
+.cluebar.red{border-color:var(--red)!important}.cluebar.blue{border-color:var(--blue)!important}
+.btn.blue{background:var(--blue)!important;color:#fff!important}
+.winner.red,.winner.blue{border:4px solid var(--fg);border-radius:0!important;color:#fff!important}
+.winner.red{background:#de1b35!important}.winner.blue{background:#1d4fd8!important}
+
+/* Guess the OP: a black record on a black deck, in the page's one colour */
+.deck{background:repeating-conic-gradient(from 0deg at 50% 34%,rgba(255,255,255,.12) 0 1deg,transparent 1deg 5deg),#111!important;border-color:var(--fg)!important}
+.vinyl{background:radial-gradient(circle,#111 0 11%,var(--lantern) 11.5% 32%,#111 32.5% 36%,#2c2c2c 36.5% 37.5%,#111 38% 50%,#2c2c2c 50.5% 51.5%,#111 52% 64%,#2c2c2c 64.5% 65.5%,#111 66%)!important}
+.vinyl{border-color:#fff!important;box-shadow:none!important}
+.vinyl-halo{background:#fff!important;filter:none!important;opacity:.12!important}
+.eq span{background:#fff!important;border-radius:0!important}
+.aud-prog i{background:var(--lantern)!important}.aud-bar{background:#111!important;border-color:#fff!important}
+.tap-play{background:var(--lantern)!important;color:var(--on-lantern)!important;border-radius:0!important}
+.btn.cyan{background:var(--lantern)!important;color:var(--on-lantern)!important}
+
+/* podiums, seats and lobby line-ups */
+.pod{border:3px solid var(--fg)!important;border-radius:0!important;background:var(--night)!important;box-shadow:none!important}
+.pod.p1{background:var(--lantern)!important;color:var(--on-lantern)!important}
+.pod.p1 :is(.nm,.pts,small,b,div){color:inherit!important}
+.face,.mini{box-shadow:none!important}
+html[data-game="werewolf"] .card .front::before,html[data-game="werewolf"] .card .back{border-radius:0!important}
+html[data-game="werewolf"] .card .back{background:repeating-conic-gradient(from 0deg,rgba(255,255,255,.14) 0 1.2deg,transparent 1.2deg 6deg),#111!important;border-color:#fff!important}
+
+html[data-game="tierlist"] .pool{background:#111!important;border:3px solid var(--line-2)!important;box-shadow:none!important}
+.on>small,.on>span>small,.on>span,.on>b{color:inherit!important}
+.rb-sheet,.rb-sec,.rb-list{grid-template-columns:minmax(0,1fr)!important}
+.rb-stalls{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.rb-sheet *{min-width:0}
+.rb-act{padding-inline:8px!important}
+.btn.small,.rb-act,.sz{min-height:34px}
+
+.center-slot .who{white-space:normal!important;overflow-wrap:anywhere;text-align:center;max-width:100%;font-size:clamp(14px,4vw,20px)!important;line-height:1.2}
+/* ---------- pop-ups, second pass ---------- */
+.howto .langs .pill{background:var(--fg)!important;border-radius:0!important;box-shadow:none!important}
+.howto .langs button.on{color:var(--night)!important}
+.rb-act.kick{color:var(--danger)!important;border-color:var(--danger)!important;background:transparent!important}
+.rb-act.sure{background:var(--danger)!important;color:var(--night)!important}
+.rb-tag.off{color:var(--danger)!important;background:transparent!important}
+.rb-stall{background:var(--night)!important;color:var(--fg)!important;border:2px solid var(--fg)!important}
+.rb-stall.cur{background:var(--fg)!important;color:var(--night)!important;opacity:1!important}
+.rb-sheet{overflow-x:hidden!important}
+.rb-row,.rb-item,.th-row,.pk-t,.th-tile{border-color:var(--fg)!important}
+.hero-bar>*{min-width:0}
+
+/* Every game's start page opens on the same speed-line burst as the home page */
+body:has(#hCode[hidden]) .stage,html[data-game="mask"] body:has(.pill-code[hidden]) main{position:relative;isolation:isolate}
+body:has(#hCode[hidden]) .stage::before{content:"";position:absolute;z-index:-1;top:0;left:50%;width:100vw;height:430px;transform:translateX(-50%);pointer-events:none;
+  background:radial-gradient(ellipse 62% 56% at 50% 44%,var(--night) 0 62%,transparent 100%),linear-gradient(transparent 50%,var(--night) 97%),repeating-conic-gradient(from 0deg at 50% 44%,var(--fg) 0 .9deg,transparent .9deg 5deg)}
+.gf-title,.cr-title{letter-spacing:0!important;font-weight:400!important;font-family:var(--display)!important}
+.gf-chips span,.cr-chips span{background:var(--night)!important;color:var(--fg)!important;border:2px solid var(--fg)!important;border-radius:0!important}
+.gf-water,.cr-arena{background:none!important}
+.hero-art,.hero-scroll .tile,.photo-pick .face,.ref-art,.gal-step,.entry .pic{box-shadow:none!important}
+.hero-art,.hero-scroll .tile{border:3px solid #111!important}
+.btn.gold,.btn.pri,.callbtn{background:var(--lantern)!important;color:var(--on-lantern)!important}
+.btn.ok{background:var(--shrine)!important;color:var(--on-shrine)!important}
+.streak,.mult,.vs,.vs-badge{border-radius:0!important;background:var(--lantern)!important;color:var(--on-lantern)!important}
+
+@media (max-width:480px){.noren h1{font-size:15px}}
+@media (prefers-reduced-motion:reduce){.btn,.f-btn{transition:none!important}}
+.sz.on i,.sizes button.on i{background:var(--night)!important}
+.pod .sc{border:0!important;background:none!important}
+.showbar{background:#111!important;border-top:3px solid var(--line-2)!important;backdrop-filter:none!important}
+html[data-paper="light"][data-game="imposter"] :is(.inplay span,.slip .rl,.rcard .rl){color:color-mix(in srgb,var(--rc) 45%,#111)!important;border-color:currentColor!important}
+.minicards .card.dead .st{color:#ff6b78!important}

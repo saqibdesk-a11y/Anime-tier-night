@@ -43,6 +43,11 @@
     "Join the table": "انضم للطاولة",
     "Pick a game, share the code, and play with friends on any phone or computer.": "اختر لعبة، شارك الرمز، والعب مع أصدقائك على أي هاتف أو كمبيوتر.",
     "Surprise us": "فاجئنا!",
+    "Pick a game, share the code, play on any phone.": "اختر لعبة، شارك الرمز، والعب من أي هاتف.",
+    "White paper": "ورق أبيض", "Black ink and one red": "حبر أسود ولون أحمر واحد",
+    "Black paper": "ورق أسود", "Easier on the eyes at night": "أريح للعين ليلاً",
+    "Blue ink": "حبر أزرق", "White paper with a pen blue": "ورق أبيض بأزرق القلم",
+    "Flash": "وميض", "Black paper with bright yellow": "ورق أسود مع أصفر ساطع",
     "Choose your game": "اختر لعبتك",
     "All": "الكل",
     "All games": "كل الألعاب",
@@ -1699,6 +1704,7 @@
 
   /* ---------- Dynamic Pattern Rules for Live Game Strings ---------- */
   const RULES = [
+    [/^(\d+) at the table$/, (_, n) => `${n} على الطاولة`],
     [/^(\d+) players? ready$/, (_, n) => `${n} ${n === "1" ? "لاعب جاهز" : "لاعبين جاهزون"}`],
     [/^(\d+) players?$/, (_, n) => `${n} ${n === "1" ? "لاعب" : "لاعبين"}`],
     [/^(\d+) wins?$/, (_, n) => `${n} فوز`],
@@ -2102,14 +2108,15 @@
   }
 
   /* ---------- Site Version, Silent Auto-Update & Major-Release "What's New" Popup ---------- */
-  const APP_VERSION = window.__AGN_VER__ || "2.13.0";
-  const CHANGELOG_VER = "2.13"; // Only bump for major feature drops — silent hotfixes never spam What's New!
+  const APP_VERSION = window.__AGN_VER__ || "3.0.0";
+  const CHANGELOG_VER = "3.0"; // Only bump for major feature drops — silent hotfixes never spam What's New!
   const CHANGELOG = {
     version: APP_VERSION,
     en: {
       title: "What's New in Game Night",
       cta: "Let's play",
       items: [
+        ["📖", "A whole new look", "Every page and all 16 games are redrawn like a manga: black ink, white paper, one red. Want it dark? Tap the palette and pick Black paper."],
         ["🎧", "AI DJ in Guess the OP", "Type any theme, or paste a YouTube playlist, and the AI picks songs from YouTube. It remembers what you've heard, so games stop repeating. Watch the video on the reveal."],
         ["🟢", "Circle Royale runs smoother", "New live connection: players no longer freeze, jump or vanish, and your shots land where you saw your target. Matches turn sideways on phones, and in Pro you can put every button where you like."],
         ["👤", "Silhouettes you can read", "Shadow rounds in Guess the Silhouette now show a real dark shape instead of a black box, and phone layouts are tidier in every game."],
@@ -2122,6 +2129,7 @@
       title: "جديد ليلة ألعاب الأنمي",
       cta: "لنلعب",
       items: [
+        ["📖", "شكل جديد بالكامل", "كل الصفحات والألعاب الـ 16 أصبحت مثل صفحات المانغا: حبر أسود وورق أبيض ولون أحمر واحد. تريده داكناً؟ اضغط على لوحة الألوان واختر «ورق أسود»."],
         ["🎧", "AI DJ في خمن الأوبننغ", "اكتب أي موضوع أو الصق قائمة تشغيل من يوتيوب، والذكاء الاصطناعي يختار الأغاني. يتذكر ما سمعته فلا تتكرر الأغاني، وشاهد الفيديو عند كشف الإجابة."],
         ["🟢", "Circle Royale أكثر سلاسة", "اتصال مباشر جديد: اللاعبون لا يتجمدون ولا يقفزون ولا يختفون، وطلقاتك تصيب حيث رأيت هدفك. المباراة تنقلب أفقياً على الهاتف، ومع «محترف» ضع كل زر أينما تريد."],
         ["👤", "ظلال واضحة", "جولات الظل تعرض الآن شكلاً داكناً حقيقياً بدل مربع أسود، والتصميم على الهاتف أرتب في كل الألعاب."],
