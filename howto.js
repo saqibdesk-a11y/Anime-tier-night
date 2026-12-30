@@ -85,6 +85,43 @@ Be the <b>last circle standing</b>. Out early? You watch whoever got you.`,
 كن <b>آخر دائرة صامدة</b>. خرجت مبكراً؟ تشاهد من هزمك.`,
   };
 
+  /* ---------- Last Fuse (/fuse) ---------- */
+  T.fuse = {
+    en:`Two teams, <b>Blue</b> and <b>Orange</b>. One attacks, one defends, and you swap sides at half-time. Bots fill the empty spots.
+<b>Attack:</b> one of you carries the bomb. Take it to <b>A</b> or <b>B</b>, hold <b>Plant</b> for 3 seconds, then guard it until it blows.
+<b>Defend:</b> keep them off both spots. If the bomb is planted you have 38 seconds. Defusing takes 7.5 seconds, or 4.5 with a <b>defuse kit</b>.
+You get one life per round. Shots to the head do the most damage, and standing still makes you more accurate.
+# Money and guns
+Everyone starts with a pistol and <b>$800</b>. Open <b>Buy</b> while the round counts down (or in its first 15 seconds, at your start).
+You earn money for kills, for planting and defusing, and after every round. Losing several rounds in a row pays more each time. Money starts over at half-time.
+Survive and you keep your gun. Die and it drops: anyone can pick it up. You can also drop a gun you bought for a friend.
+A vest softens hits to the body, a helmet hits to the head. The lighter your weapon, the faster you run, and the <b>knife</b> is fastest.
+# Controls
+<b>Phone:</b> left thumb moves, right thumb looks. The gun fires by itself when you're on an enemy (turn that off in Menu). <b>Move the buttons</b> puts every button where you like.
+<b>Computer:</b> WASD to move, mouse to look, left click to fire, right click to aim. B buys, 1 2 3 switch weapon, R reloads, X drops your gun. E plants, defuses or picks up. Space jumps, C crouches, Shift walks quietly, G grenade, F smoke. Change any key in Menu.
+<b>Controller:</b> left stick moves, right stick looks. RT / R2 fires, LT / L2 aims, X / □ reloads, plants, defuses or picks up, Y / △ swaps weapon, A / ✕ jumps, B / ○ crouches, LB / L1 grenade, RB / R1 smoke, D-pad up buys.
+<b>Gyro:</b> aim by tilting your phone, or a PlayStation or Switch Pro controller in Chrome or Edge on a computer. Turn it on in <b>Settings</b>, where you can also draw your own crosshair.
+Everyone has the same field of view.
+# How to win
+Win a round by taking out the other team, by the bomb going off (attack), or by defusing it or running out the clock (defend). First team to the target wins the match.`,
+    ar:`فريقان: <b>الأزرق</b> و<b>البرتقالي</b>. فريق يهاجم وفريق يدافع، وتتبدلون في منتصف المباراة. البوتات تملأ الأماكن الفارغة.
+<b>الهجوم:</b> أحدكم يحمل القنبلة. خذها إلى <b>A</b> أو <b>B</b> واضغط مطولاً على <b>زرع</b> لمدة 3 ثوانٍ، ثم احمها حتى تنفجر.
+<b>الدفاع:</b> امنعهم من الموقعين. إذا زُرعت القنبلة فأمامك 38 ثانية. التفكيك يستغرق 7.5 ثوانٍ، أو 4.5 مع <b>عدة التفكيك</b>.
+لك حياة واحدة في كل جولة. إصابة الرأس هي الأقوى، والوقوف ثابتاً يزيد الدقة.
+# المال والأسلحة
+يبدأ الجميع بمسدس و<b>800$</b>. افتح <b>شراء</b> أثناء العد التنازلي (أو في أول 15 ثانية من الجولة عند نقطة بدايتك).
+تكسب المال من القتل والزرع والتفكيك وبعد كل جولة. خسارة عدة جولات متتالية تمنحك أكثر في كل مرة. يُصفَّر المال في منتصف المباراة.
+إن نجوت تحتفظ بسلاحك، وإن مت سقط ويمكن لأي شخص التقاطه. ويمكنك أيضاً إسقاط سلاح اشتريته لصديق.
+السترة تخفف إصابات الجسم، والخوذة إصابات الرأس. كلما كان سلاحك أخف ركضت أسرع، و<b>السكين</b> هي الأسرع.
+# التحكم
+<b>الهاتف:</b> الإبهام الأيسر للحركة والأيمن للنظر. السلاح يطلق وحده عندما تصوّب على خصم (يمكن إيقاف ذلك من القائمة). <b>تحريك الأزرار</b> يضع كل زر حيث تريد.
+<b>الكمبيوتر:</b> WASD للحركة والفأرة للنظر، النقر الأيسر للإطلاق والأيمن للتصويب. B للشراء، 1 2 3 لتبديل السلاح، R لإعادة التعبئة، X لإسقاط سلاحك. E للزرع أو التفكيك أو الالتقاط. المسافة للقفز، C للانحناء، Shift للمشي بهدوء، G قنبلة يدوية، F دخان. غيّر أي زر من القائمة.
+<b>ذراع التحكم:</b> العصا اليسرى للحركة واليمنى للنظر. RT / R2 للإطلاق، LT / L2 للتصويب، X / □ لإعادة التعبئة أو الزرع أو التفكيك أو الالتقاط، Y / △ لتبديل السلاح، A / ✕ للقفز، B / ○ للانحناء، LB / L1 قنبلة يدوية، RB / R1 دخان، والسهم العلوي للشراء.
+<b>الجايرو:</b> صوّب بإمالة هاتفك، أو بذراع PlayStation أو Switch Pro في Chrome أو Edge على الكمبيوتر. شغّله من <b>الإعدادات</b>، وفيها أيضاً تصمّم علامة التصويب.
+مجال الرؤية واحد للجميع.
+# كيف تفوز
+تفوز بالجولة بإقصاء الفريق الآخر، أو بانفجار القنبلة (هجوم)، أو بتفكيكها أو انتهاء الوقت (دفاع). أول فريق يصل إلى الهدف يفوز بالمباراة.`,
+  };
   /* ---------- Skull (/bluff) ---------- */
   T.bluff = {
     en:`Everyone starts with 4 coasters: <b>3 Safe Sakura Blossoms</b> and <b>1 Trap Skull/Fox</b>.

@@ -28,6 +28,7 @@ import codenames_game
 import dial_game
 import draw_game
 import forged_game
+import fuse_game
 import gofish_game
 import imposter_game
 import lantern_game
@@ -45,11 +46,11 @@ GAMES = {
     "bluff": bluff_game, "mask": mask_game, "op": op_game,
     "werewolf": werewolf_game, "imposter": imposter_game,
     "codenames": codenames_game, "lantern": lantern_game, "gofish": gofish_game,
-    "circle": circle_game,
+    "circle": circle_game, "fuse": fuse_game,
 }  # every game module has the same hooks
 
 PORT = int(os.environ.get("PORT", "8000"))
-APP_VERSION = "3.0.0"
+APP_VERSION = "3.1.0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(HERE, "rooms.json")
 TIERS = ["S", "A", "B", "C", "D", "F"]
@@ -193,13 +194,14 @@ def safe_int(val, default):
 # ---------- Discord Open Graph previews, presence & host takeover ----------
 
 STALL_META = {
-    "/": ("Anime Game Night", "16 multiplayer party games for friends: Guess the OP & Songs, UNO, Go Fish, Circle Royale, Skull, Codenames, Fake Artist, Gartic Phone, Guess the Silhouette, Wavelength, Quiplash, Who Am I?, Werewolf, Imposter, Tier List & Draw It.", "/img/scenes/arcade-hero.jpg"),
-    "/index.html": ("Anime Game Night", "16 multiplayer party games for friends: Guess the OP & Songs, UNO, Go Fish, Circle Royale, Skull, Codenames, Fake Artist, Gartic Phone, Guess the Silhouette, Wavelength, Quiplash, Who Am I?, Werewolf, Imposter, Tier List & Draw It.", "/img/scenes/arcade-hero.jpg"),
+    "/": ("Anime Game Night", "17 multiplayer party games for friends: Guess the OP & Songs, UNO, Go Fish, Circle Royale, Last Fuse, Skull, Codenames, Fake Artist, Gartic Phone, Guess the Silhouette, Wavelength, Quiplash, Who Am I?, Werewolf, Imposter, Tier List & Draw It.", "/img/scenes/arcade-hero.jpg"),
+    "/index.html": ("Anime Game Night", "17 multiplayer party games for friends: Guess the OP & Songs, UNO, Go Fish, Circle Royale, Last Fuse, Skull, Codenames, Fake Artist, Gartic Phone, Guess the Silhouette, Wavelength, Quiplash, Who Am I?, Werewolf, Imposter, Tier List & Draw It.", "/img/scenes/arcade-hero.jpg"),
     "/op": ("Guess the OP & Songs", "Blast 30-second live music previews of iconic Anime Openings—or switch to Pop, Hip-Hop, K-Pop, Rock, Bollywood, or any custom artist!", "/img/scenes/arcade-op.jpg"),
     "/codenames": ("Codenames", "Two teams, one grid of words. Give one-word clues and find all your agents before the other team.", "/img/scenes/arcade-codenames.jpg"),
     "/lantern": ("UNO", "Match the colour or symbol and empty your hand first. Stack +2s and call UNO before someone catches you.", "/img/scenes/arcade-lantern.jpg"),
     "/gofish": ("Go Fish", "Ask friends for matching cards, collect sets of four, and draw from the pond when they say Go Fish!", "/img/scenes/arcade-lantern.jpg"),
     "/circle": ("Circle Royale", "A top-down battle royale for friends: every player is a round badge with their anime avatar or country flag. Loot up, stay in the zone, be the last circle standing.", "/img/scenes/arcade-lantern.jpg"),
+    "/fuse": ("Last Fuse", "A 3D first-person bomb game for friends: attackers plant it, defenders stop them. Two teams of up to five, bots fill the gaps, playable on phones and computers.", "/img/scenes/fuse-hero.jpg"),
     "/forged": ("Fake Artist", "Everyone draws the same secret subject—one brushstroke per turn—except the Fake Artist, who has to blend in.", "/img/scenes/arcade-forged.jpg"),
     "/scroll": ("Gartic Phone", "Write a prompt, draw it, guess the drawing, repeat—then watch every chain derail in the reveal theater.", "/img/scenes/arcade-scroll.jpg"),
     "/silhouette": ("Guess the Silhouette", "Name the anime character as their shadow, blur, or zoom clears—or battle in Higher or Lower and AI speed trivia.", "/img/scenes/arcade-silhouette.jpg"),
@@ -295,7 +297,7 @@ def inject_og(raw_bytes, path, qs, proto, host):
     idx = low.find(b"</head>")
     if idx < 0:
         return out
-    return out[:idx] + tags + MANGA_LINK + out[idx:]
+    return out[:idx] + tags + (b"" if path == "/fuse" else MANGA_LINK) + out[idx:]  # Last Fuse has its own look
 
 
 def kick_from_room(room, pid):
@@ -1400,7 +1402,14 @@ class Handler(BaseHTTPRequestHandler):
             q, kind = (qs.get("q") or [""])[0].strip(), (qs.get("kind") or ["anime"])[0]
             return self.send_json({"results": search(q, 12, kind if kind in KINDS else "anime") if q else []})
 
-        # live games: one WebSocket per player (Circle Royale)
+        if u.path == "/fuse.pack":  # Last Fuse's recorded sounds
+            raw, _, etag = read_cached_file(os.path.join(HERE, "sounds", "fuse.pack"), compress=False)
+            return self.send_bytes(raw, "application/octet-stream", "public, max-age=86400", etag=etag)
+
+        if u.path == "/fuse-data.json":  # Last Fuse's maps and gun numbers
+            return self.send_bytes(fuse_game.page_data(), "application/json", "no-cache")
+
+        # live games: one WebSocket per player (Circle Royale, Last Fuse)
         if len(parts) == 4 and parts[:2] == ["api", "rooms"] and parts[3] == "live":
             code = parts[2].upper()
             with lock:
@@ -1919,6 +1928,11 @@ STATIC = {  # files the pages load: cached with ETag + gzip for instant zero-rel
     "/account.js": ("text/javascript; charset=utf-8", "no-cache"),
     "/sw.js": ("text/javascript; charset=utf-8", "no-cache"),
     "/flags.js": ("text/javascript; charset=utf-8", "no-cache"),
+    "/fuse3d.js": ("text/javascript; charset=utf-8", "no-cache"),
+    "/fuseanim.js": ("text/javascript; charset=utf-8", "no-cache"),
+    "/fuseinput.js": ("text/javascript; charset=utf-8", "no-cache"),
+    "/fusematch.js": ("text/javascript; charset=utf-8", "no-cache"),
+    "/fuse.css": ("text/css; charset=utf-8", "no-cache"),
     "/festival.css": ("text/css; charset=utf-8", "no-cache"),
     "/manga.css": ("text/css; charset=utf-8", "no-cache"),
     "/manifest.webmanifest": ("application/manifest+json", "public, max-age=3600"),
@@ -1934,7 +1948,7 @@ PAGES = {
     "/clash": "clash.html", "/bluff": "bluff.html", "/mask": "mask.html", "/op": "op.html",
     "/werewolf": "werewolf.html", "/imposter": "imposter.html",
     "/codenames": "codenames.html", "/lantern": "lantern.html",
-    "/gofish": "gofish.html", "/circle": "circle.html",
+    "/gofish": "gofish.html", "/circle": "circle.html", "/fuse": "fuse.html",
 }
 
 

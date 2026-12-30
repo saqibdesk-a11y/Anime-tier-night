@@ -134,16 +134,16 @@ html[lang=ar] .hero h1 .ar{display:inline}
   <div class="err" id="err" role="alert"></div>
   <div class="lib-head"><h2>Choose your game</h2></div>
   <div class="tabs" id="tabs">
-    <button type="button" class="tab on" data-cat="all">All<b>16</b></button>
+    <button type="button" class="tab on" data-cat="all">All<b>17</b></button>
     <button type="button" class="tab" data-cat="cards">Card &amp; Bluff<b>3</b></button>
     <button type="button" class="tab" data-cat="draw">Draw &amp; Laugh<b>4</b></button>
     <button type="button" class="tab" data-cat="social">Social &amp; Deduction<b>4</b></button>
     <button type="button" class="tab" data-cat="quiz">Quiz &amp; Rank<b>4</b></button>
-    <button type="button" class="tab" data-cat="action">Action<b>1</b></button>
+    <button type="button" class="tab" data-cat="action">Action<b>2</b></button>
   </div>
   <div class="grid" id="grid"></div>
 </main>
-<button type="button" class="verpill" id="verPill"><span data-no-i18n="1">v2.13</span> · <span>What's New</span></button>
+<button type="button" class="verpill" id="verPill"><span data-no-i18n="1">v3.1</span> · <span>What's New</span></button>
 
 <script src="/avatars.js"></script>
 <script src="/theme.js"></script>
@@ -153,6 +153,7 @@ const ICON = {
   op:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
   lantern:'<rect x="3" y="6" width="11" height="15" rx="2" transform="rotate(-8 8.5 13.5)"/><rect x="10" y="3" width="11" height="15" rx="2" transform="rotate(8 15.5 10.5)"/>',
   gofish:'<path d="M6.5 12c2.5-4 7-5.5 11.5-3.5-1.5 2-1.5 5 0 7-4.5 2-9 .5-11.5-3.5Z"/><path d="M6.5 12 3 8.8v6.4L6.5 12Z"/><circle cx="14.5" cy="11.2" r=".9" fill="currentColor"/>',
+  fuse:'<circle cx="10.5" cy="14" r="7"/><path d="M15.4 9.1l1.8-1.8M17.2 7.3c1.2-1.4 2.4-1 3.3-.2"/><path d="M20.5 3.2v1.4M22.6 5.2l-1.2.6M18.2 3.6l.8 1.1"/><path d="M10.5 10.5V14l2.2 1.6"/>',
   circle:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.2" stroke-dasharray="2.4 2.2"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/>',
   bluff:'<path d="M12 3a8 8 0 0 0-8 8c0 2.6 1.2 4.4 3 5.5V20h10v-3.5c1.8-1.1 3-2.9 3-5.5a8 8 0 0 0-8-8z"/><circle cx="9" cy="11" r="1.6"/><circle cx="15" cy="11" r="1.6"/><path d="M10 20v-2M14 20v-2"/>',
   forged:'<path d="M18.4 2.6a2 2 0 0 1 2.9 2.9L12 14.9 9 15.6l.7-3z"/><path d="M8 17c-2 0-3.5 1.5-3.5 3.5 0 0-.1.5-1.5 1 4 .5 7-1 7-4.5"/>',
@@ -168,6 +169,8 @@ const ICON = {
   draw:'<path d="M12 19l7-7 3 3-7 7z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18z"/><circle cx="11" cy="11" r="2"/>'
 };
 const GAMES = [
+  {slug:"fuse", title:"Last Fuse", cat:"action", tag:"3D Shooter", players:"1–10P", meta:"Bots fill the teams", acc:"#F0761A",
+    desc:"A 3D shooter with two teams. One plants the bomb, the other defuses it. Pick your gun, learn the map, and let bots fill the empty spots."},
   {slug:"op", title:"Guess the OP", cat:"quiz", tag:"Music Quiz", players:"1–12P", meta:"Anime OPs & Normal Songs", acc:"#B39DF0",
     desc:"Tell the AI DJ any theme and it finds fresh songs on YouTube, or play anime openings, pop, hip-hop, K-pop, rock and Bollywood."},
   {slug:"lantern", title:"UNO", cat:"cards", tag:"Card Table", players:"2–10P", meta:"Stack +2s · Speed mode", acc:"#6CB4EE",
@@ -206,8 +209,8 @@ let activeCat = "all";
 const grid = document.querySelector("#grid");
 
 /* Panel widths: a phone page is 6 wide, a computer page 12. Every row adds up exactly. */
-const PHONE = {circle:6, op:4, lantern:2, werewolf:2, scroll:4, clash:3, bluff:3, silhouette:6, codenames:3, imposter:3, gofish:2, dial:4, mask:3, forged:3, tierlist:3, draw:3};
-const INKS = {circle:"speed", op:"ink", werewolf:"spot", scroll:"tone", bluff:"ink", silhouette:"tone", codenames:"spot", gofish:"ink", dial:"speed", forged:"spot", tierlist:"tone", draw:"ink"};
+const PHONE = {fuse:6, circle:6, op:4, lantern:2, werewolf:2, scroll:4, clash:3, bluff:3, silhouette:6, codenames:3, imposter:3, gofish:2, dial:4, mask:3, forged:3, tierlist:3, draw:3};
+const INKS = {fuse:"ink", circle:"speed", op:"ink", werewolf:"spot", scroll:"tone", bluff:"ink", silhouette:"tone", codenames:"spot", gofish:"ink", dial:"speed", forged:"spot", tierlist:"tone", draw:"ink"};
 const ORDER = Object.keys(PHONE);
 GAMES.sort((a, b) => ORDER.indexOf(a.slug) - ORDER.indexOf(b.slug));
 function wideRows(n){
