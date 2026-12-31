@@ -51,7 +51,7 @@ GAMES = {
 }  # every game module has the same hooks
 
 PORT = int(os.environ.get("PORT", "8000"))
-APP_VERSION = "3.3.0"
+APP_VERSION = "3.4.0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(HERE, "rooms.json")
 TIERS = ["S", "A", "B", "C", "D", "F"]
@@ -247,16 +247,18 @@ def html_esc(s):
 
 
 FONTS_HEAD = (
-    b'\n<script>(function(){var v;try{var l=localStorage.getItem("agn:lang");'
-    b'if(l==="ar"){document.documentElement.lang="ar";document.documentElement.dir="rtl";}'
-    b'else{document.documentElement.lang="en";document.documentElement.dir="ltr";}'
+    b'\n<script>(function(){var v,l,d=document,h=d.documentElement;try{l=localStorage.getItem("agn:lang")||localStorage.getItem("howtoLang");}catch(e){}'
+    # Nobody has to pick Chinese: a Chinese phone or a clock set to mainland China is enough. A choice they made always wins.
+    b'if(l!=="ar"&&l!=="zh"&&l!=="en"){l="en";try{if(/^zh\\b/i.test(navigator.language||"")||/^(Asia\\/(Shanghai|Urumqi|Chongqing|Chungking|Harbin|Kashgar)|PRC)$/.test(Intl.DateTimeFormat().resolvedOptions().timeZone))l="zh";}catch(e){}}'
+    b'window.__AGN_LANG__=l;h.lang=l==="zh"?"zh-CN":l;h.dir=l==="ar"?"rtl":"ltr";'
+    # Google's fonts don't load in China and would hold the page up, so Chinese uses the fonts already on the device.
+    b'd.write(l==="zh"?\'<script src="/i18n-zh.js?v=__VER__"><\\/script>\':\'__FONTS__\');try{'
     b'v=localStorage.getItem("gn:vars");if(v){var s=document.createElement("style");s.id="gn-boot";s.textContent=v;document.head.appendChild(s);}'
     b'}catch(e){}'
     b'document.documentElement.dataset.game=location.pathname.slice(1).split("/")[0]||"home";document.documentElement.dataset.paper=/scheme:dark/.test(v||"")?"dark":"light";})();</script>'
-    b'\n<link rel="preconnect" href="https://fonts.googleapis.com">'
-    b'\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
-    b'\n<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&family=Dela+Gothic+One&family=Lalezar&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">'
-)
+).replace(b"__VER__", APP_VERSION.encode()).replace(
+    b"__FONTS__", b'<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
+    b'<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&family=Dela+Gothic+One&family=Lalezar&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">')
 
 MANGA_LINK = f'\n<link rel="stylesheet" href="/manga.css?v={APP_VERSION}">'.encode()  # last, so it wins over each page's own styles
 
@@ -2012,6 +2014,7 @@ STATIC = {  # files the pages load: cached with ETag + gzip for instant zero-rel
     "/howto.js": ("text/javascript; charset=utf-8", "no-cache"),
     "/juice.js": ("text/javascript; charset=utf-8", "no-cache"),
     "/i18n.js": ("text/javascript; charset=utf-8", "no-cache"),
+    "/i18n-zh.js": ("text/javascript; charset=utf-8", "no-cache"),
     "/animefilter.js": ("text/javascript; charset=utf-8", "no-cache"),
     "/account.js": ("text/javascript; charset=utf-8", "no-cache"),
     "/sw.js": ("text/javascript; charset=utf-8", "no-cache"),
@@ -2020,6 +2023,7 @@ STATIC = {  # files the pages load: cached with ETag + gzip for instant zero-rel
     "/fuseanim.js": ("text/javascript; charset=utf-8", "no-cache"),
     "/fuseinput.js": ("text/javascript; charset=utf-8", "no-cache"),
     "/ping.js": ("text/javascript; charset=utf-8", "no-cache"),
+    "/fuseworlds.js": ("text/javascript; charset=utf-8", "no-cache"),
     "/servers.js": ("text/javascript; charset=utf-8", "no-cache"),
     "/fusematch.js": ("text/javascript; charset=utf-8", "no-cache"),
     "/fuse.css": ("text/css; charset=utf-8", "no-cache"),

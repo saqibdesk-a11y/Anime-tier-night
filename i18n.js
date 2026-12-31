@@ -6,20 +6,62 @@
 (function(){
   const KEY = "agn:lang";
   const listeners = [];
-  const origText = new WeakMap();
+  const origText = new WeakMap(), put = new WeakMap();   // the English a piece of text started as, and what we last wrote there
   const origAttr = new WeakMap();
   const ATTRS = ["placeholder", "title", "aria-label"];
 
   function readLang(){
     try{
-      const v = localStorage.getItem(KEY) || localStorage.getItem("howtoLang") || "en";
-      return v === "ar" ? "ar" : "en";
-    }catch(e){ return "en"; }
+      const v = localStorage.getItem(KEY) || localStorage.getItem("howtoLang");
+      if(ok(v)) return v;
+    }catch(e){}
+    return ok(window.__AGN_LANG__) ? window.__AGN_LANG__ : "en";   // the page's first script works out a visitor's language when they never picked one
   }
+  const LANGS = {en:["English", "EN"], ar:["العربية", "ع"], zh:["中文", "中"]};
+  function ok(v){ return v === "en" || v === "ar" || v === "zh"; }
   let lang = readLang();
+
+  /* Chinese lives in its own file, fetched only by people who use it. */
+  let zhRules = null, zhMemo = new Map(), zhWait = null;
+  function needZh(){
+    if(window.AGN_ZH) return Promise.resolve();
+    return zhWait = zhWait || new Promise(done => {
+      const s = document.createElement("script"); s.src = "/i18n-zh.js?v=" + (window.__AGN_VER__ || "");
+      s.onload = done; s.onerror = () => { zhWait = null; s.remove(); done(); }; document.head.appendChild(s);
+    });
+  }
+  function zhRule([from, to]){
+    const re = new RegExp("^" + from.replace(/[.*+?^${}()|[\]\\#]/g, "\\$&").replace(/\\\(s\\\)/g, "s?").replace(/\\\{\\#\\\}/g, "(\\d+)").replace(/\\\{A\\\}/g, "([A-Z0-9]+)").replace(/\\\{\\\}/g, "(.+?)") + "$");
+    return [re, to];
+  }
+  function lookupZh(core){
+    const Z = window.AGN_ZH; if(!Z) return null;
+    const norm = core.replace(/’/g, "'"), own = k => Object.prototype.hasOwnProperty.call(Z.d, k) ? Z.d[k] : null;
+    const hit = own(core) ?? own(norm); if(hit !== null) return hit;
+    if(zhMemo.has(norm)) return zhMemo.get(norm);
+    let out = null;
+    if(norm.length < 260 && /[A-Za-z]/.test(norm)){
+      zhRules = zhRules || Z.r.map(zhRule);
+      for(const [re, to] of zhRules){ const m = norm.match(re); if(m){ out = to.replace(/\{(\d)([tL]?)\}/g, (_, i, t) => t === "L" ? m[i].split(", ").map(x => lookupZh(x) ?? x).join("、") : t || m[i] === "You" || m[i] === "you" ? lookupZh(m[i]) ?? m[i] : m[i]); break; } }
+    }
+    if(zhMemo.size > 3000) zhMemo.clear();
+    zhMemo.set(norm, out); return out;
+  }
 
   /* ---------- Complete English -> Arabic UI Dictionary (Hub + All 14 Games + Shared Modals) ---------- */
   const AR = {
+    "Shibuya Nights": "ليالي شيبويا",
+    "Walled Town": "البلدة المسوّرة",
+    "Moon Shrine": "معبد القمر",
+    "Mech Hangar": "حظيرة الروبوتات",
+    "Pirate Cove": "خليج القراصنة",
+    "Neon crossing and a train bridge": "تقاطع نيون وجسر قطار",
+    "Something looks over the wall": "شيء ما يطل من فوق السور",
+    "Torii gates and wisteria": "بوابات توري وأزهار الوستارية",
+    "Fight at a giant robot's feet": "قتال عند قدمي روبوت عملاق",
+    "A beach, a deck and a stone fort": "شاطئ وسطح سفينة وحصن حجري",
+    "All maps": "كل الخرائط",
+    "A new one each match": "خريطة جديدة كل مباراة",
     /* === Brand, Nav & Hub === */
     "Anime Game Night": "ليلة ألعاب الأنمي",
     "Anime Game Night · Neon Tokyo Arcade": "ليلة ألعاب الأنمي · أركيد طوكيو النيون",
@@ -2013,6 +2055,7 @@
   ];
 
   function lookupSingle(core){
+    if(lang === "zh") return lookupZh(core);
     if(Object.prototype.hasOwnProperty.call(AR, core)) return AR[core];
     const norm = core.replace(/’/g, "'");
     if(norm !== core && Object.prototype.hasOwnProperty.call(AR, norm)) return AR[norm];
@@ -2024,7 +2067,7 @@
   }
 
   function translateText(str){
-    if(lang !== "ar" || !str) return str;
+    if(lang === "en" || !str) return str;
     const lead = (str.match(/^\s*/) || [""])[0];
     const trail = (str.match(/\s*$/) || [""])[0];
     const core = str.trim();
@@ -2048,11 +2091,14 @@
     return str;
   }
 
+  // Words the game deals out, answers and things people wrote: everyone must see the same ones, so they are never translated.
+  const CARD = "button.card[data-i]", DEALT = ".card .up,.card .word,.card .wl,.wordcard .w,.slip .txt,.quote,.qt,.roast>span:last-child,.jcard .ans,.battle-q h2,[data-pf] h3,.pole,.clue-banner b,.showtag,.vcard .info b,.opt[data-idx]>span,.opt[data-ch]>span,.opt.ok>span,.opt.bad>span,#peekBtn b,.le .w";
   function skipElement(el){
     if(!el || el.nodeType !== 1) return false;
     const tag = el.tagName;
     if(tag === "SCRIPT" || tag === "STYLE" || tag === "TEXTAREA" || tag === "CODE" || tag === "PRE" || tag === "SVG") return true;
     if(el.hasAttribute("data-no-i18n") || el.classList.contains("code") || el.classList.contains("rev-title") || el.classList.contains("rev-artst")) return true;
+    if(el.matches(DEALT)) return true;
     if(el.classList.contains("nm") && !(el.textContent || "").includes("(you)")) return true;
     return false;
   }
@@ -2067,21 +2113,22 @@
         const cur = node.nodeValue;
         if(!cur || !cur.trim()) return;
         let base = origText.get(node);
-        if(base === undefined){
+        if(base === undefined || put.has(node) && cur !== put.get(node)){   // new, or the page has written something else since
           origText.set(node, cur);
           base = cur;
         }
-        const target = lang === "ar" ? translateText(base) : base;
+        const target = translateText(base);
+        put.set(node, target);
         if(node.nodeValue !== target) node.nodeValue = target;
         return;
       }
       if(node.nodeType !== 1 || skipElement(node)) return;
       for(const a of ATTRS){
-        if(!node.hasAttribute(a)) continue;
+        if(!node.hasAttribute(a) || node.matches(CARD)) continue;   // a card's label is its word
         let map = origAttr.get(node);
         if(!map){ map = {}; origAttr.set(node, map); }
-        if(map[a] === undefined) map[a] = node.getAttribute(a);
-        const target = lang === "ar" ? translateText(map[a]) : map[a];
+        if(map[a] === undefined || node.getAttribute(a) !== map["=" + a]) map[a] = node.getAttribute(a);
+        const target = map["=" + a] = translateText(map[a]);
         if(node.getAttribute(a) !== target) node.setAttribute(a, target);
       }
       for(let c = node.firstChild; c; c = c.nextSibling) walk(c);
@@ -2091,19 +2138,18 @@
   }
 
   function syncDoc(){
-    document.documentElement.lang = lang;
+    document.documentElement.lang = lang === "zh" ? "zh-CN" : lang;
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
     document.querySelectorAll(".lang-btn").forEach(b => {
-      b.textContent = lang === "ar" ? "EN" : "عربي";
-      b.title = lang === "ar" ? "Switch to English" : "التبديل إلى العربية";
-      b.setAttribute("aria-label", b.title);
+      label(b);
     });
     if(document.body) translateNode(document.body);
   }
 
   function set(next){
-    const n = next === "ar" ? "ar" : "en";
+    const n = ok(next) ? next : "en";
     if(n === lang) return;
+    if(n === "zh" && !window.AGN_ZH){ needZh().then(() => { if(window.AGN_ZH) set("zh"); }); return; }
     lang = n;
     try{
       localStorage.setItem(KEY, lang);
@@ -2114,7 +2160,29 @@
     listeners.forEach(f => { try{ f(lang); }catch(e){} });
   }
 
-  function toggle(){ set(lang === "ar" ? "en" : "ar"); }
+  function label(b){ b.textContent = LANGS[lang][1]; b.title = "Language · اللغة · 语言"; b.setAttribute("aria-label", b.title); b.setAttribute("aria-haspopup", "menu"); }
+
+  /* The language button opens a short list right under it. */
+  let menuOff = null;
+  function toggle(e){
+    if(menuOff){ menuOff(); return; }
+    const from = e && e.currentTarget && e.currentTarget.getBoundingClientRect ? e.currentTarget : null, box = document.createElement("div");
+    box.className = "lang-menu"; box.setAttribute("role", "menu"); box.setAttribute("data-no-i18n", "1"); box.dir = "ltr";
+    box.innerHTML = Object.entries(LANGS).map(([k, [n]]) => `<button type="button" role="menuitemradio" aria-checked="${k === lang}" class="${k === lang ? "on" : ""}" data-l="${k}" lang="${k}">${n}</button>`).join("");
+    box.insertAdjacentHTML("afterbegin", `<style>.lang-menu{position:fixed;z-index:400;display:grid;min-width:150px;background:var(--night,#fff);border:3px solid var(--fg,#111)}
+.lang-menu button{min-height:46px;padding:0 16px;border:0;border-radius:0;background:none;color:var(--fg,#111);font:700 16px/1.2 "Cairo","PingFang SC","Microsoft YaHei",system-ui,sans-serif;text-align:start;cursor:pointer}
+.lang-menu button+button{border-top:2px solid var(--fg,#111)}
+.lang-menu button.on,.lang-menu button:hover{background:var(--fg,#111);color:var(--night,#fff)}
+.lang-menu button:focus-visible{outline:3px solid var(--lantern,#e5202b);outline-offset:-5px}</style>`);
+    document.body.appendChild(box);
+    const r = from ? from.getBoundingClientRect() : {right:innerWidth/2+80, bottom:innerHeight/2-70}, w = box.offsetWidth;
+    box.style.left = Math.max(8, Math.min(innerWidth-w-8, r.right-w)) + "px"; box.style.top = Math.min(r.bottom+8, innerHeight-box.offsetHeight-8) + "px";
+    const away = ev => { if(!box.contains(ev.target) && !(from && from.contains(ev.target))) menuOff(); }, key = ev => { if(ev.key === "Escape"){ menuOff(); from && from.focus(); } };
+    menuOff = () => { box.remove(); removeEventListener("pointerdown", away, true); removeEventListener("keydown", key, true); removeEventListener("scroll", menuOff, true); menuOff = null; };
+    addEventListener("pointerdown", away, true); addEventListener("keydown", key, true); addEventListener("scroll", menuOff, true);
+    box.onclick = ev => { const b = ev.target.closest("[data-l]"); if(b){ menuOff(); set(b.dataset.l); } };
+    box.querySelector(".on").focus({preventScroll:true});
+  }
 
   function mountButton(){
     const slots = document.querySelectorAll("[data-theme-slot]");
@@ -2125,9 +2193,7 @@
       b.type = "button";
       b.className = "lang-btn";
       b.setAttribute("data-no-i18n", "1");
-      b.textContent = lang === "ar" ? "EN" : "عربي";
-      b.title = lang === "ar" ? "Switch to English" : "التبديل إلى العربية";
-      b.setAttribute("aria-label", b.title);
+      label(b);
       b.onclick = toggle;
       if(h.classList.contains("hero")) b.style.cssText = "position:absolute;top:0;inset-inline-end:48px";
       const before = h.querySelector(":scope > .th-btn, :scope > #soundBtn, :scope > .timer");
@@ -2141,7 +2207,7 @@
     rafScheduled = false;
     const list = [...pending];
     pending.clear();
-    if(lang !== "ar") return;
+    if(lang === "en") return;
     list.forEach(el => { if(el && el.isConnected) translateNode(el); });
   }
   function startObserver(){
@@ -2150,9 +2216,9 @@
       if(applying) return;
       for(const m of muts){
         if(m.type === "characterData"){
-          if(lang === "ar"){
+          if(lang !== "en"){
             const v = m.target.nodeValue;
-            if(v && !/[\u0600-\u06FF]/.test(v)){
+            if(v && v !== put.get(m.target)){
               origText.set(m.target, v);
               pending.add(m.target.parentElement || document.body);
             }
@@ -2376,18 +2442,20 @@
   }
 
   /* ---------- Site Version, Silent Auto-Update & Major-Release "What's New" Popup ---------- */
-  const APP_VERSION = window.__AGN_VER__ || "3.3.0";
-  const CHANGELOG_VER = "3.3"; // Only bump for major feature drops — silent hotfixes never spam What's New!
+  const APP_VERSION = window.__AGN_VER__ || "3.4.0";
+  const CHANGELOG_VER = "3.4"; // Only bump for major feature drops — silent hotfixes never spam What's New!
   const CHANGELOG = {
     version: APP_VERSION,
     en: {
       title: "What's New in Game Night",
       cta: "Let's play",
       items: [
+        ["🗺️", "Five new Last Fuse maps", "Shibuya Nights, Walled Town, Moon Shrine, Mech Hangar and Pirate Cove join Old Town and Dockyard. Pick one in the lobby, or let all seven take turns."],
+        ["🇨🇳", "The whole site in Chinese", "Every page, game and how-to guide now speaks Chinese. Visitors from China get it by themselves, and the language button switches any time."],
         ["🌍", "Pick your server", "In the Last Fuse and Circle Royale lobbies, the host picks where the match runs. Everyone sees their own ping to each server, and the best one for the group is marked."],
         ["📶", "See everyone's ping", "Last Fuse and Circle Royale show your ping in the corner. Tap it to see everyone's. In Last Fuse it's on the scoreboard too."],
         ["📱", "Tilt aiming fixed", "The gyro now starts properly, and if your browser is blocking it, the game tells you what to do. There's also a new Android app with its own gyro."],
-        ["💣", "New Game: Last Fuse", "A 3D first-person shooter for up to 10 friends, with bots. Plant or defuse the bomb on two maps, earn money, buy real guns like the AK-47 and AWP, and play with touch, mouse, a controller or by tilting your phone."],
+        ["💣", "New Game: Last Fuse", "A 3D first-person shooter for up to 10 friends, with bots. Plant or defuse the bomb on seven maps, earn money, buy real guns like the AK-47 and AWP, and play with touch, mouse, a controller or by tilting your phone."],
         ["📖", "A whole new look", "Every page and all 16 games are redrawn like a manga: black ink, white paper, one red. Want it dark? Tap the palette and pick Black paper."],
         ["🎧", "AI DJ in Guess the OP", "Type any theme, or paste a YouTube playlist, and the AI picks songs from YouTube. It remembers what you've heard, so games stop repeating. Watch the video on the reveal."],
         ["🟢", "Circle Royale runs smoother", "New live connection: players no longer freeze, jump or vanish, and your shots land where you saw your target. Matches turn sideways on phones, and in Pro you can put every button where you like."],
@@ -2401,10 +2469,12 @@
       title: "جديد ليلة ألعاب الأنمي",
       cta: "لنلعب",
       items: [
+        ["🗺️", "خمس خرائط جديدة في Last Fuse", "ليالي شيبويا والبلدة المسوّرة ومعبد القمر وحظيرة الروبوتات وخليج القراصنة، مع البلدة القديمة والميناء. اختر خريطة من غرفة الانتظار أو دع السبع تتناوب."],
+        ["🇨🇳", "الموقع كله بالصينية", "كل صفحة ولعبة وشرح متاح الآن بالصينية. يراها الزائر من الصين تلقائيًا، ويمكنك تغيير اللغة من زر اللغة في أي وقت."],
         ["🌍", "اختر الخادم", "في غرف Last Fuse وCircle Royale يختار المضيف مكان تشغيل المباراة. يرى كل لاعب سرعة اتصاله بكل خادم، ويُحدَّد الأفضل للمجموعة."],
         ["📶", "شاهد سرعة اتصال الجميع", "تعرض Last Fuse وCircle Royale سرعة اتصالك في الزاوية. اضغط عليها لترى سرعة الجميع. وفي Last Fuse تظهر أيضًا في لوحة النتائج."],
         ["📱", "إصلاح التصويب بالإمالة", "أصبح الجايرو يعمل كما يجب، وإن كان متصفحك يمنعه فستخبرك اللعبة بما عليك فعله. وهناك أيضًا تطبيق أندرويد جديد بجايرو خاص به."],
-        ["💣", "لعبة جديدة: Last Fuse", "لعبة تصويب ثلاثية الأبعاد من منظور الشخص الأول لما يصل إلى 10 أصدقاء مع بوتات. ازرع القنبلة أو فككها على خريطتين، واكسب المال، واشترِ أسلحة حقيقية مثل AK-47 وAWP، والعب باللمس أو الفأرة أو ذراع التحكم أو بإمالة هاتفك."],
+        ["💣", "لعبة جديدة: Last Fuse", "لعبة تصويب ثلاثية الأبعاد من منظور الشخص الأول لما يصل إلى 10 أصدقاء مع بوتات. ازرع القنبلة أو فككها على سبع خرائط، واكسب المال، واشترِ أسلحة حقيقية مثل AK-47 وAWP، والعب باللمس أو الفأرة أو ذراع التحكم أو بإمالة هاتفك."],
         ["📖", "شكل جديد بالكامل", "كل الصفحات والألعاب الـ 16 أصبحت مثل صفحات المانغا: حبر أسود وورق أبيض ولون أحمر واحد. تريده داكناً؟ اضغط على لوحة الألوان واختر «ورق أسود»."],
         ["🎧", "AI DJ في خمن الأوبننغ", "اكتب أي موضوع أو الصق قائمة تشغيل من يوتيوب، والذكاء الاصطناعي يختار الأغاني. يتذكر ما سمعته فلا تتكرر الأغاني، وشاهد الفيديو عند كشف الإجابة."],
         ["🟢", "Circle Royale أكثر سلاسة", "اتصال مباشر جديد: اللاعبون لا يتجمدون ولا يقفزون ولا يختفون، وطلقاتك تصيب حيث رأيت هدفك. المباراة تنقلب أفقياً على الهاتف، ومع «محترف» ضع كل زر أينما تريد."],
@@ -2424,7 +2494,7 @@
     }
     if(wnOpen) wnOpen();
     const isA = lang === "ar";
-    const data = isA ? CHANGELOG.ar : CHANGELOG.en;
+    const data = isA ? CHANGELOG.ar : lang === "zh" && window.AGN_ZH ? AGN_ZH.log : CHANGELOG.en;
     const sc = document.createElement("div");
     sc.className = "wn-scrim";
     sc.setAttribute("data-no-i18n", "1");
@@ -2490,6 +2560,7 @@
   function boot(){
     mountButton();
     syncDoc();
+    if(lang === "zh" && !window.AGN_ZH) needZh().then(() => { if(window.AGN_ZH){ syncDoc(); listeners.forEach(f => { try{ f(lang); }catch(e){} }); } });
     startObserver();
     wirePrefetch();
     wireInstallPrompt();
@@ -2502,7 +2573,8 @@
     get: () => lang,
     isAr: () => lang === "ar",
     set, toggle,
-    t: (en, ar) => (lang === "ar" ? (ar !== undefined ? ar : translateText(en)) : en),
+    langs: LANGS,
+    t: (en, ar) => (lang === "ar" && ar !== undefined ? ar : translateText(en)),
     apply: el => translateNode(el || document.body),
     onChange: f => listeners.push(f),
     mountButton,

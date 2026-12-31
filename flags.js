@@ -293,14 +293,17 @@
 
   const cache = {};
   const list = Object.keys(NAMES).filter(k => DRAWN[k] || SPEC[k]).map(k => [k, NAMES[k]]).sort((a, b) => a[1].localeCompare(b[1]));
+  // country names in the reader's language come from the device
+  const local = {}, said = code => { const l = window.I18n ? I18n.get() : "en"; if(l === "en") return NAMES[code]; const m = local[l] = local[l] || {};
+    if(!m[code]){ try{ m[code] = new Intl.DisplayNames([l === "zh" ? "zh-CN" : l], {type:"region", fallback:"none"}).of(code); }catch(e){} m[code] = m[code] || NAMES[code]; } return m[code]; };
   const Flags = {
     list,
     has: code => !!(DRAWN[code] || SPEC[code]),
-    name: code => NAMES[code] || code,
+    name: code => said(code) || code,
     search(q){
       const t = String(q || "").trim().toLowerCase();
-      if(!t) return list;
-      return list.filter(([k, nm]) => nm.toLowerCase().includes(t) || k.toLowerCase() === t || (ALSO[k] || "").includes(t));
+      if(!t) return list.map(([k]) => [k, said(k)]);
+      return list.map(([k, nm]) => [k, said(k), nm]).filter(([k, own, nm]) => own.toLowerCase().includes(t) || nm.toLowerCase().includes(t) || k.toLowerCase() === t || (ALSO[k] || "").includes(t));
     },
     canvas(code, size){
       size = size || 96;

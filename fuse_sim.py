@@ -41,7 +41,7 @@ NADE_G, NADE_V = 12.0, 15.0
 MAX_REWIND = .45
 # how each kind of bot plays: seconds to react, aim error (radians), how fast it turns, how often it checks around
 SKILL = {"easy": (.75, .075, 3.2, .3), "normal": (.45, .042, 5.0, .22), "hard": (.27, .022, 7.5, .16)}
-HOLD_EDGE = {"town": .68, "docks": .7}   # how much quicker and steadier a bot is while it holds its spot (keeps bots even on each map)
+HOLD_EDGE = {"town": .68, "docks": .7, "shibuya": .52, "walls": .61, "shrine": .69, "hangar": .72, "cove": .63}   # how much quicker and steadier a bot is while it holds its spot (keeps bots even on each map)
 NAMES = ["Kaito", "Rin", "Sora", "Yuki", "Haru", "Aki", "Ren", "Mika", "Jin", "Nao", "Taro", "Emi", "Ryo", "Kenji", "Hana"]
 LENGTHS = {"short": 3, "normal": 5, "long": 7}   # rounds needed to win
 

@@ -74,8 +74,8 @@ vars.textContent = `html:root{--scheme:${t.scheme};--night:${t.night};--night-2:
         <span class="dots"><i style="background:${t.fg}"></i><i style="background:${t.lantern}"></i></span>
         <span class="info"><b>${t.name}</b><small>${t.note}</small></span></button>`).join("")}</div>
       <div class="th-sec"><h3>App &amp; Phone</h3>
-        ${window.I18n ? `<div class="th-row"><div><b>Language</b><small data-no-i18n="1">English · العربية</small></div>
-          <button type="button" class="th-pill" data-lang data-no-i18n="1">${I18n.get() === "ar" ? "English" : "العربية"}</button></div>` : ""}
+        ${window.I18n ? `<div class="th-row"><div><b>Language</b><small data-no-i18n="1">English · العربية · 中文</small></div>
+          <button type="button" class="th-pill" data-lang data-no-i18n="1">${I18n.langs[I18n.get()][0]}</button></div>` : ""}
         <div class="th-row"><div><b>Phone Haptics</b><small id="thHapNote">Feel crisp vibration feedback on taps &amp; turns</small></div>
           <div style="display:flex;align-items:center;gap:8px;flex:none">
             <button type="button" class="th-pill" data-haptest style="background:rgba(255,255,255,.1);color:var(--fg);border:1px solid var(--line-2);padding:6px 11px">Test</button>
@@ -132,7 +132,7 @@ vars.textContent = `html:root{--scheme:${t.scheme};--night:${t.night};--night-2:
         oa.setAttribute("aria-pressed", String(next));
         return;
       }
-      if(e.target.closest("[data-lang]")){ I18n.toggle(); close(); return; }
+      { const lb = e.target.closest("[data-lang]"); if(lb){ I18n.toggle({currentTarget:lb}); return; } }
       const inst = e.target.closest("[data-install]");
       if(inst && window.AppInstall){
         const ok = await AppInstall.promptInstall();

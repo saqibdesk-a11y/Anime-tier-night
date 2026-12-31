@@ -592,7 +592,7 @@ function mountDraw(task, step, total){
     <div class="prog" id="progStrip"></div>
     <div class="draw-prompt">
       <small>${isKnock ? "Redraw from memory!" : "Draw this prompt"}</small>
-      <b>${isKnock ? "Study the picture, then recreate it!" : esc(prev?.text || "Draw something hilarious!")}</b>
+      <b ${!isKnock && prev?.text ? 'data-no-i18n="1"' : ""}>${isKnock ? "Study the picture, then recreate it!" : esc(prev?.text || "Draw something hilarious!")}</b>
     </div>
     <div class="studio">
       <div class="sheet" id="sheet">

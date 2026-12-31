@@ -587,7 +587,7 @@ function reveal(){
   const col = m.color || "#7A4BC7", colName = INK_NAMES[col] || "Ink";
   const inner = m.forger
     ? `<div class="lbl">Your role</div><div class="word">You are the Forger</div><div class="note">You have <b>no subject</b>. The category is <b>${esc(room.categoryLabel)}</b>. Watch everyone's strokes, fake confident lines, and figure out what they're drawing!</div>`
-    : `<div class="lbl">Draw together</div><div class="word">${esc(m.word)}</div><div class="note">${room.settings.mode==="decoy" ? "Careful: one artist got a slightly different subject and doesn't know it—it might be you. Don't make it too obvious!" : "One artist has no idea what the subject is. Be clear enough to prove you know it, without giving it away!"}</div>`;
+    : `<div class="lbl">Draw together</div><div class="word" data-no-i18n="1">${esc(m.word)}</div><div class="note">${room.settings.mode==="decoy" ? "Careful: one artist got a slightly different subject and doesn't know it—it might be you. Don't make it too obvious!" : "One artist has no idea what the subject is. Be clear enough to prove you know it, without giving it away!"}</div>`;
   $("#stage").innerHTML = `<div class="fadeup"><div class="eyebrow">Round ${room.round+1} of ${room.settings.rounds} · ${esc(room.categoryLabel)}</div><h1 class="title">Your secret scroll</h1><p class="sub">Hide your screen, then tap to open.</p></div>
     <div class="scrollwrap"><div class="scroll ${opened?"open":""} ${m.forger?"forger":""}" id="scroll">
       <div class="paper"><span class="pin" style="background:${hue(P(me.pid).name)}">${picOf(P(me.pid))}</span>

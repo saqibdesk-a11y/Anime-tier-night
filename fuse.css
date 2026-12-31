@@ -129,3 +129,10 @@ body.editing #play > .abs,body.editing .sys,body.editing #buy,body.editing #menu
 #play.short #menu .sheet{padding:10px 14px;gap:7px}#play.short #menu .sheet > p{display:none}#play.short #menu .pane{min-height:0}#play.short #menu .sheet{grid-template-rows:auto auto minmax(0,1fr);height:100%}#play.short .sheet h3{font-size:20px}#play.side #menu .keys{grid-template-columns:1fr 1fr!important}
 #menu{color-scheme:dark}.cxp{height:120px}.pane{scrollbar-width:thin}
 .sheet .seg button,.sheet .tabs button,.sheet .pane > button{text-align:center}
+/* map picker: a picture of each place */
+.maps3{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}
+.maps3 button{display:grid;grid-template-rows:auto auto 1fr;gap:2px;padding:0 0 9px;overflow:hidden;border:1px solid var(--line);border-radius:9px;background:var(--night-3);color:var(--fg);text-align:start;cursor:pointer}
+.maps3 .pic{display:grid;aspect-ratio:16/9;margin-bottom:6px;overflow:hidden;background:#0d1117}.maps3 img{display:block;width:100%;height:100%;object-fit:cover;min-height:0}.maps3 .pic:has(img+img){grid-template:1fr 1fr/1fr 1fr;gap:1px}
+.maps3 b{padding:0 10px;font:700 14.5px/1.25 var(--body)}.maps3 small{padding:0 10px;color:var(--muted);font:500 12.5px/1.35 var(--body)}
+.maps3 button.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold);background:#2c2118}.maps3 button:disabled{cursor:default}.maps3 button:not(.on):disabled .pic{opacity:.6}.maps3 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+html:lang(zh){--body:"PingFang SC","HarmonyOS Sans SC","MiSans","Microsoft YaHei UI","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif}

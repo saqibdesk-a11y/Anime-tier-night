@@ -105,6 +105,7 @@ html[dir="rtl"] .gcard p{line-height:1.5}
 @media (max-width:600px){.brand-txt,.top-act .acc-lbl,.me b{display:none}.top-act{gap:6px}.top-act .acc-btn{width:38px;height:38px;padding:0;justify-content:center}.me{padding:0 3px!important}}
 .hero h1 .ar,html[lang=ar] .hero h1 .en{display:none}
 html[lang=ar] .hero h1 .ar{display:inline}
+.hero h1 .zh,html:lang(zh) .hero h1 .en{display:none}html:lang(zh) .hero h1 .zh{display:inline}
 </style>
 </head>
 <body>
@@ -119,7 +120,7 @@ html[lang=ar] .hero h1 .ar{display:inline}
 </nav>
 
 <header class="hero">
-  <h1 data-no-i18n="1"><span class="en">Game<br>Night!</span><span class="ar" lang="ar">ليلة<br>ألعاب!</span></h1>
+  <h1 data-no-i18n="1"><span class="en">Game<br>Night!</span><span class="ar" lang="ar">ليلة<br>ألعاب!</span><span class="zh" lang="zh-CN">游戏<br>之夜！</span></h1>
   <p>Pick a game, share the code, play on any phone.</p>
   <div class="herofig" aria-hidden="true"><svg viewBox="0 0 24 24" fill="var(--night)" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 6.5h9c3.6 0 5.4 3.4 5.9 8.2.3 2.6-.7 4-2.3 4-2 0-2.8-3.2-4.9-3.2H8.8c-2.1 0-2.9 3.2-4.9 3.2-1.6 0-2.6-1.4-2.3-4 .5-4.8 2.3-8.2 5.9-8.2Z"/><path d="M7.6 9.2v3.6M5.8 11h3.6"/><circle cx="15.4" cy="12.3" r=".9" fill="currentColor"/><circle cx="17.8" cy="9.8" r=".9" fill="var(--lantern)"/></svg></div>
 </header>
@@ -144,7 +145,7 @@ html[lang=ar] .hero h1 .ar{display:inline}
   </div>
   <div class="grid" id="grid"></div>
 </main>
-<div class="foot"><a class="verpill" id="getApp" href="/app" hidden>Get the Android app</a><button type="button" class="verpill" id="verPill"><span data-no-i18n="1">v3.3</span> · <span>What's New</span></button></div>
+<div class="foot"><a class="verpill" id="getApp" href="/app" hidden>Get the Android app</a><button type="button" class="verpill" id="verPill"><span data-no-i18n="1">v3.4</span> · <span>What's New</span></button></div>
 <script>document.querySelector("#getApp").hidden = !/Android/i.test(navigator.userAgent) || !!window.AndroidMotion;</script>
 
 <script src="/avatars.js"></script>

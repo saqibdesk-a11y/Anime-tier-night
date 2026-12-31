@@ -352,7 +352,7 @@ input[type=text],input[type=number],input[type=password],input[type=search],text
   .bar .acc-btn{width:34px;height:34px;padding:0;justify-content:center}
   .bar .th-btn,.bar .iconbtn,.bar .rb-btn,.bar .ht-top-btn,.bar .lang-btn{width:34px!important;height:34px!important}
 }
-html[lang="ar"] .bar #copyLink::before{content:"دعوة"}
+html[lang="ar"] .bar #copyLink::before{content:"دعوة"}html:lang(zh) .bar #copyLink::before{content:"邀请"}
 /* Inside a room the phone bar keeps only what you need mid-game: language moves to the settings
    sheet (palette button), which leaves room for the game's name, the code and the timer. */
 @media (max-width:480px){

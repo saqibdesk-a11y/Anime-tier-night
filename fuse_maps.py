@@ -5,6 +5,10 @@ Each map is drawn as text, one letter per 2 x 2 metre square, north (defenders) 
   D  doorway             T  low tunnel           R  open floor under the warehouse roof
   c  crate (1 m, you can jump on it)             C  tall crate (2 m)
   K  shipping container  Q  two stacked          p  stone platform (1 m)    s  step up to it (half a metre)
+  v  car (1.45 m)        B  bus or lorry (3 m)   b  small boat (1 m, you can jump on it)
+  t  tree                o  post                 g  stone lantern           l  low wall (1 m)
+  L  giant machine's leg  f  well
+Boxes with a name at the end (car, tree, ...) are drawn as that thing by fuseworlds.js. The box itself is what stops you and bullets.
 `mirror` maps are drawn as their left half only, so both bomb sites are exactly as easy to take.
 Heights are in metres, x runs east, z runs south, y runs up.
 """
@@ -13,7 +17,7 @@ import json
 import math
 
 CELL = 2
-MATS = ["plaster", "brick", "stone", "wood", "metal", "concrete", "sand", "asphalt", "sheet", "tile"]
+MATS = ["plaster", "brick", "stone", "wood", "metal", "concrete", "sand", "asphalt", "sheet", "tile", "timber", "tower", "panel", "planks"]
 M = {k: i for i, k in enumerate(MATS)}
 
 TOWN = """
@@ -92,6 +96,190 @@ DOCKS = """
 """
 
 
+# a neon crossing at night: open middle, side streets, one site under the railway
+SHIBUYA = """
+################################
+##########............##########
+##########............##########
+#..............................#
+#..............................#
+#......###..########..###......#
+#..vv..###..########..###RRRRRR#
+#......###..########..###RRRRRR#
+#.........c.########.c...RRcRRR#
+#.c.........########.....RRRRRR#
+#.....####............####RRCRR#
+#.....####............####RRRRR#
+##..######...BBBB.....######..##
+##..######............######..##
+#.........D..........D.........#
+#.........D....v.....D.........#
+#..v..####.....v......####..c..#
+#..v..####............####.....#
+#.....####...cc...v...####..l..#
+#.....####........v...####..l..#
+#.....########....########.....#
+#..c..########....########.....#
+#.....####............####..v..#
+#.....####..c......c..####..v..#
+#.....DD................DD.....#
+#.....DD................DD.....#
+####..####............####..####
+#..............................#
+#..............................#
+#....c..................c......#
+##########............##########
+##########............##########
+################################
+"""
+
+# timbered houses behind a giant wall: crooked streets, a well square and a church yard
+WALLS = """
+##################################
+############..........############
+############..........############
+#................................#
+#.................c..............#
+#....###....####......####.......#
+#....###....####..##..####....C..#
+#...........####..##..####.......#
+#.....l..c..####..##........c....#
+#..ff.........D...##..........c..#
+#..ff.........D...##..####.......#
+#...........####..c...####.......#
+#.c......c..####.C....####.......#
+#...........####..c.C.####..c....#
+####DD####TT####......####TT##DD##
+####DD####TT####..c...####TT##DD##
+#.....##......##......##.........#
+#.....##......####....##.........#
+#.c...##..c...####....####....c..#
+#.....######..####..######.......#
+#.....######..####..######..####.#
+#.....######..####..######..####.#
+#...........................####.#
+#...C...........................c#
+####..####..######..####..####..##
+####..####..######..####..####..##
+#................................#
+#......c..................c......#
+#................................#
+############..........############
+############..........############
+##################################
+"""
+
+# a mountain shrine at night: torii, stone lanterns, a hall you can fight through
+SHRINE = """
+#################
+###########......
+###########......
+#................
+#................
+#..t...##..WWWWWD
+#......##..WRRRRR
+#..........WRRRRC
+#..sps.....DRRRRR
+#..ppp..t..DRRRRR
+#..sps.....WRRcRR
+#..t.......WWWDDW
+#.C.....g........
+#................
+###..####...l.o..
+###..####........
+#.......##..t....
+#.......DD.......
+#..l....DD......g
+#..l..t.##..t....
+#.......##.......
+#....######..####
+#....######..####
+#................
+#..c......t....c.
+####..####...l...
+####..####.......
+#................
+#.....c..........
+#................
+###########......
+###########......
+#################
+"""
+
+# a launch bay with a giant machine standing in the middle
+HANGAR = """
+#################
+###########......
+###########......
+#................
+#................
+#WWWDDWWW........
+#WRRRRRRW..c.....
+#WRRRRCRW........
+#WRcRRRRD.....LL.
+#WRRRRRRD.....LL.
+#WRRRRRRW.....LL.
+#WRRCRRRW.K......
+#WRRRRRRW.K......
+#WWDDWTTW........
+###DD#TT#........
+#........##..C...
+#........##......
+#..K.....DD......
+#..K..cc.DD....QQ
+#........##....QQ
+#........##......
+#..####..####..##
+#..####..####..##
+#................
+#....C......c....
+####..#####..####
+####..#####..####
+#................
+#......c.........
+#................
+###########......
+###########......
+#################
+"""
+
+# a pirate hideout on a beach: a deck to storm on one side, a stone fort on the other
+COVE = """
+################################
+###########..........###########
+###########..........###########
+#..............................#
+#..............................#
+#...c.....###..##..##WWWDDWWWWW#
+#.........###..##..##WRRRRRRRRW#
+#..sppps..###..##..##WRRcRRRCRW#
+#..ppppp.......##....DRRRRRRRRW#
+#..ppppp.......##....DRRRRRRRRW#
+#..sppps..##......##.WRCRRRRRRW#
+#.........##......##.WRRRRRRcRW#
+#.c.....C.##..c...##.WRRRRRRRRW#
+#.........##......##.WRRRRRRRRW#
+###..##..###......##.WWWDDWWDDW#
+###..##..###..##..##.###DD##DD##
+#.........D..###...............#
+#.........D..###....c.....b....#
+#..b..##..##......##..####b....#
+#..b..##..##......##..####..c..#
+#.....##..##..##..##..####.....#
+#.........##C.##C.##...........#
+#...c.........##......c........#
+#..............................#
+####..######..##..######..######
+####..######..##..######..######
+#..............................#
+#.....c...................c....#
+#..............................#
+###########..........###########
+###########..........###########
+################################
+"""
+
+
 def _cell(m, c, r):
     """The middle of a map square, in metres."""
     return m["x0"] + (c + .5) * CELL, m["z0"] + (r + .5) * CELL
@@ -119,6 +307,10 @@ def _merge(rows, chars):
     return out
 
 
+SKINS = {"v": ("car", 1.45, "metal", .12), "B": ("bus", 3, "metal", .1), "b": ("boat", 1, "wood", .2), "t": ("tree", 6, "wood", .65),
+         "o": ("post", 6, "wood", .7), "f": ("well", 1.3, "stone", .1), "g": ("lantern", 1.9, "stone", .55), "L": ("leg", 9, "metal", .1)}
+
+
 def _build(key, name, text, theme, mirror=False, **k):
     rows = text.strip("\n").split("\n")
     if mirror:
@@ -128,25 +320,30 @@ def _build(key, name, text, theme, mirror=False, **k):
     m = {"id": key, "name": name, "theme": theme, "w": W * CELL, "h": H * CELL, "x0": -W * CELL / 2, "z0": -H * CELL / 2}
     boxes, roofs = [], []
 
-    def box(c, r, w, h, y0, y1, mat, tint=0, inset=0.0):
-        boxes.append([m["x0"] + c * CELL + inset, y0, m["z0"] + r * CELL + inset, w * CELL - 2 * inset, y1 - y0, h * CELL - 2 * inset, M[mat], tint])
+    def box(c, r, w, h, y0, y1, mat, tint=0, inset=0.0, skin=None):
+        boxes.append([m["x0"] + c * CELL + inset, y0, m["z0"] + r * CELL + inset, w * CELL - 2 * inset, y1 - y0, h * CELL - 2 * inset, M[mat], tint] + ([skin] if skin else []))
 
     wall = k.get("wall", "plaster")
-    for ch, c, r, w, h in _merge(rows, "#WDTRcCKQps"):
+    for ch, c, r, w, h in _merge(rows, "#WDTRcCKQpsvBbtoglLf"):
         seed = (min(c, W - c - w) * 7 + r * 13) if mirror else c * 7 + r * 13
         edge = c == 0 or r == 0 or c + w == W or r + h == H
         if ch == "#":
-            top = (7.5 if edge else 5.5) + (seed % 4) * .5
-            box(c, r, w, h, 0, top, wall if seed % 3 else k.get("wall2", "brick"), seed % 5)
+            low, step = k.get("edge", (7.5, .5)) if edge else k.get("inner", (5.5, .5))
+            top = low + (seed % 4) * step
+            box(c, r, w, h, 0, top, k["edgeMat"] if edge and "edgeMat" in k else wall if seed % 3 else k.get("wall2", "brick"), seed % 5)
         elif ch == "W":
-            box(c, r, w, h, 0, 7.5, "sheet", 1)
+            box(c, r, w, h, 0, 7.5, k.get("hall", "sheet"), 1)
         elif ch == "R":
-            box(c, r, w, h, 6.6, 7.2, "sheet", 2)
+            box(c, r, w, h, 6.6, 7.2, k.get("roof", "sheet"), 2)
             roofs.append([c, r, w, h])
         elif ch == "D":
+            by = {rows[y][x] for y in range(max(0, r - 1), min(H, r + h + 1)) for x in range(max(0, c - 1), min(W, c + w + 1))}
+            if theme not in ("town", "docks"):
+                box(c, r, w, h, 2.8, 7.5 if "W" in by else k.get("inner", (5.5, .5))[0], k["hall"] if "W" in by else wall, 1)
+                continue
             box(c, r, w, h, 2.8, 7.5 if theme == "docks" and c >= 20 and r <= 16 else 5.5, "sheet" if theme == "docks" and c >= 20 and r <= 15 else wall, 1)
         elif ch == "T":
-            box(c, r, w, h, 3, 5.5, wall, 1)
+            box(c, r, w, h, 3, k.get("inner", (5.5, .5))[0], wall, 1)
         elif ch in "cC":
             for x in range(w):
                 for y in range(h):
@@ -156,9 +353,14 @@ def _build(key, name, text, theme, mirror=False, **k):
             if ch == "Q":
                 box(c, r, w, h, 2.6, 5.2, "metal", (seed + 1) % 4, .05)
         elif ch == "p":
-            box(c, r, w, h, 0, 1, "stone")
+            box(c, r, w, h, 0, 1, k.get("deck", "stone"))
         elif ch == "s":
-            box(c, r, w, h, 0, .5, "stone")
+            box(c, r, w, h, 0, .5, k.get("deck", "stone"))
+        elif ch == "l":
+            box(c, r, w, h, 0, 1, "stone", 0, .35)
+        elif ch in SKINS:
+            skin, top, mat, inset = SKINS[ch]
+            box(c, r, w, h, 0, top, mat, seed % 5, inset, skin)
     m["boxes"] = boxes
     pt = lambda c, r: list(_cell(m, c, r))
     flip = lambda c: W - 1 - c
@@ -202,6 +404,55 @@ MAPS = {
                     mid=[(14, 9), (15, 11)],
                     lamps=[(14, 6, -17, 1, .85, .6), (24, 6, -17, 1, .85, .6), (14, 6, -7, 1, .85, .6), (24, 6, -7, 1, .85, .6),
                            (-21, 2.7, -.5, 1, .72, .4), (14, 2.7, 0, 1, .72, .4), (-9, 2.6, -16, 1, .72, .4)]),
+    "shibuya": _build("shibuya", "Shibuya Nights", SHIBUYA, "shibuya", wall="tower", wall2="tower", edge=(15, 5), inner=(9, 3), roof="concrete",
+                      sites={"A": (1, 6, 6, 10), "B": (25, 6, 30, 10)}, attZ=(28, 30), defZ=(-28, -30),
+                      ways={"A": {"long": [(4, 27), (3, 22), (2, 15), (3, 11)],
+                                  "short": [(12, 27), (8, 24), (6, 15), (3, 12)],
+                                  "middle": [(15, 27), (15, 20), (12, 14), (10, 9), (8, 9)]},
+                            "B": {"long": [(28, 27), (27, 21), (29, 15), (29, 11)],
+                                  "short": [(20, 27), (24, 24), (25, 15), (28, 12)],
+                                  "middle": [(16, 27), (16, 20), (19, 14), (21, 9), (23, 9)]}},
+                      doors={"A": [(2, 13), (3, 13), (9, 9)], "B": [(28, 13), (29, 13), (22, 9)]}, mid=[(11, 9), (20, 10)],
+                      lamps=[(-11.5, 5, -8, .25, .8, 1), (11.5, 5, -8, 1, .3, .75), (0, 7, 8, 1, .8, .6), (-9, 5, 14, 1, .3, .6), (9, 5, 14, .3, .9, 1),
+                             (-27, 4.5, -18, 1, .35, .7), (-19, 4.5, -25, .4, .8, 1), (24, 5.8, -16, 1, .9, .75), (24, 5.8, -21, 1, .9, .75), (19, 4.5, -25, 1, .5, .3),
+                             (-28, 4.5, 4, .3, .9, .9), (-28, 4.5, 18, 1, .6, .3), (28, 4.5, 4, 1, .4, .8), (28, 4.5, 18, .5, .6, 1), (-8, 5, 23, 1, .7, .4), (8, 5, 23, 1, .7, .4),
+                             (0, 5, -28, .6, .7, 1), (-20, 4.5, 24, 1, .4, .7), (20, 4.5, 24, .3, .8, 1), (0, 7, -5, .8, .6, 1)]),
+    "walls": _build("walls", "Walled Town", WALLS, "walls", wall="timber", wall2="timber", edge=(6, .5), inner=(5.5, .4),
+                    sites={"A": (2, 7, 9, 12), "B": (26, 7, 31, 12)}, attZ=(27, 29), defZ=(-27, -29),
+                    ways={"A": {"long": [(4, 27), (4, 22), (3, 17), (4, 14)],
+                                "short": [(11, 27), (10, 23), (8, 22), (4, 19), (4, 14)],
+                                "middle": [(16, 27), (13, 23), (12, 18), (10, 14)]},
+                          "B": {"long": [(30, 27), (32, 21), (30, 17), (30, 14)],
+                                "short": [(21, 27), (27, 22), (27, 18), (27, 14)],
+                                "middle": [(18, 27), (19, 22), (20, 15), (21, 9), (24, 9)]}},
+                    doors={"A": [(4, 14), (10, 14), (14, 9)], "B": [(27, 14), (30, 14), (23, 8)]}, mid=[(17, 11), (20, 12)],
+                    lamps=[(-23, 2.7, -2, 1, .72, .4), (-12, 2.8, -2, 1, .72, .4), (21, 2.8, -2, 1, .72, .4), (27, 2.7, -2, 1, .72, .4), (-5, 2.7, -12, 1, .72, .4)]),
+    "shrine": _build("shrine", "Moon Shrine", SHRINE, "shrine", mirror=True, wall="planks", wall2="planks", edgeMat="plaster", edge=(4, 0), inner=(4.6, .3), hall="planks", roof="planks",
+                     sites={"A": (2, 7, 8, 11)}, attZ=(28, 30), defZ=(-28, -30),
+                     ways={"A": {"long": [(4, 27), (4, 23), (2, 17), (3, 13)],
+                                 "short": [(11, 27), (11, 22), (10, 17), (9, 12)],
+                                 "middle": [(12, 27), (12, 20), (14, 12), (13, 9), (10, 9)]}},
+                     doors={"A": [(3, 14), (10, 13), (11, 9)]}, mid=[(13, 13)],
+                     lamps=[(-17, 2.2, -8, 1, .62, .3), (-1, 2.2, 4, 1, .62, .3), (-8, 5.6, -17, 1, .7, .4), (-8, 5.6, -24, 1, .5, .3), (-24, 3.4, -20, 1, .45, .3), (-15, 2.7, 2, 1, .55, .3),
+                            (-26, 3.2, 8, 1, .55, .3), (-9, 3.4, 13, 1, .45, .3), (-24, 3.2, 19, 1, .6, .35), (-10, 3.4, 27, 1, .5, .3), (-10, 3.4, -28, 1, .5, .3), (-20, 3.4, -25, .8, .5, 1)]),
+    "hangar": _build("hangar", "Mech Hangar", HANGAR, "hangar", mirror=True, wall="panel", wall2="panel", edge=(9, 1), inner=(5.5, .5), hall="panel", roof="panel",
+                     sites={"A": (2, 7, 7, 12)}, attZ=(28, 30), defZ=(-28, -30),
+                     ways={"A": {"long": [(2, 27), (2, 21), (4, 16), (4, 13)],
+                                 "short": [(7, 27), (7, 21), (7, 16), (6, 13)],
+                                 "middle": [(12, 27), (13, 21), (12, 15), (10, 10), (7, 9)]}},
+                     doors={"A": [(4, 13), (6, 13), (8, 9)]}, mid=[(11, 9)],
+                     lamps=[(-28, 6, -18, .75, .9, 1), (-22, 6, -18, .75, .9, 1), (-28, 6, -10, .75, .9, 1), (-22, 6, -10, .75, .9, 1), (-25, 2.7, -5, 1, .7, .3), (-21, 2.7, -5, 1, .7, .3),
+                            (-15, 2.7, 3, 1, .7, .3), (-4, 5, -8, 1, .55, .2), (-26, 5, 6, .7, .9, 1), (-9, 5, 14, .7, .9, 1), (-24, 5, 18, 1, .6, .3), (-9, 5, 27, .7, .9, 1), (-9, 5, -27, .7, .9, 1)]),
+    "cove": _build("cove", "Pirate Cove", COVE, "cove", wall="planks", wall2="stone", edge=(4.6, .3), inner=(5, .5), hall="stone", roof="planks", deck="planks",
+                   sites={"A": (2, 6, 8, 11), "B": (22, 7, 28, 12)}, attZ=(27, 29), defZ=(-27, -29),
+                   ways={"A": {"long": [(4, 26), (3, 22), (3, 17), (4, 14)],
+                               "short": [(9, 26), (8, 22), (7, 17), (7, 14)],
+                               "middle": [(13, 26), (13, 21), (13, 13), (12, 8), (9, 9)]},
+                         "B": {"long": [(29, 26), (24, 23), (29, 20), (28, 16), (28, 13)],
+                               "short": [(24, 26), (22, 21), (21, 17), (24, 16), (24, 13)],
+                               "middle": [(17, 26), (17, 20), (16, 13), (18, 8), (20, 9)]}},
+                   doors={"A": [(4, 14), (7, 14), (10, 8)], "B": [(24, 14), (28, 14), (21, 8)]}, mid=[(15, 11), (13, 11)],
+                   lamps=[(14, 5.6, -17, 1, .7, .4), (24, 5.6, -17, 1, .7, .4), (14, 5.6, -8, 1, .7, .4), (24, 5.6, -8, 1, .7, .4), (17, 2.7, -2, 1, .65, .35), (25, 2.7, -2, 1, .65, .35), (-11, 2.7, 2, 1, .65, .35)]),
 }
 ORDER = list(MAPS)
 

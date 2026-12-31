@@ -39,7 +39,7 @@
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const norm = s => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   const isAr = () => !!(window.I18n && I18n.isAr && I18n.isAr());
-  const T = (en, ar) => isAr() ? ar : en;
+  const T = (en, ar) => window.I18n ? I18n.t(en, ar) : en;
 
   const css = `
   .acc-btn{

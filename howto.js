@@ -1,14 +1,16 @@
 /* How to play — always accessible mid-game via the top-bar "?" button AND lobby button.
-   Streamlined to English & العربية with zero-resize CSS Grid panes and sliding pill tabs.
+   English, العربية and 中文 (the Chinese text is in i18n-zh.js) with zero-resize CSS Grid panes and sliding pill tabs.
    Every game's rules are short, scannable, and crystal clear for first-timers. */
 (function(){
   const LANGS = [
     {id:"en", name:"English", dir:"ltr"},
     {id:"ar", name:"العربية", dir:"rtl", family:"'Cairo'"},
+    {id:"zh", name:"中文", dir:"ltr"},
   ];
   const UI = {
     en:{title:"How to play", close:"Got it"},
     ar:{title:"طريقة اللعب", close:"فهمت"},
+    zh:{title:"玩法说明", close:"知道了"},
   };
 
   const T = {};
@@ -326,9 +328,10 @@ When rounds finish, either the <b>AI</b> or <b>other players</b> score every dra
 .howto header h2{font-size:23px;margin:0;line-height:1.2}
 .howto .x{border:1px solid var(--line,color-mix(in srgb,var(--fg) 12%,transparent));background:color-mix(in srgb,var(--fg) 7%,transparent);color:inherit;width:36px;height:36px;border-radius:50%;font-size:20px;line-height:1;cursor:pointer;flex:none;transition:background .15s}
 .howto .x:hover{background:color-mix(in srgb,var(--fg) 14%,transparent)}
-.howto .langs{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:0;margin:4px 18px 12px;padding:4px;border-radius:0;background:color-mix(in srgb,var(--fg) 6%,transparent);border:1px solid var(--line,color-mix(in srgb,var(--fg) 12%,transparent))}
-.howto .langs .pill{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:0;background:var(--paper,#F5F7FF);box-shadow:0 4px 14px rgba(0,0,0,.3);transition:transform .24s cubic-bezier(.22,1,.36,1);pointer-events:none}
+.howto .langs{position:relative;display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;margin:4px 18px 12px;padding:4px;border-radius:0;background:color-mix(in srgb,var(--fg) 6%,transparent);border:1px solid var(--line,color-mix(in srgb,var(--fg) 12%,transparent))}
+.howto .langs .pill{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/3);border-radius:0;background:var(--paper,#F5F7FF);box-shadow:0 4px 14px rgba(0,0,0,.3);transition:transform .24s cubic-bezier(.22,1,.36,1);pointer-events:none}
 .howto .langs[data-active="ar"] .pill{transform:translateX(100%)}
+.howto .langs[data-active="zh"] .pill{transform:translateX(200%)}
 .howto .langs button{position:relative;z-index:1;border:0;background:none;color:var(--muted,#97A3C6);border-radius:0;padding:9px 8px;font:700 15px/1.2 var(--body,system-ui);cursor:pointer;transition:color .2s ease}
 .howto .langs button.on{color:var(--ink,#0D1122)}
 .howto .body-scroll{overflow-y:auto;overscroll-behavior:contain;padding:2px 20px 18px;scrollbar-gutter:stable}
@@ -357,12 +360,12 @@ When rounds finish, either the <b>AI</b> or <b>other players</b> score every dra
     try{ return localStorage.getItem("agn:lang") === "ar" || localStorage.getItem("howtoLang") === "ar" ? "ar" : "en"; }catch(e){ return "en"; }
   };
   const set = l => {
-    const clean = l === "ar" ? "ar" : "en";
+    const clean = l === "ar" || l === "zh" ? l : "en";
     if(window.I18n) I18n.set(clean);
     else{ try{ localStorage.setItem("agn:lang", clean); localStorage.setItem("howtoLang", clean); }catch(e){} }
   };
   function bodyHTML(game, lang){
-    const lines = (T[game]?.[lang] || T[game]?.en || "").split("\n").map(s=>s.trim()).filter(Boolean);
+    const lines = ((lang === "zh" ? window.AGN_ZH?.how[game] : T[game]?.[lang]) || T[game]?.en || "").split("\n").map(s=>s.trim()).filter(Boolean);
     let html = "", list = [], first = true;
     const flush = () => { if(list.length) html += `<ol class="${first ? "steps" : "bullets"}">${list.map(x=>`<li>${x}</li>`).join("")}</ol>`; list = []; };
     for(const ln of lines){
@@ -415,6 +418,7 @@ When rounds finish, either the <b>AI</b> or <b>other players</b> score every dra
         lang = b.dataset.lang;
         paint(true);
         set(lang);
+        if(lang === "zh" && !window.AGN_ZH && window.I18n) I18n.onChange(() => { if(box.isConnected) box.querySelector('[data-pane="zh"]').innerHTML = bodyHTML(game, "zh"); });
         return;
       }
       if(e.target === box || e.target.closest(".x") || e.target.closest(".done")) close();
@@ -428,7 +432,7 @@ When rounds finish, either the <b>AI</b> or <b>other players</b> score every dra
     return true;
   }
   function button(game, extraStyle=""){
-    return `<button type="button" class="howto-btn" data-howto="${game}" style="${extraStyle}">${ICON}<span>How to play</span> <small data-no-i18n="1">English · العربية</small></button>`;
+    return `<button type="button" class="howto-btn" data-howto="${game}" style="${extraStyle}">${ICON}<span>How to play</span> <small data-no-i18n="1">English · العربية · 中文</small></button>`;
   }
 
   // Always mount a quick "?" rules button in the top bar of every game page so players can check rules mid-game!

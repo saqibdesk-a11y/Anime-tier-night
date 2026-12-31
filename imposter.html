@@ -426,7 +426,7 @@ function fileHTML(m, opts={}){
   const p = P(me.pid);
   const inner = m.imposter
     ? `<div class="lbl">Your part</div><div class="word">You are the imposter</div><div class="note">There's no word for you. The category is <b>${esc(room.categoryLabel)}</b>. Listen to the clues, blend in, and work out the word.</div>`
-    : `<div class="lbl">The secret word</div><div class="word">${esc(m.word)}</div><div class="note">${room.settings.mode==="undercover" ? "Careful: one of you got a slightly different word, and they don't know it. It might be you." : "One of you has no word at all. Find them."}</div>`;
+    : `<div class="lbl">The secret word</div><div class="word" data-no-i18n="1">${esc(m.word)}</div><div class="note">${room.settings.mode==="undercover" ? "Careful: one of you got a slightly different word, and they don't know it. It might be you." : "One of you has no word at all. Find them."}</div>`;
   return `<div class="file ${opts.open?"open":""} ${m.imposter?"imp":""}" id="file"><div class="paper"><span class="pin" style="background:${hue(p.name)}">${picOf(p)}</span>${inner}</div>
     <div class="cover"><span class="ts"><svg viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" d="M14 10l24 22h24l24-22-6 44c-4 18-17 34-30 36-13-2-26-18-30-36z"/><path fill="var(--lantern)" d="M28 50c5-6 12-6 16 0-6 2-11 2-16 0zm28 0c4-6 11-6 16 0-5 2-10 2-16 0zM46 74h8l-4 6z"/><path fill="none" stroke="var(--lantern)" stroke-width="3" d="M50 34v12M38 26l-6-8M62 26l6-8"/></svg></span><span class="agent">${esc(p.name)}</span><span class="tap">Tap to open</span></div></div>`;
 }

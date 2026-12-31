@@ -11,7 +11,7 @@
 
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const isAr = () => !!(window.I18n && I18n.isAr && I18n.isAr());
-  const T = (en, ar) => isAr() ? ar : en;
+  const T = (en, ar) => window.I18n ? I18n.t(en, ar) : en;
   const click = () => { if(window.Juice && Juice.sfx) Juice.sfx.click(); };
 
   const css = `

@@ -50,7 +50,7 @@ function along(o, d, front){
 class World{
   constructor(map){
     this.map = map; this.w = map.w; this.h = map.h; this.x0 = map.x0; this.z0 = map.z0;
-    this.list = map.boxes.map(b => ({a:[b[0], b[1], b[2]], b:[b[0]+b[3], b[1]+b[4], b[2]+b[5]], mat:b[6], tint:b[7]}));
+    this.list = map.boxes.map(b => ({a:[b[0], b[1], b[2]], b:[b[0]+b[3], b[1]+b[4], b[2]+b[5]], mat:b[6], tint:b[7], skin:b[8]}));
     this.cols = Array.from({length:map.w * map.h}, () => []);
     for(const q of this.list)
       for(let z = max(0, floor(q.a[2] - this.z0)); z < min(this.h, ceil(q.b[2] - this.z0)); z++)
@@ -92,8 +92,9 @@ class World{
 /* ======================================================================
    TEXTURES, painted in code: colour + shininess, and bumps
    ====================================================================== */
-const LAYERS = ["plaster","brick","stone","wood","metal","concrete","sand","asphalt","sheet","tile","window","door"], LI = Object.fromEntries(LAYERS.map((k, i) => [k, i]));
-const TILE = [4, 2, 2, 1, 2, 4, 4, 5, 2, 2, 1, 1];   // metres one picture covers
+const LAYERS = ["plaster","brick","stone","wood","metal","concrete","sand","asphalt","sheet","tile","window","door", ...FWorlds.LAYERS, "flat"], LI = Object.fromEntries(LAYERS.map((k, i) => [k, i]));
+const TILE = [4, 2, 2, 1, 2, 4, 4, 5, 2, 2, 1, 1, ...FWorlds.LAYERS.map(k => FWorlds.SIZE[k]), 1];   // metres one picture covers
+const {THEME, TINT} = FWorlds;
 function paintTextures(S){
   const N = S*S, R = seeded(7);
   function noise(cells, oct){   // soft random clouds that repeat without a seam
@@ -136,6 +137,7 @@ function paintTextures(S){
     door(u, v, i){ const fr = min(u, 1-u) < .08 || v > .95, p = edge(clamp((u-.14)/.72, 0, 1), .06) * edge(clamp((v*2%1-.08)/.84, 0, 1), .05), c = .4 + (noiseLine(v, u)-.5)*.16, k = hypot((u-.82)*2, (v-.48)*4) < .07; return k ? [.7, .62, .4, .3, 1] : [c*(fr ? 1 : .75), c*(fr ? .95 : .9), c*(fr ? .85 : .78), .65, fr ? .9 : .35 + p*.35]; },
   };
   function noiseLine(a, b){ const x = floor(((b*6 % 1)+1) % 1 * (S-1)), y = floor(((a*.7 % 1)+1) % 1 * (S-1)); return midn[y*S + x]*.55 + big[(y>>1)*S + x]*.45; }
+  Object.assign(paint, FWorlds.paints({edge, step, big, midn, fine, S}), {flat:() => [1, 1, 1, .62, .5]});
   LAYERS.forEach((name, L) => {
     const f = paint[name], o = L*N*4;
     for(let y = 0; y < S; y++) for(let x = 0; x < S; x++){ const i = y*S+x, c = f(x/S, y/S, i), p = o + i*4; alb[p] = clamp(c[0], 0, 1)*255; alb[p+1] = clamp(c[1], 0, 1)*255; alb[p+2] = clamp(c[2], 0, 1)*255; alb[p+3] = c[3]*255; H[i] = c[4]; }
@@ -314,15 +316,25 @@ const SH = {
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec3 aUV; layout(location=3) in vec3 aC; layout(location=4) in vec4 aL;
 uniform mat4 uVP; out vec3 vP,vN,vUV,vC; out vec4 vL; void main(){ vP=aP; vN=aN; vUV=aUV; vC=aC; vL=aL; gl_Position=uVP*vec4(aP,1.); }`,
   GLSL_COMMON + GLSL_SHADOW + `
-in vec3 vP,vN,vUV,vC; in vec4 vL; out vec4 o; uniform sampler2DArray uAlb,uNrm;
-void main(){ vec4 a=texture(uAlb,vUV); vec3 alb=pow(a.rgb,vec3(2.2))*vC; vec4 nt=texture(uNrm,vUV); vec3 n=normalize(vN), t=abs(n.x)>.5?vec3(0.,0.,1.):vec3(1.,0.,0.), b=abs(n.y)>.5?vec3(0.,0.,1.):vec3(0.,1.,0.);
- vec2 k=nt.xy*2.-1.; vec3 N=normalize(n+(t*k.x+b*k.y)*1.1);
+in vec3 vP,vN,vUV,vC; in vec4 vL; out vec4 o; uniform sampler2DArray uAlb,uNrm; uniform float uTime,uNight,uWet;
+/* the big video screens: a few moving pictures in turn */
+vec3 show(vec2 q,float k){ float t=uTime*.6+k*9., part=mod(floor(t/5.)+floor(k*7.),3.), f=fract(t/5.); vec2 p=q-.5; vec3 a=.5+.5*cos(6.283*(k+vec3(0.,.33,.67))), b=.5+.5*cos(6.283*(k+.45+vec3(0.,.33,.67))), c;
+ if(part<.5){ float r=atan(p.y,p.x)*1.9099+uTime*.35; c=mix(a,vec3(1.,.95,.85),step(.5,fract(r))); c=mix(c,b,smoothstep(.26,.24,length(p))); c=mix(c,vec3(1.),smoothstep(.17,.15,length(p))); }
+ else if(part<1.5){ float s=fract((p.x+p.y*.6)*4.-uTime*.5); c=mix(a*.35,b,step(.5,s)); c=mix(c,vec3(1.,.96,.9),step(abs(p.y),.13)); c=mix(c,a,step(abs(p.y),.07)*step(.25,fract(q.x*7.+uTime*.8))); }
+ else{ vec2 g=fract(q*vec2(14.,9.))-.5; float w=.5+.5*sin(q.x*8.+q.y*5.-uTime*2.2); c=mix(a*.25,mix(a,b,q.y),smoothstep(.02,-.02,length(g)-.12-w*.36)); }
+ return c*(.55+.45*smoothstep(0.,.06,min(f,1.-f))); }
+void main(){ int lay=int(vUV.z+.5); vec3 tc=vUV; if(lay==L_WATER) tc.xy+=vec2(uTime*.010,uTime*.006)+.006*sin(vUV.yx*40.+uTime); vec4 a=texture(uAlb,tc);
+ if(lay==L_GLOW||lay==L_SIGN||lay==L_SCREEN||lay==L_SHOP){ vec3 g=lay==L_SCREEN?pow(show(fract(vUV.xy),fract(vC.r*431.7)),vec3(2.2))*(.75+.25*step(.12,fract(vUV.y*90.)))*vC*1.15:pow(a.rgb,vec3(2.2))*vC*(lay==L_SIGN?mix(.75,1.5,uNight):1.); o=vec4(finish(fog(g,vP)),1.); return; }
+ float pud=0.; if(uWet>0.&&vN.y>.9&&vP.y<.05){ pud=uWet*smoothstep(.50,.62,texture(uNrm,vec3(vP.xz*.055,0.)).b); a.a=mix(a.a,.10,pud*.85); a.rgb*=1.-pud*.35; }
+ vec3 alb=pow(a.rgb,vec3(2.2))*vC; vec4 nt=texture(uNrm,tc); vec3 n=normalize(vN), t=abs(n.x)>.5?vec3(0.,0.,1.):vec3(1.,0.,0.), b=abs(n.y)>.5?vec3(0.,0.,1.):vec3(0.,1.,0.);
+ vec2 k=(nt.xy*2.-1.)*(1.-pud*.8); vec3 N=normalize(n+(t*k.x+b*k.y)*1.1);
  float big=texture(uNrm,vec3((abs(n.y)>.5?vP.xz:vP.xy+vP.zz)*.045,vUV.z)).b; alb*=.78+big*.44;
  vec3 V=normalize(uEye-vP); float nl=max(dot(N,uSun),0.)*step(0.,dot(n,uSun)), s=nl>0.?shade(vP,n):0.;
  float sky=vL.a*vL.a; vec3 amb=mix(uGround,uSkyHi*.55+uSkyLo*.45,N.y*.5+.5)*(sky*1.45+.10)+vL.rgb*(.75+.25*dot(N,n))*1.6;
  vec3 c=alb*(uSunCol*nl*s+amb+glow(vP,N)); float gl=(1.-a.a); vec3 H=normalize(V+uSun); c+=uSunCol*s*pow(max(dot(N,H),0.),mix(6.,90.,gl))*gl*.5;
  float fr=pow(1.-max(dot(N,V),0.),4.); c+=skyColor(reflect(-V,N))*gl*gl*(.08+fr*.6)*sky;
- o=vec4(finish(fog(c,vP)),1.); }`],
+ c+=vL.rgb*pud*.55; if(uNight>0.&&lay==L_TOWER) c+=alb*smoothstep(.55,.70,a.r)*uNight*.62; if(lay==L_WATER) c+=uSunCol*.10*smoothstep(.62,.72,nt.b)*(1.-fr);
+ o=vec4(finish(fog(c,vP)),1.); }`.replace(/L_[A-Z]+/g, k => LI[k.slice(2).toLowerCase()])],
   body: [`#version 300 es
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec4 aC; layout(location=3) in vec3 aR;
 uniform mat4 uVP,uM; uniform mat4 uB[20];
@@ -346,8 +358,9 @@ ${BONES}void main(){ gl_Position=uVP*(uM*(bone(aR.z)*vec4(aP,1.))); }`, `#versio
 precision mediump float; void main(){}`],
   sky: [`#version 300 es
 out vec2 v; void main(){ v=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.); gl_Position=vec4(v,.99999,1.); }`,
-  GLSL_COMMON + `in vec2 v; out vec4 o; uniform mat4 uInv; uniform sampler2DArray uNrm; uniform float uTime,uCloud;
-void main(){ vec4 a=uInv*vec4(v,1.,1.); vec3 d=normalize(a.xyz/a.w-uEye); vec3 c=skyColor(d); float s=max(dot(d,uSun),0.); if(d.y>.01){ vec2 q=d.xz/(d.y+.12)*.09+uTime*.0006; float n=texture(uNrm,vec3(q,0.)).b*.62+texture(uNrm,vec3(q*2.7+.3,0.)).b*.38; float k=smoothstep(uCloud,uCloud+.2,n)*smoothstep(.01,.2,d.y); c=mix(c,uSunCol*.34+uSkyLo*.62,k*.85); c+=uSunCol*smoothstep(.9994,.9998,s)*20.*(1.-k*.9); } else c=mix(c,uFogCol,smoothstep(.0,-.12,d.y));
+  GLSL_COMMON + `in vec2 v; out vec4 o; uniform mat4 uInv; uniform sampler2DArray uNrm; uniform float uTime,uCloud,uStars,uMoon;
+void main(){ vec4 a=uInv*vec4(v,1.,1.); vec3 d=normalize(a.xyz/a.w-uEye); vec3 c=skyColor(d); float s=max(dot(d,uSun),0.); if(d.y>.01){ vec2 q=d.xz/(d.y+.12)*.09+uTime*.0006; float n=texture(uNrm,vec3(q,0.)).b*.62+texture(uNrm,vec3(q*2.7+.3,0.)).b*.38; float k=smoothstep(uCloud,uCloud+.2,n)*smoothstep(.01,.2,d.y); c=mix(c,uSunCol*.34+uSkyLo*.62,k*.85); if(uStars>0.){ vec3 g=floor(d*150.); float h=fract(sin(dot(g,vec3(12.98,78.23,37.71)))*43758.5); c+=uStars*step(.9965,h)*(.5+.5*sin(uTime*2.+h*900.))*vec3(.9,.95,1.1)*(1.-k)*smoothstep(.02,.25,d.y)*1.3; }
+ if(uMoon>0.){ float e=1.-.0011*uMoon; c+=uSunCol*smoothstep(e,e+.00025,s)*(1.7+.9*texture(uNrm,vec3(d.xy*9.,0.)).b)*(1.-k*.6)+uSunCol*pow(s,220./uMoon)*.35; } else c+=uSunCol*smoothstep(.9994,.9998,s)*20.*(1.-k*.9); } else c=mix(c,uFogCol,smoothstep(.0,-.12,d.y));
  o=vec4(finish(c),1.); }`],
   quad: [`#version 300 es
 layout(location=0) in vec3 aP; layout(location=1) in vec2 aUV; layout(location=2) in vec4 aC; uniform mat4 uVP; out vec2 vUV; out vec4 vC; void main(){ vUV=aUV; vC=aC; gl_Position=uVP*vec4(aP,1.); }`,
@@ -355,17 +368,6 @@ layout(location=0) in vec3 aP; layout(location=1) in vec2 aUV; layout(location=2
 precision mediump float; in vec2 vUV; in vec4 vC; out vec4 o; uniform sampler2D uTex; void main(){ vec4 t=texture(uTex,vUV); float a=t.a*min(abs(vC.a),1.); if(a<.004) discard; vec3 c=vC.rgb*(t.a>0.?mix(vec3(1.),t.rgb,step(vC.a,0.)):vec3(1.)); o=vC.a<-1.5?vec4(c*t.a,0.):vec4(c*a,a); }`],
 };
 
-/* how each map's daylight looks */
-const THEME = {
-  town: {ground:"sand", sun:norm([.52,.78,.34]), sunCol:[2.95,2.45,1.8], hi:[.18,.38,.80], lo:[.72,.80,.92], bounce:[.50,.41,.30], fog:[.74,.77,.80], fogK:.00006, exp:.78, cloud:.52},
-  docks: {ground:"asphalt", sun:norm([-.62,.62,.48]), sunCol:[3.3,2.3,1.45], hi:[.34,.44,.72], lo:[1.0,.82,.68], bounce:[.55,.48,.44], fog:[.82,.66,.56], fogK:.00010, exp:.98, cloud:.44},
-};
-const TINT = {
-  town: {plaster:[[1,.90,.72],[.98,.80,.58],[1,.95,.84],[.93,.74,.55],[1,.86,.62]], cool:[[.93,.95,.97],[.70,.83,.92],[.97,.96,.92],[.80,.89,.94],[.90,.93,.90]], brick:[1,.92,.84]},
-  docks: {plaster:[[.9,.9,.9]], cool:[[.9,.9,.9]], brick:[.9,.82,.8]},
-  metal: [[.72,.20,.13],[.12,.33,.60],[.16,.42,.28],[.85,.52,.12]],
-  wood: [[1,1,1],[.86,.88,.8],[1.06,.95,.82]],
-};
 const TEAM = [[.03,.13,.42],[.62,.17,.02]];
 
 /* ======================================================================
@@ -374,64 +376,78 @@ const TEAM = [[.03,.13,.42],[.62,.17,.02]];
 const pause = () => new Promise(r => setTimeout(r));
 async function buildWorld(map, world, fast, tell){
   const th = map.theme, look = THEME[th], R = seeded(map.w*31 + map.h), V = [], I = [];
-  const boxes = world.list.map(q => ({...q, kind:F3D.MATS[q.mat], real:true}));
-  const add = (x, y, z, w, h, d, kind, col, o = {}) => boxes.push({a:[x, y, z], b:[x+w, y+h, z+d], kind, col, ...o});
+  const boxes = world.list.filter(q => !q.skin).map(q => ({...q, kind:F3D.MATS[q.mat], real:true})), polys = [], T = TINT[th], scene = FWorlds.SCENE[th]; let own = null;
+  const add = (x, y, z, w, h, d, kind, col, o = {}) => boxes.push({a:[x, y, z], b:[x+w, y+h, z+d], kind:o.paint ? "flat" : kind, col, L:own, ...o, far:o.far || own ? 1 : 0});
+  const poly = (p, kind, col, o = {}) => polys.push({p, kind:o.paint ? "flat" : kind, col, L:own, o});
   const open = (x, y, z) => !world.solid(x, y, z) && x > map.x0 && x < map.x0+map.w && z > map.z0 && z < map.z0+map.h;
+  /* soft light: how much open sky each corner sees, plus the lamps */
+  const DIRS = [], nd = fast ? 16 : 40; for(let i = 0; i < nd; i++){ const r = sqrt((i+.5)/nd), a = i*2.39996; DIRS.push([cos(a)*r, sqrt(1-r*r), sin(a)*r]); }
+  const lamps = map.lamps, seen = new Map();
+  const skyAt = (x, y, z, n) => { let s = 0; for(const d of DIRS){ const v = n[1] > .5 ? d : n[1] < -.5 ? [d[0], -d[1], d[2]] : n[0] ? [d[1]*n[0], d[0], d[2]] : [d[0], d[2], d[1]*n[2]]; const t = world.ray(x, y, z, v[0], v[1], v[2], 22); s += t >= 22 ? (v[1] > -.02 ? 1 : .35) : min(.42, t*.035 + .05); } return s/nd; };
+  const lampAt = (x, y, z, n) => { const o = [0,0,0]; for(const l of lamps){ const dx = l[0]-x, dy = l[1]-.12-y, dz = l[2]-z, r = hypot(dx, dy, dz); if(r > 13) continue; const k = n ? max(0, (dx*n[0]+dy*n[1]+dz*n[2])/r)*.85+.15 : .7; if(!world.clear(x, y, z, l[0], l[1]-.12, l[2])) continue; const e = k*3.4/(1+r*r*.34)*(1-r/13); for(let c = 0; c < 3; c++) o[c] += l[3+c]*e; } return o; };
+  const K = FWorlds.kit({add, poly, R, map, world, MATS:F3D.MATS, fast});
   /* trims, windows and doors on the buildings. They stick out a few centimetres and never block anything. */
   for(const q of world.list){
     const kind = F3D.MATS[q.mat], [x0, y0, z0] = q.a, [x1, y1, z1] = q.b;
-    if(!["plaster","brick","concrete","sheet"].includes(kind) || y1 < 5) continue;
-    const whole = y0 === 0, trim = th === "town" ? [.95,.88,.76] : [.72,.72,.72];
+    if(q.skin || !["plaster","brick","concrete","sheet","timber","tower","panel","planks","stone"].includes(kind) || y1 < (scene ? 3.4 : 5)) continue;
+    const whole = y0 === 0, trim = T.trim || (th === "town" ? [.95,.88,.76] : [.72,.72,.72]);
     if(kind !== "sheet"){ add(x0-.1, y1-.3, z0-.1, x1-x0+.2, .34, z1-z0+.2, "tile", trim, {thin:1}); if(whole) add(x0-.05, 0, z0-.05, x1-x0+.1, .42, z1-z0+.1, "tile", trim.map(c => c*.62), {thin:1, ledge:1}); }
     if(!whole || kind === "sheet") continue;
     for(const [ax, side] of [[0, 0], [0, 1], [2, 0], [2, 1]]){
       const u = ax === 0 ? 2 : 0, from = q.a[u], to = q.b[u], face = side ? q.b[ax] : q.a[ax], out = side ? 1 : -1;
-      for(let c = from + 2; c <= to - 1.2; c += th === "town" ? 3 : 4){
+      for(let c = from + 2; c <= to - 1.2; c += scene ? scene.step : th === "town" ? 3 : 4){
         const p = [0, 0, 0]; p[ax] = face + out*.4; p[u] = c; if(!open(p[0], 1, p[2]) || !open(p[0], 4, p[2])) continue;
         const put = (w, y, h, kind, col, dep) => { const a = [0, y, 0], s = [0, h, 0]; a[u] = c - w/2; s[u] = w; a[ax] = out > 0 ? face : face - dep; s[ax] = dep; add(...a, ...s, kind, col, {thin:1, fit:1, ax}); };
+        if(scene){ scene.wall(K, {ax, out, at:face}, c, y1, R); continue; }
         const r = R();
         if(r < .62 && y1 > 5.3){ put(1.1, 3.15, 1.4, "window", [1,1,1], .05); put(1.35, 3.0, .12, "tile", trim, .16); if(th === "town" && R() < .4) { const a = [0, 4.7, 0], s = [0, .06, 0]; a[u] = c-.85; s[u] = 1.7; a[ax] = out > 0 ? face : face-.8; s[ax] = .8; add(...a, ...s, "sheet", [[.72,.16,.10],[.12,.36,.42],[.8,.6,.2]][floor(R()*3)], {thin:1}); } }
         if(r > .86) put(1.15, .02, 2.25, "door", th === "town" ? [[.55,.75,.8],[.8,.6,.42],[.5,.62,.45]][floor(R()*3)] : [.6,.66,.72], .05);
       }
     }
   }
-  for(const l of map.lamps) add(l[0]-.16, l[1]-.02, l[2]-.16, .32, .1, .32, "tile", [6,5,3.4], {thin:1, lamp:1});
+  for(const l of map.lamps) if(!scene || [.12, .5, .9].some(d => world.solid(l[0], l[1]+d, l[2]))) add(l[0]-.16, l[1]-.02, l[2]-.16, .32, .1, .32, "tile", [6,5,3.4], {thin:1, lamp:1});
+  if(scene){
+    for(const q of world.list) if(q.skin){   // cars, trees, lanterns: one light for the whole thing, taken just above it
+      const x = (q.a[0]+q.b[0])/2, z = (q.a[2]+q.b[2])/2, y = q.b[1]+.15, up = [0,1,0]; own = q.b[1] > 5 ? [0,0,0,1] : [...lampAt(x, y, z, null).map(v => min(.4, v*.7)), skyAt(x, y, z, up)]; FWorlds.SKIN[q.skin](K, q); own = null; }
+    FWorlds.houses(K); scene.build(K);
+  }
   /* a skyline beyond the walls */
-  for(let i = 0; i < 46; i++){ const a = i/46*2*PI + R()*.1, r = max(map.w, map.h)*.5 + 9 + R()*26, w = 5+R()*7, d = 5+R()*7, h = th === "town" ? 6+R()*8 : 6+R()*10, x = cos(a)*(r+w/2), z = sin(a)*(r+d/2);
+  else for(let i = 0; i < 46; i++){ const a = i/46*2*PI + R()*.1, r = max(map.w, map.h)*.5 + 9 + R()*26, w = 5+R()*7, d = 5+R()*7, h = th === "town" ? 6+R()*8 : 6+R()*10, x = cos(a)*(r+w/2), z = sin(a)*(r+d/2);
     if(abs(x) < map.w/2+w/2+1 && abs(z) < map.h/2+d/2+1) continue; add(x-w/2, 0, z-d/2, w, h, d, th === "town" ? "plaster" : R() < .5 ? "concrete" : "sheet", th === "town" ? TINT.town.plaster[i%5] : [.62,.66,.72], {far:1}); if(th === "town" && i%6 === 0){ add(x-1.2, h, z-1.2, 2.4, 5+R()*4, 2.4, "plaster", [1,.95,.85], {far:1}); } }
   if(th === "docks") for(const [x, z] of [[-44,-22],[43,8],[-10,-47]]){ const c = [.85,.42,.10]; for(const a of [0, 7]) for(const b of [0, 5]) add(x+a, 0, z+b, .7, 19, .7, "tile", c, {far:1}); add(x-9, 19, z+1.8, 26, 1.3, 2.4, "tile", c, {far:1}); add(x+2, 20, z+1.5, 3, 7, 3, "tile", c, {far:1}); }
 
   /* faces, cut into about one-metre pieces so the soft light has something to follow */
   const quad = (p, n, uv, layer, col, far) => { const s = V.length; for(let k = 0; k < 4; k++) V.push({p:p[k], n, uv:uv[k], l:layer, c:col, far}); I.push(s, s+1, s+2, s, s+2, s+3); };
   const cuts = (a, b, big) => { const o = [a]; if(!big) for(let k = floor(a)+1; k < b-.001; k++) if(k > a+.001) o.push(k); o.push(b); return o; };
-  const T = TINT[th];
   for(const q of boxes){
-    const layer = LI[q.kind], tile = TILE[layer], fit = q.fit || q.kind === "wood", mx = (q.a[0]+q.b[0])/2;
-    const col = q.col || (q.kind === "plaster" ? (mx < -.5 ? T.plaster : mx > .5 ? T.cool : T.plaster)[q.tint % T.plaster.length] : q.kind === "metal" ? TINT.metal[q.tint % 4] : q.kind === "wood" ? TINT.wood[q.tint % 3] : q.kind === "brick" ? T.brick : q.kind === "sheet" ? [.55,.66,.74] : q.kind === "stone" ? (th === "town" ? [1,.92,.8] : [.9,.9,.9]) : [1,1,1]);
+    const layer = LI[q.kind], tile = TILE[layer], fit = q.fit || q.kind === "wood" && (q.real || !scene), own = T[q.kind], mx = (q.a[0]+q.b[0])/2;
+    const col = q.col || (q.kind !== "plaster" && Array.isArray(own) ? (Array.isArray(own[0]) ? own[q.tint % own.length] : own) : q.kind === "plaster" ? (mx < -.5 ? T.plaster : mx > .5 ? T.cool : T.plaster)[q.tint % T.plaster.length] : q.kind === "metal" ? TINT.metal[q.tint % 4] : q.kind === "wood" ? TINT.wood[q.tint % 3] : q.kind === "brick" ? T.brick : q.kind === "sheet" ? [.55,.66,.74] : q.kind === "stone" ? (th === "town" ? [1,.92,.8] : [.9,.9,.9]) : [1,1,1]);
     for(let ax = 0; ax < 3; ax++) for(const sg of [-1, 1]){
       if(ax === 1 && sg < 0 && q.a[1] < .1) continue; if(q.fit && ax !== q.ax || q.ledge && ax === 1) continue; if(q.lamp && ax !== 1 && sg > 0 && false) continue;
       const u = ax === 0 ? 2 : 0, v = ax === 1 ? 2 : 1, big = q.far || q.fit || ax === 1 && sg > 0 && q.b[1] > 4.6, cu = cuts(q.a[u], q.b[u], big), cv = cuts(q.a[v], q.b[v], big), n = [0,0,0]; n[ax] = sg;
       for(let i = 0; i < cu.length-1; i++) for(let j = 0; j < cv.length-1; j++){
         const mk = (a, b) => { const p = [0,0,0]; p[ax] = sg > 0 ? q.b[ax] : q.a[ax]; p[u] = a; p[v] = b; return p; };
-        if(!big){ const c = mk((cu[i]+cu[i+1])/2, (cv[j]+cv[j+1])/2); c[ax] += sg*.02; if(world.solid(...c)) continue; }
+        if(!big && !q.flat){ const c = mk((cu[i]+cu[i+1])/2, (cv[j]+cv[j+1])/2); c[ax] += sg*.02; if(world.solid(...c)) continue; }
         const P = [mk(cu[i], cv[j]), mk(cu[i+1], cv[j]), mk(cu[i+1], cv[j+1]), mk(cu[i], cv[j+1])];
-        const uv = P.map(p => fit ? [(p[u]-q.a[u])/(q.b[u]-q.a[u]), (p[v]-q.a[v])/(q.b[v]-q.a[v])] : [p[u]/tile, p[v]/tile]);
-        const flip = (ax === 0 ? sg > 0 : ax === 1 ? sg > 0 : sg < 0); quad(flip ? [P[0], P[3], P[2], P[1]] : P, n, flip ? [uv[0], uv[3], uv[2], uv[1]] : uv, layer, col, q.far || q.lamp ? 1 : 0);
+        const back = ax === 0 ? sg > 0 : sg < 0, uv = P.map(p => { if(!fit) return [p[u]/tile, p[v]/tile]; let a = (p[u]-q.a[u])/(q.b[u]-q.a[u]), b = (p[v]-q.a[v])/(q.b[v]-q.a[v]); if(q.cell === undefined) return [a, b]; if(back) a = 1-a; return [(q.cell%4+.02+a*.96)/4, 1-(floor(q.cell/4)+.98-b*.96)/4]; });
+        const flip = (ax === 0 ? sg > 0 : ax === 1 ? sg > 0 : sg < 0); quad(flip ? [P[0], P[3], P[2], P[1]] : P, n, flip ? [uv[0], uv[3], uv[2], uv[1]] : uv, layer, col, q.L || (q.far || q.lamp ? 1 : 0));
       }
     }
   }
-  const g = LI[look.ground], gt = TILE[g], tone = th === "town" ? [.86,.80,.72] : [.95,.95,1];
-  for(let z = map.z0; z < map.z0+map.h; z++) for(let x = map.x0; x < map.x0+map.w; x++) if(![[.5,.5],[.03,.03],[.97,.03],[.03,.97],[.97,.97]].every(([i, j]) => world.solid(x+i, .02, z+j))) quad([[x,0,z],[x,0,z+1],[x+1,0,z+1],[x+1,0,z]], [0,1,0], [[x/gt,z/gt],[x/gt,(z+1)/gt],[(x+1)/gt,(z+1)/gt],[(x+1)/gt,z/gt]], g, tone, 0);
+  /* sloped and round shapes */
+  for(const {p, kind, col, L, o} of polys){
+    const layer = LI[kind], tile = TILE[layer]*(o.s || 1), sb = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]], dot = (a, b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2]; let n = cross(sb(p[2], p[0]), sb(p[3], p[1])); if(hypot(...n) < 1e-7) continue; n = norm(n);
+    const e = sb(p[1], p[0]), f = sb(p[3], p[0]), e1 = norm(o.rot || hypot(...e) < 1e-5 ? f : e), e2 = cross(n, e1), sg = o.rot ? -1 : 1, uv = p.map(q => { const d = sb(q, p[0]); return [dot(d, e1)/tile + (o.rot ? p[0][0]*.13 : p[0][0]*.21), sg*dot(d, e2)/tile + p[0][1]/tile]; }), mid = [0,1,2].map(k => (p[0][k]+p[1][k]+p[2][k]+p[3][k])/4);
+    const turn = o.up ? n[1] < 0 : o.out ? dot(n, sb(mid, o.out)) < 0 : false, F = o.ground ? 0 : L || 1, rev = [p[0], p[3], p[2], p[1]], ruv = [uv[0], uv[3], uv[2], uv[1]], m = n.map(q => -q);
+    if(!turn || o.two) quad(p, n, uv, layer, col, F); if(turn || o.two) quad(rev, m, ruv, layer, col, F);
+  }
+  const g = LI[look.ground], gt = TILE[g], tone = T.floor || (th === "town" ? [.86,.80,.72] : [.95,.95,1]);
+  for(let z = map.z0; z < map.z0+map.h; z++) for(let x = map.x0; x < map.x0+map.w; x++) if(![[.5,.5],[.03,.03],[.97,.03],[.03,.97],[.97,.97]].every(([i, j]) => world.solid(x+i, .02, z+j))){ const o = scene && scene.floor && scene.floor(x, z), l = o ? LI[o[0]] : g, t = TILE[l]; quad([[x,0,z],[x,0,z+1],[x+1,0,z+1],[x+1,0,z]], [0,1,0], [[x/t,z/t],[x/t,(z+1)/t],[(x+1)/t,(z+1)/t],[(x+1)/t,z/t]], l, o ? o[1] : tone, 0); }
   const E = 140; quad([[-E,-.06,-E],[-E,-.06,E],[E,-.06,E],[E,-.06,-E]], [0,1,0], [[-E/gt,-E/gt],[-E/gt,E/gt],[E/gt,E/gt],[E/gt,-E/gt]], g, tone, 1);
 
-  /* soft light: how much open sky each corner sees, plus the lamps */
-  const DIRS = [], nd = fast ? 16 : 40; for(let i = 0; i < nd; i++){ const r = sqrt((i+.5)/nd), a = i*2.39996; DIRS.push([cos(a)*r, sqrt(1-r*r), sin(a)*r]); }
-  const lamps = map.lamps, seen = new Map();
-  const skyAt = (x, y, z, n) => { let s = 0; for(const d of DIRS){ const v = n[1] > .5 ? d : n[1] < -.5 ? [d[0], -d[1], d[2]] : n[0] ? [d[1]*n[0], d[0], d[2]] : [d[0], d[2], d[1]*n[2]]; const t = world.ray(x, y, z, v[0], v[1], v[2], 22); s += t >= 22 ? (v[1] > -.02 ? 1 : .35) : min(.42, t*.035 + .05); } return s/nd; };
-  const lampAt = (x, y, z, n) => { const o = [0,0,0]; for(const l of lamps){ const dx = l[0]-x, dy = l[1]-.12-y, dz = l[2]-z, r = hypot(dx, dy, dz); if(r > 13) continue; const k = n ? max(0, (dx*n[0]+dy*n[1]+dz*n[2])/r)*.85+.15 : .7; if(!world.clear(x, y, z, l[0], l[1]-.12, l[2])) continue; const e = k*3.4/(1+r*r*.34)*(1-r/13); for(let c = 0; c < 3; c++) o[c] += l[3+c]*e; } return o; };
   const data = new Float32Array(V.length*16); let clock = performance.now();
   for(let k = 0; k < V.length; k++){
-    const v = V[k]; let L = [0,0,0,1];
+    const v = V[k]; let L = Array.isArray(v.far) ? v.far : [0,0,0,1];
     if(!v.far){
       const key = v.p[0]*1e6 + v.p[1]*1e3 + v.p[2] + v.n[0]*.0011 + v.n[1]*.0023 + v.n[2]*.0047; L = seen.get(key);
       if(!L){ const x = v.p[0]+v.n[0]*.05, y = max(.03, v.p[1]+v.n[1]*.05), z = v.p[2]+v.n[2]*.05; L = world.solid(x, y, z) ? [0,0,0,.15] : [...lampAt(x, y, z, v.n), skyAt(x, y, z, v.n)]; seen.set(key, L); }
@@ -485,7 +501,7 @@ function create(canvas, opts = {}){
   const lastU = new WeakMap();
   function use(name, vp){
     const {p, u} = progs[name]; gl.useProgram(p); if(vp) gl.uniformMatrix4fv(u.uVP, false, vp); if(!T || !u.uEye) return u;
-    gl.uniform3fv(u.uEye, eye); gl.uniform3fv(u.uSun, T.sun); gl.uniform3fv(u.uSunCol, T.sunCol); gl.uniform3fv(u.uSkyHi, T.hi); gl.uniform3fv(u.uSkyLo, T.lo); gl.uniform3fv(u.uGround, T.bounce); gl.uniform3fv(u.uFogCol, T.fog); gl.uniform1f(u.uFog, T.fogK); gl.uniform1f(u.uExpose, T.exp);
+    gl.uniform3fv(u.uEye, eye); gl.uniform3fv(u.uSun, T.sun); gl.uniform3fv(u.uSunCol, T.sunCol); gl.uniform3fv(u.uSkyHi, T.hi); gl.uniform3fv(u.uSkyLo, T.lo); gl.uniform3fv(u.uGround, T.bounce); gl.uniform3fv(u.uFogCol, T.fog); gl.uniform1f(u.uFog, T.fogK); gl.uniform1f(u.uExpose, T.exp); if(u.uNight) gl.uniform1f(u.uNight, T.night || 0); if(u.uWet) gl.uniform1f(u.uWet, T.wet || 0); if(u.uTime) gl.uniform1f(u.uTime, time);
     const l = lights[0]; gl.uniform4f(u.uLight, l ? l.p[0] : 0, l ? l.p[1] : -99, l ? l.p[2] : 0, l ? l.r : 1); gl.uniform3fv(u.uLightCol, l ? l.c.map(q => q*l.t/l.m) : [0,0,0]);
     if(u.uShadM){ gl.uniformMatrix4fv(u.uShadM, false, shadM); gl.uniform2f(u.uShadPx, 1/shA.S, 1/shB.S); } return u;
   }
@@ -514,8 +530,8 @@ function create(canvas, opts = {}){
     light(p, col, r, t){ lights.push({p, c:col, r, t, m:t}); lights.sort((a, b) => b.r*b.t - a.r*a.t); if(lights.length > 6) lights.length = 6; },
     tracer(a, b, own){ const d = hypot(b[0]-a[0], b[1]-a[1], b[2]-a[2]); if(d > 1.5) tracers.push({a, b, d, t:0, own}); },
     mark(p, n, spr, size, a = .9, life = 40){ marks.push({p:[p[0]+n[0]*.012, p[1]+n[1]*.012, p[2]+n[2]*.012], n, k:spr, s:size, a, r:rnd(6.28), t:0, l:life}); if(marks.length > (fast ? 90 : 220)) marks.shift(); },
-    impact(p, n, mat){ const dust = {wood:[.5,.36,.2], metal:[.6,.6,.62], sheet:[.6,.6,.62], brick:[.55,.34,.26]}[F3D.MATS[mat]] || (map.theme === "town" ? [.72,.62,.46] : [.5,.5,.5]); fx.mark(p, n, SPR.hole, .055); for(let i = 0; i < (fast ? 3 : 6); i++) fx.puff(p, [n[0]*rnd(.5, 2)+rnd(-.5, .5), n[1]*rnd(.5, 2)+rnd(0, .9), n[2]*rnd(.5, 2)+rnd(-.5, .5)], .05, .7, rnd(.25, .6), dust, .5);
-      if(mat === 4 || mat === 8) for(let i = 0; i < 5; i++) fx.puff(p, [n[0]*3+rnd(-2, 2), n[1]*3+rnd(-1, 2.5), n[2]*3+rnd(-2, 2)], .018, 0, rnd(.12, .35), [6,3.6,1.2], -2, SPR.soft, {fall:9}); },
+    impact(p, n, mat){ const dust = {wood:[.5,.36,.2], metal:[.6,.6,.62], sheet:[.6,.6,.62], brick:[.55,.34,.26]}[F3D.MATS[mat]] || T.dust || [.5,.5,.5]; fx.mark(p, n, SPR.hole, .055); for(let i = 0; i < (fast ? 3 : 6); i++) fx.puff(p, [n[0]*rnd(.5, 2)+rnd(-.5, .5), n[1]*rnd(.5, 2)+rnd(0, .9), n[2]*rnd(.5, 2)+rnd(-.5, .5)], .05, .7, rnd(.25, .6), dust, .5);
+      if(mat === 4 || mat === 8 || mat === 12) for(let i = 0; i < 5; i++) fx.puff(p, [n[0]*3+rnd(-2, 2), n[1]*3+rnd(-1, 2.5), n[2]*3+rnd(-2, 2)], .018, 0, rnd(.12, .35), [6,3.6,1.2], -2, SPR.soft, {fall:9}); },
     blood(p){ for(let i = 0; i < 7; i++) fx.puff(p, [rnd(-1.2, 1.2), rnd(-.2, 1.4), rnd(-1.2, 1.2)], .04, .35, rnd(.2, .4), [.42,.02,.02], .75, SPR.drop, {fall:4}); },
     flash(p, d, big = 1){ fx.puff([p[0]+d[0]*.04, p[1]+d[1]*.04, p[2]+d[2]*.04], [0,0,0], .13*big, 0, .045, [7,4.4,1.9], -2, SPR.flash); fx.puff(p, [d[0]*1.4, d[1]*1.4+.3, d[2]*1.4], .05, .5, .35, [.6,.6,.6], .16); fx.light([p[0], p[1], p[2]], [9,6,3], 7, .05); },
     boom(p, big = 1){ fx.light([p[0], p[1]+.6, p[2]], [60*big,34*big,13*big], 16*big, .35); const n = fast ? 14 : 30; for(let i = 0; i < n; i++){ const a = rnd(6.28), e = rnd(0, 1.4), s = rnd(2, 8)*big; fx.puff(p, [cos(a)*cos(e)*s, sin(e)*s, sin(a)*cos(e)*s], .4*big, 2.2*big, rnd(.25, .5), [5,2.1,.5], -2, SPR.puff, {drag:4}); fx.puff(p, [cos(a)*s*.5, rnd(.6, 3)*big, sin(a)*s*.5], .6*big, 1.7*big, rnd(1.2, 2.8), [.16,.15,.14], .5, SPR.puff, {drag:2.4}); }
@@ -534,17 +550,17 @@ function create(canvas, opts = {}){
     const view = M4.all(M4.rz(-(c.roll || 0)), M4.rx(-c.pitch), M4.ry(c.yaw), M4.move(-c.x, -c.y, -c.z)), P = M4.persp(c.fov, asp, .06, 260), VP = M4.mul(P, view), sw = cos(c.yaw), cw = sin(c.yaw), right = [sw, 0, cw], fwd = [cw*cos(c.pitch), sin(c.pitch), -sw*cos(c.pitch)], up = cross(right, fwd);
     lights = lights.filter(l => (l.t -= dt) > 0);
     const seen = q => { const dx = q.x-c.x, dz = q.z-c.z, d = hypot(dx, dz); return d < 4 || dx*fwd[0]+dz*fwd[2] > -2; };
-    const men = s.people.map(q => ({q, ...FAnim.soldier(q), amb:lightAt(q.x, q.z)})); R.muzzles = {}; for(const m of men) if(!m.noGun && m.q.id != null) R.muzzles[m.q.id] = M4.at(M4.mul(m.root, m.gun), ...GUNS[m.q.gun].m);
+    const men = s.people.map(q => ({q, ...FAnim.soldier(q), amb:T.night ? lightAt(q.x, q.z).map((v, i) => i < 3 ? v+.10 : max(v, .85)) : lightAt(q.x, q.z)})); R.muzzles = {}; for(const m of men) if(!m.noGun && m.q.id != null) R.muzzles[m.q.id] = M4.at(M4.mul(m.root, m.gun), ...GUNS[m.q.gun].m);
     /* shadows of the players */
     gl.bindFramebuffer(gl.FRAMEBUFFER, shB.f); gl.viewport(0, 0, shB.S, shB.S); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); let u = use("depthB", shadM);
     for(const m of men){ drawBody(u, BODY, m.B, m.root); if(!m.noGun) drawBody(u, GM[m.q.gun], m.gunB, M4.mul(m.root, m.gun)); } if(s.bomb) drawBody(u, PM.bomb, I11, M4.mul(M4.move(...s.bomb.p), M4.ry(s.bomb.r || 0)));
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, size[0], size[1]); gl.clear(gl.DEPTH_BUFFER_BIT);
     /* walls, then people, then the sky behind them */
     use("world", VP); gl.bindVertexArray(W.a); gl.drawElements(gl.TRIANGLES, W.n, gl.UNSIGNED_INT, 0);
-    u = use("body", VP); for(const m of men){ if(!seen(m.q)) continue; const col = TEAM[m.q.team], o = {fade:m.q.fade ?? 1, rim:m.q.rim || 0}; drawBody(u, BODY, m.B, m.root, m.amb, col, o); if(!m.noGun) drawBody(u, GM[m.q.gun], m.gunB, M4.mul(m.root, m.gun), m.amb, col, o); if(m.held) drawBody(u, PM[m.q.nade || "frag"], I11, M4.mul(m.root, m.held), m.amb, col, o); }
+    u = use("body", VP); for(const m of men){ if(!seen(m.q)) continue; const col = TEAM[m.q.team], o = {fade:m.q.fade ?? 1, rim:(m.q.rim || 0) + (T.night ? .30 : 0)}; drawBody(u, BODY, m.B, m.root, m.amb, col, o); if(!m.noGun) drawBody(u, GM[m.q.gun], m.gunB, M4.mul(m.root, m.gun), m.amb, col, o); if(m.held) drawBody(u, PM[m.q.nade || "frag"], I11, M4.mul(m.root, m.held), m.amb, col, o); }
     for(const n of s.loot || []) if(hypot(n.p[0]-c.x, n.p[2]-c.z) < 48) drawBody(u, n.k === "kit" ? PM.kit : GM[n.k], I11, n.k === "kit" ? M4.mul(M4.move(...n.p), M4.ry(n.r)) : M4.all(M4.move(n.p[0], n.p[1]+.028, n.p[2]), M4.ry(n.r), M4.rz(PI/2)), lightAt(n.p[0], n.p[2]), null, {rim:n.lit ? 1.1 : .28});
     if(s.bomb) drawBody(u, PM.bomb, I11, M4.mul(M4.move(...s.bomb.p), M4.ry(s.bomb.r || 0)), lightAt(s.bomb.p[0], s.bomb.p[2])); for(const n of s.nades || []) drawBody(u, PM[n.k], I11, M4.all(M4.move(...n.p), M4.rx(time*9), M4.ry(time*5)), lightAt(n.p[0], n.p[2]));
-    u = use("sky"); gl.uniformMatrix4fv(u.uInv, false, M4.inv(VP)); gl.uniform1f(u.uTime, time); gl.uniform1f(u.uCloud, T.cloud); gl.depthMask(false); gl.bindVertexArray(qa); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    u = use("sky"); gl.uniformMatrix4fv(u.uInv, false, M4.inv(VP)); gl.uniform1f(u.uTime, time); gl.uniform1f(u.uCloud, T.cloud); gl.uniform1f(u.uStars, T.stars || 0); gl.uniform1f(u.uMoon, T.moon || 0); gl.depthMask(false); gl.bindVertexArray(qa); gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     /* marks on walls and floors */
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.CULL_FACE); qn = 0;
@@ -554,7 +570,9 @@ function create(canvas, opts = {}){
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-2, -2); flushQuads(); gl.disable(gl.POLYGON_OFFSET_FILL);
     /* smoke clouds and particles, far ones first */
     const list = []; for(const k of s.smokes || []){ const n = fast ? 26 : 44, R = seeded(k.id), g = min(1, k.age*1.4), a = min(1, k.left*.6)*min(1, k.age*3); for(let i = 0; i < n; i++){ const t = i*2.39996, h = R(), r = sqrt(R())*k.r*.86*g*(1-h*h*.35), w = time*.1*(i%2 ? 1 : -1); list.push({p:[k.x+cos(t+w)*r, k.y+.35+h*2.7*g, k.z+sin(t+w)*r], s:(1.05+R()*.6)*(.4+.6*g), c:(b => [b, b, b*1.02])(.60+h*.22+R()*.07), a:a*.62, k:SPR.puff, r:t+w}); } }
-    for(const p of parts){ p.t += dt; const k = p.drag ? Math.exp(-dt*p.drag) : 1; p.v = [p.v[0]*k, p.v[1]*k - (p.fall || 0)*dt, p.v[2]*k]; p.p = [p.p[0]+p.v[0]*dt, max(.02, p.p[1]+p.v[1]*dt), p.p[2]+p.v[2]*dt]; p.r += p.w*dt; p.s += p.g*dt; const e = clamp(1-p.t/p.l, 0, 1); list.push({p:p.p, s:p.s, c:p.a < -1 ? p.c.map(q => q*e*.22) : p.c, a:p.a < -1 ? -2 : p.a*e, k:p.k, r:p.r}); } parts = parts.filter(p => p.t < p.l);
+    /* petals or ash drifting past */
+    if(T.air && parts.length < 420 && Math.random() < dt*(fast ? 14 : 30)){ const a = rnd(6.28), r = rnd(2, 17), ash = T.air === "ash", y = ash ? rnd(2, 7) : rnd(3, 7); fx.puff([c.x+cos(a)*r, c.y+y, c.z+sin(a)*r], [rnd(.3, 1), ash ? -.35 : -.75, rnd(-.4, .4)], ash ? rnd(.012, .03) : rnd(.03, .055), 0, 8, ash ? [.42,.40,.38] : [[.80,.55,1],[.95,.75,1],[.66,.42,.95]][floor(rnd(3))], ash ? .55 : .95, SPR.drop, {w:rnd(-2, 2), air:1}); }
+    for(const p of parts){ if(p.air) p.v = [p.v[0]+sin(time*1.7+p.w*3)*.02, p.v[1], p.v[2]+cos(time*1.3+p.w*5)*.02]; p.t += dt; const k = p.drag ? Math.exp(-dt*p.drag) : 1; p.v = [p.v[0]*k, p.v[1]*k - (p.fall || 0)*dt, p.v[2]*k]; p.p = [p.p[0]+p.v[0]*dt, max(.02, p.p[1]+p.v[1]*dt), p.p[2]+p.v[2]*dt]; p.r += p.w*dt; p.s += p.g*dt; const e = clamp(1-p.t/p.l, 0, 1); list.push({p:p.p, s:p.s, c:p.a < -1 ? p.c.map(q => q*e*.22) : p.c, a:p.a < -1 ? -2 : p.a*e, k:p.k, r:p.r}); } parts = parts.filter(p => p.t < p.l);
     for(const q of list) q.d = (q.p[0]-c.x)*fwd[0]+(q.p[1]-c.y)*fwd[1]+(q.p[2]-c.z)*fwd[2]; list.sort((a, b) => b.d-a.d);
     for(const q of list){ if(q.d < -.5) continue; const ca = cos(q.r)*q.s, sa = sin(q.r)*q.s; quad(q.p, [right[0]*ca+up[0]*sa, right[1]*ca+up[1]*sa, right[2]*ca+up[2]*sa], [up[0]*ca-right[0]*sa, up[1]*ca-right[1]*sa, up[2]*ca-right[2]*sa], q.k, q.c[0], q.c[1], q.c[2], q.a); }
     for(const t of tracers){ t.t += dt; const v = 260, h = min(t.d, t.t*v+(t.own ? 2 : 0)), l = max(0, h-9); if(l >= t.d) continue; const d = [(t.b[0]-t.a[0])/t.d, (t.b[1]-t.a[1])/t.d, (t.b[2]-t.a[2])/t.d], m = (h+l)/2, p = [t.a[0]+d[0]*m, t.a[1]+d[1]*m, t.a[2]+d[2]*m], e = [p[0]-c.x, p[1]-c.y, p[2]-c.z], n = norm(cross(d, e)), w = .008+hypot(...e)*.0007, k = (h-l)/2; quad(p, d.map(q => q*k), n.map(q => q*w), SPR.soft, 1, .8, .45, -2); } tracers = tracers.filter(t => t.t*260-9 < t.d);
@@ -581,5 +599,5 @@ function create(canvas, opts = {}){
 }
 /* a gun seen from the side, for the small icons */
 function shape(k){ const b = new Mesher(), f = GUNS[k] ? q => GUNS[k].make(q) : PROPS[k]; if(!f) return null; f(b); const p = []; for(let i = 0; i < b.v.length; i += 13) p.push([b.v[i+2], b.v[i+1]]); return {p, i:b.i}; }
-window.F3D = {create, shape, World, M4, Mesher, GUNS, TEAM, MATS:["plaster","brick","stone","wood","metal","concrete","sand","asphalt","sheet","tile"], supported(){ try{ return !!document.createElement("canvas").getContext("webgl2"); }catch(e){ return false; } }};
+window.F3D = {create, shape, World, M4, Mesher, GUNS, TEAM, MATS:["plaster","brick","stone","wood","metal","concrete","sand","asphalt","sheet","tile","timber","tower","panel","planks"], supported(){ try{ return !!document.createElement("canvas").getContext("webgl2"); }catch(e){ return false; } }};
 })();

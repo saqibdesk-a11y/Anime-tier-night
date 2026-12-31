@@ -51,6 +51,7 @@
 <script src="/roombar.js"></script>
 <script src="/howto.js"></script>
 <script src="/juice.js"></script>
+<script src="/fuseworlds.js"></script>
 <script src="/fuse3d.js"></script>
 <script src="/fuseanim.js"></script>
 <script src="/fuseinput.js"></script>
@@ -143,7 +144,7 @@ function render(){
   Match.hide(); if(room.phase === "over" && room.last) over(!!hostKey); else lobby(!!hostKey);
   if(window.I18n) I18n.apply($("#stage"));
 }
-const MAPN = {town:["Old Town","Sunny streets and arches"], docks:["Dockyard","Containers and a warehouse"], mix:["Both","Take turns"]};
+const MAPN = {...FWorlds.names, mix:["All maps","A new one each match"]};
 function lobby(isHost){
   const enter = view !== "lobby"; view = "lobby"; const teams = [[], []];
   for(const [pid, p] of Object.entries(room.players)) teams[room.teams[pid] === 1 ? 1 : 0].push([pid, p]);
@@ -159,7 +160,7 @@ function lobby(isHost){
       ${HowTo.button("fuse", "margin-top:0")}
     </section>
     <section class="card3"><h2>Match settings</h2>
-      <div class="set3"><span>Map</span>${seg("map", Object.entries(MAPN).map(([k, [a, b]]) => [k, a, b]), 3)}</div>
+      <div class="set3"><span>Map</span><div class="maps3">${Object.entries(MAPN).map(([k, [a, b]]) => `<button type="button" data-set="map" data-v="${k}" class="${room.map === k ? "on" : ""}" aria-pressed="${room.map === k}" ${dis}><span class="pic">${k === "mix" ? Object.keys(FWorlds.names).slice(0, 4).map(n => `<img src="/img/scenes/fuse-map-${n}.webp" alt="">`).join("") : `<img src="/img/scenes/fuse-map-${k}.webp" alt="">`}</span><b>${a}</b><small>${b}</small></button>`).join("")}</div></div>
       <div class="set3"><span>Players per team</span>${seg("size", [1,2,3,4,5].map(n => [n, n]), 5)}</div>
       <div class="set3"><span>Bots</span>${seg("skill", [["easy","Easy"],["normal","Normal"],["hard","Hard"]], 3)}</div>
       <div class="set3"><span>Length</span>${seg("length", [["short","Short","First to 3"],["normal","Normal","First to 5"],["long","Long","First to 7"]], 3)}</div>
