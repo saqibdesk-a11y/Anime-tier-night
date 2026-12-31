@@ -268,6 +268,36 @@
     "Up and down speed": "سرعة الأعلى والأسفل",
     "Vibration": "الاهتزاز",
     "Visibility": "الوضوح",
+    "Ping": "البنغ",
+    "Show ping": "إظهار البنغ",
+    "Ping: shown": "البنغ: ظاهر",
+    "Ping: hidden": "البنغ: مخفي",
+    "Your phone wants your OK before it shares its motion sensor.": "يحتاج هاتفك إلى موافقتك قبل استخدام مستشعر الحركة.",
+    "Motion was refused. Close this tab, open the game again, and choose Allow when it asks.": "تم رفض مستشعر الحركة. أغلق هذه الصفحة وافتح اللعبة من جديد واختر «سماح» عند السؤال.",
+    "Brave turns motion sensors off on Android. Open the game in Chrome, or use our Android app.": "متصفح Brave يوقف مستشعرات الحركة على أندرويد. افتح اللعبة في Chrome أو استخدم تطبيقنا لأندرويد.",
+    "This browser is blocking the motion sensor. Allow motion sensors in its site settings, open the game in Chrome, or use our Android app.": "هذا المتصفح يمنع مستشعر الحركة. اسمح به في إعدادات الموقع، أو افتح اللعبة في Chrome، أو استخدم تطبيقنا لأندرويد.",
+    "No gyro found. Some phones don't have one, and a page can't aim by tilting without it.": "لم نجد جايرو. بعض الهواتف لا تحتوي عليه، ولا يمكن التصويب بالإمالة من دونه.",
+    "Starting the motion sensor…": "جارٍ تشغيل مستشعر الحركة…",
+    "Turn on the motion sensor": "تشغيل مستشعر الحركة",
+    "Open in Chrome": "فتح في Chrome",
+    "Get the Android app": "تنزيل تطبيق أندرويد",
+    "Server test": "اختبار الخوادم",
+    "Back to the games": "العودة إلى الألعاب",
+    "Find the server location that suits the whole group. Everyone opens this page once, on the connection they play with, and presses Start. Lower numbers are better.": "اعثر على موقع الخادم الأنسب للمجموعة كلها. يفتح كل لاعب هذه الصفحة مرة واحدة من الاتصال الذي يلعب به ويضغط «ابدأ». الأرقام الأقل أفضل.",
+    "Everyone's results": "نتائج الجميع",
+    "Singapore": "سنغافورة",
+    "Frankfurt": "فرانكفورت",
+    "Virginia": "فرجينيا",
+    "Ohio": "أوهايو",
+    "Oregon": "أوريغون",
+    "VPN on": "VPN مفعّل",
+    "Average": "المتوسط",
+    "Slowest player": "أبطأ لاعب",
+    "Fairest so far:": "الأنسب حتى الآن:",
+    "Testing": "جارٍ اختبار",
+    "None of the servers answered. An ad blocker or your network may be stopping the test.": "لم يستجب أي خادم. ربما يمنع مانع الإعلانات أو شبكتك الاختبار.",
+    "Done. You're on Cloudflare WARP, which can make a game slower. Turn it off and test again to compare.": "انتهى. أنت تستخدم Cloudflare WARP وقد يبطئ اللعبة. أوقفه وأعد الاختبار للمقارنة.",
+    "Done. Send this page to the others.": "انتهى. أرسل هذه الصفحة إلى الآخرين.",
     "Waiting for a motion sensor": "بانتظار مستشعر الحركة",
     "While aiming": "أثناء التصويب",
     "Works with PlayStation 4, PlayStation 5 and Switch Pro controllers.": "يعمل مع أذرع PlayStation 4 وPlayStation 5 وSwitch Pro.",
@@ -2334,14 +2364,17 @@
   }
 
   /* ---------- Site Version, Silent Auto-Update & Major-Release "What's New" Popup ---------- */
-  const APP_VERSION = window.__AGN_VER__ || "3.1.0";
-  const CHANGELOG_VER = "3.1"; // Only bump for major feature drops — silent hotfixes never spam What's New!
+  const APP_VERSION = window.__AGN_VER__ || "3.2.0";
+  const CHANGELOG_VER = "3.2"; // Only bump for major feature drops — silent hotfixes never spam What's New!
   const CHANGELOG = {
     version: APP_VERSION,
     en: {
       title: "What's New in Game Night",
       cta: "Let's play",
       items: [
+        ["📶", "See everyone's ping", "Last Fuse and Circle Royale show your ping in the corner. Tap it to see everyone's. In Last Fuse it's on the scoreboard too."],
+        ["📱", "Tilt aiming fixed", "The gyro now starts properly, and if your browser is blocking it, the game tells you what to do. There's also a new Android app with its own gyro."],
+        ["🌍", "Server test", "Press Server test at the bottom of the home page, so we can find the location that suits everyone."],
         ["💣", "New Game: Last Fuse", "A 3D first-person shooter for up to 10 friends, with bots. Plant or defuse the bomb on two maps, earn money, buy real guns like the AK-47 and AWP, and play with touch, mouse, a controller or by tilting your phone."],
         ["📖", "A whole new look", "Every page and all 16 games are redrawn like a manga: black ink, white paper, one red. Want it dark? Tap the palette and pick Black paper."],
         ["🎧", "AI DJ in Guess the OP", "Type any theme, or paste a YouTube playlist, and the AI picks songs from YouTube. It remembers what you've heard, so games stop repeating. Watch the video on the reveal."],
@@ -2356,6 +2389,9 @@
       title: "جديد ليلة ألعاب الأنمي",
       cta: "لنلعب",
       items: [
+        ["📶", "شاهد سرعة اتصال الجميع", "تعرض Last Fuse وCircle Royale سرعة اتصالك في الزاوية. اضغط عليها لترى سرعة الجميع. وفي Last Fuse تظهر أيضًا في لوحة النتائج."],
+        ["📱", "إصلاح التصويب بالإمالة", "أصبح الجايرو يعمل كما يجب، وإن كان متصفحك يمنعه فستخبرك اللعبة بما عليك فعله. وهناك أيضًا تطبيق أندرويد جديد بجايرو خاص به."],
+        ["🌍", "اختبار الخوادم", "اضغط «اختبار الخوادم» أسفل الصفحة الرئيسية لنجد الموقع الأنسب للجميع."],
         ["💣", "لعبة جديدة: Last Fuse", "لعبة تصويب ثلاثية الأبعاد من منظور الشخص الأول لما يصل إلى 10 أصدقاء مع بوتات. ازرع القنبلة أو فككها على خريطتين، واكسب المال، واشترِ أسلحة حقيقية مثل AK-47 وAWP، والعب باللمس أو الفأرة أو ذراع التحكم أو بإمالة هاتفك."],
         ["📖", "شكل جديد بالكامل", "كل الصفحات والألعاب الـ 16 أصبحت مثل صفحات المانغا: حبر أسود وورق أبيض ولون أحمر واحد. تريده داكناً؟ اضغط على لوحة الألوان واختر «ورق أسود»."],
         ["🎧", "AI DJ في خمن الأوبننغ", "اكتب أي موضوع أو الصق قائمة تشغيل من يوتيوب، والذكاء الاصطناعي يختار الأغاني. يتذكر ما سمعته فلا تتكرر الأغاني، وشاهد الفيديو عند كشف الإجابة."],

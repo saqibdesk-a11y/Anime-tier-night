@@ -106,7 +106,7 @@ def _start(room):
     now = time.time()
     rt = {"m": mid, "g": g, "stop": False, "inputs": {}, "seen": {}, "lastIn": now,
           "static": _dump(S.pack_static(g)), "lootN": -1, "loot": b"[]", "lv": 0, "snap": b"null", "n": 0,
-          "live": set()}
+          "live": set(), "ping": {}}
     _pack(rt)
     RT[room["code"]] = rt
     threading.Thread(target=_run, args=(room["code"], rt), daemon=True, name="circle-" + room["code"]).start()
@@ -288,11 +288,45 @@ def _picture(rt, have, lv):
     return b"".join(parts)
 
 
+def pings(rt):
+    """Everyone's delay in milliseconds, by player id. Someone who went quiet drops off the list."""
+    now = time.time()
+    return {p: ms for p, (ms, at) in list(rt["ping"].items()) if now - at < 6}
+
+
+def self_timed(rt, pid, raw):
+    """Players on plain web requests time their own answers."""
+    ms = int(_num(raw, 0, 5000))
+    if ms:
+        rt["ping"][pid] = (ms, time.time())
+
+
 class _Viewer:
     """One screen's live connection. Its own thread sends, so a slow phone never holds up the match."""
 
     def __init__(self, sock, rt):
         self.sock, self.rt, self.fresh, self.gone, self.seen = sock, rt, threading.Event(), False, 0
+        self.asked, self.marks, self.took = 0.0, {}, []
+
+    def probe(self, picture):
+        """Once a second a picture carries a number the page sends straight back, which times the trip."""
+        now = time.time()
+        if now - self.asked < 1:
+            return picture
+        self.asked, k = now, int(now * 1000) % 10 ** 9
+        extra = b',"pg":' + _dump([k, pings(self.rt)]) + b"}"
+        if len(self.marks) > 8:
+            self.marks.clear()
+        self.marks[k] = time.perf_counter()
+        return picture[:-1] + extra
+
+    def answered(self, k, pid):
+        """The number came back. The middle of the last five counts, so one hiccup doesn't show."""
+        t = self.marks.pop(k, None) if isinstance(k, int) else None
+        if t is None:
+            return
+        self.took = (self.took + [(time.perf_counter() - t) * 1000])[-5:]
+        self.rt["ping"][pid] = (max(1, round(sorted(self.took)[len(self.took) // 2])), time.time())
 
     def pump(self):
         rt, have, lv, sent = self.rt, None, -1, 0
@@ -309,7 +343,7 @@ class _Viewer:
                 if rt["n"] == sent or (self.seen and rt["n"] - self.seen > MAX_BEHIND and rt["n"] % 10):
                     continue  # nothing new, or this connection is clogged: let it drain (a trickle still goes out)
                 sent, newlv = rt["n"], rt["lv"]
-                self.sock.send(_picture(rt, have, lv))
+                self.sock.send(self.probe(_picture(rt, have, lv)))
                 have, lv = rt["g"].gid, newlv
         except livesock.Closed:
             self.gone = True
@@ -342,6 +376,10 @@ def live(code, sock):
             msg = json.loads(sock.recv())
             if not isinstance(msg, dict):
                 break
+            if "e" in msg:
+                if fighter:
+                    v.answered(msg["e"], pid)
+                continue
             v.seen = max(v.seen, int(_num(msg.get("n"), 0, 1e9)))
             rt["lastIn"] = now = time.time()
             if fighter and "inp" in msg:
@@ -367,7 +405,8 @@ def realtime(room, b, is_host, pid):
     rt["lastIn"] = time.time()
     if pid and pid in m["humans"] and "inp" in b:
         _controls(rt, pid, b.get("inp"))
-    return _picture(rt, b.get("have"), b.get("lv"))
+        self_timed(rt, pid, b.get("lag"))
+    return _picture(rt, b.get("have"), b.get("lv"))[:-1] + b',"pg":' + _dump([0, pings(rt)]) + b"}"
 
 
 def tick(room):

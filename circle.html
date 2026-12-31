@@ -166,6 +166,8 @@ body.editing .hud button,body.editing #endBtn{pointer-events:none}
 #edBar button{min-width:44px;min-height:40px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.1);border-radius:12px;padding:6px 12px;font:800 14px var(--body);cursor:pointer}
 #edBar button.go{background:#ffd166;color:#3a2600!important;border-color:transparent}
 #edBar button:disabled{opacity:.4}
+#play .pingchip{left:calc(128px + var(--il,0px));top:calc(9px + var(--it,0px))}#play .pinglist{left:calc(128px + var(--il,0px));top:calc(46px + var(--it,0px))}
+body.editing .pingchip,body.editing .pinglist{display:none}
 @media (prefers-reduced-motion:reduce){.stage *{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -201,6 +203,7 @@ body.editing .hud button,body.editing #endBtn{pointer-events:none}
 <script src="/howto.js"></script>
 <script src="/juice.js"></script>
 <script src="/flags.js"></script>
+<script src="/ping.js"></script>
 <script>
 'use strict';
 const $ = s => document.querySelector(s);
@@ -685,6 +688,7 @@ function renderLobby(isHost){
           <button type="button" data-ctl="pro"><span>Pro</span><small>Aim stays put; hold the FIRE button</small></button>
         </div>
         <button type="button" class="btn wide" id="layBtn" style="margin-top:10px" hidden>Move the buttons</button>
+        <button type="button" class="btn wide" id="pingBtn" style="margin-top:10px"></button>
         <p class="hint">On a computer: WASD to move, mouse to aim, click to fire. 1, 2 or Q switch weapons, R reloads (press R again in the gold part for an instant reload), H heals, E swaps for the weapon under you.</p>
       </div>
       <div style="display:grid;gap:10px" id="startArea"></div>
@@ -699,6 +703,8 @@ function renderLobby(isHost){
     $("#avBtn").onclick = () => { if(window.Avatars) Avatars.open(act); };
     $("#ctlSeg").onclick = e => { const b = e.target.closest("[data-ctl]"); if(!b) return; store("cr:ctl", b.dataset.ctl); drawCtl(); };
     $("#layBtn").onclick = openEditor;
+    const pb = $("#pingBtn"), pt = () => { pb.textContent = Ping.on() ? "Ping: shown" : "Ping: hidden"; pb.setAttribute("aria-pressed", Ping.on()); };
+    pb.onclick = () => { Ping.set(!Ping.on()); pt(); }; pt();
     lookTab = lookOf(me.pid) ? "flag" : "avatar";
     drawFlagGrid();
   }
@@ -847,6 +853,7 @@ const L = {mx:0,my:0,ax:0,ay:0,f:0,rl:0,hl:0,pk:0,sw:0,to:null,seq:0};  // your 
 
 async function goFull(){
   if(!(matchMedia("(pointer:coarse)").matches)) return;
+  if(window.AndroidApp){ if(playing() || EDIT) AndroidApp.play(true); return; }
   try{ if(!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen(); }catch(e){}
   lockSide();
 }
@@ -854,9 +861,10 @@ async function goFull(){
    app, and iPhones never do; until it works, resize() draws the game turned a quarter instead. */
 function lockSide(){
   if(!isTouch || !(playing() || EDIT)) return;
+  if(window.AndroidApp) return AndroidApp.play(true);
   try{ const o = screen.orientation, p = o && o.lock && o.lock("landscape-primary"); if(p && p.catch) p.catch(()=>{}); }catch(e){}
 }
-function freeSide(){ try{ screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); }catch(e){} }
+function freeSide(){ if(window.AndroidApp) return AndroidApp.play(false); try{ screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); }catch(e){} }
 function showPlay(){
   const m = room.match;
   if(EDIT) closeEditor();
@@ -867,6 +875,7 @@ function showPlay(){
   MID = m.id;
   Object.assign(L, {mx:0,my:0,ax:0,ay:0,f:0,rl:0,hl:0,pk:0,sw:0,to:null,seq:0});
   VG = null; ME = null; PRED.ok = false; LOC.bullets = []; LOC.shots = []; LOC.cool = 0;
+  Ping.mount(playEl, me?.pid, () => VG ? VG.fighters.filter(f => f.pid).map(f => [f.pid, f.name]) : []);
   clientNet(++netGen, m.id);
   resize(); lockSide();
   updateEndBtn();
@@ -938,6 +947,7 @@ function liveNet(gen, mid){
       if(gen !== netGen) return finish(got);
       heard = performance.now();
       let r; try{ r = JSON.parse(e.data); }catch(err){ return; }
+      if(r.pg) Ping.take(r.pg, sock);
       if(r.end) return finish("end");
       got = true; takePicture(r);
     };
@@ -950,11 +960,13 @@ async function askNet(gen, mid){
   let inFlight = 0;
   const send = async () => {
     inFlight++;
+    const t0 = performance.now();
     try{
-      const body = {m: mid, pid: me?.pid, key: me?.key, have: VG ? VG.gid : null, lv: VG?.lv ?? -1};
+      const body = {lag: Ping.mine, m: mid, pid: me?.pid, key: me?.key, have: VG ? VG.gid : null, lv: VG?.lv ?? -1};
       if(ME) body.inp = controlsNow();
       const r = await api(`/api/rooms/${code}/rt`, body);
-      if(gen === netGen) takePicture(r);
+      Ping.timed(performance.now() - t0);
+      if(gen === netGen){ Ping.take(r.pg); takePicture(r); }
     }catch(e){ await wait(300); }
     finally{ inFlight--; }
   };

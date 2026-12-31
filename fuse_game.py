@@ -16,7 +16,7 @@ import fuse_maps
 import fuse_sim as S
 import livesock
 import media
-from circle_game import _Viewer
+from circle_game import _Viewer, pings, self_timed
 from media import Refuse
 
 HOST_ACTIONS = {"settings", "start", "playagain", "tolobby", "kick", "shuffle"}
@@ -124,7 +124,7 @@ def _start(room):
     _stop(room["code"])
     now = time.time()
     rt = {"m": mid, "g": g, "stop": False, "inputs": {}, "orders": {}, "heard": {p: now + 12 for p in people}, "lastIn": now,
-          "static": b"null", "sid": "", "loot": b"[]", "lv": 0, "snap": b"null", "n": 0, "live": set()}
+          "static": b"null", "sid": "", "loot": b"[]", "lv": 0, "snap": b"null", "n": 0, "live": set(), "ping": {}}
     _pack(rt)
     RT[room["code"]] = rt
     threading.Thread(target=_run, args=(room["code"], rt), daemon=True, name="fuse-" + room["code"]).start()
@@ -163,7 +163,7 @@ class Viewer(_Viewer):
                 if rt["n"] == sent or (self.seen and rt["n"] - self.seen > 30 and rt["n"] % 10):
                     continue  # nothing new, or this connection is clogged: let it drain
                 sent, now = rt["n"], rt["sid"]
-                self.sock.send(_picture(rt, have))
+                self.sock.send(self.probe(_picture(rt, have)))
                 have = now
         except livesock.Closed:
             self.gone = True
@@ -378,6 +378,10 @@ def live(code, sock):
             msg = json.loads(sock.recv())
             if not isinstance(msg, dict):
                 break
+            if "e" in msg:
+                if real:
+                    v.answered(msg["e"], pid)
+                continue
             v.seen = max(v.seen, int(_num(msg.get("n"), 0, 1e9)))
             rt["lastIn"] = now = time.time()
             if real and "inp" in msg and pid in rt["heard"] and rt["heard"][pid] != 0:
@@ -407,7 +411,8 @@ def realtime(room, b, is_host, pid):
     rt["lastIn"] = time.time()
     if pid and pid in m["humans"] and "inp" in b:
         _controls(rt, pid, b.get("inp"))
-    return _picture(rt, b.get("have"))
+        self_timed(rt, pid, b.get("lag"))
+    return _picture(rt, b.get("have"))[:-1] + b',"pg":' + _dump([0, pings(rt)]) + b"}"
 
 
 def tick(room):

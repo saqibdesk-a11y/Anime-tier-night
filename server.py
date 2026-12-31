@@ -50,7 +50,7 @@ GAMES = {
 }  # every game module has the same hooks
 
 PORT = int(os.environ.get("PORT", "8000"))
-APP_VERSION = "3.1.0"
+APP_VERSION = "3.2.0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(HERE, "rooms.json")
 TIERS = ["S", "A", "B", "C", "D", "F"]
@@ -87,6 +87,29 @@ def load():
     except (OSError, ValueError):
         rooms = {}
     print(f"Loaded {len(rooms)} room(s) from {'Upstash' if REDIS_URL else DATA_FILE}")
+
+
+# ---------- server test: how far each friend is from the places the game could run (page: /servers) ----------
+APK_URL = "https://github.com/saqibdesk-a11y/Anime-tier-night/releases/download/apk-latest/AnimeGameNight.apk"
+TEST_KEY = "anime-tier-night:servertest"
+TEST_PLACES = ("singapore", "frankfurt", "virginia", "ohio", "oregon")
+_tests, _tests_lock = {"rows": None}, threading.Lock()
+
+
+def server_tests(new=None):
+    """Everyone's results, newest last. A second test under the same name replaces the first."""
+    with _tests_lock:
+        if _tests["rows"] is None:
+            rows = []
+            if REDIS_URL:
+                rows = json.loads(redis("GET", TEST_KEY) or "[]")  # if this fails, nothing is remembered or overwritten
+            _tests["rows"] = rows
+        if new:
+            rows = [r for r in _tests["rows"] if r["name"].lower() != new["name"].lower()]
+            _tests["rows"] = (rows + [new])[-30:]
+            if REDIS_URL:
+                redis("SET", TEST_KEY, json.dumps(_tests["rows"]))
+        return list(_tests["rows"])
 
 
 _save_pending = threading.Event()
@@ -1348,6 +1371,19 @@ class Handler(BaseHTTPRequestHandler):
         if parts == ["api", "version"]:
             return self.send_json({"version": APP_VERSION})
 
+        if parts == ["api", "servertest"]:
+            try:
+                return self.send_json({"rows": server_tests()})
+            except (OSError, ValueError):
+                return self.err("The results can't be read right now.", 503)
+
+        if u.path == "/app":  # the Android app, built by .github/workflows/build-apk.yml
+            self.send_response(302)
+            self.send_header("Location", APK_URL)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+
         if parts == ["api", "avatars"]:
             return self.send_json({"avatars": avatar_gallery()}, cache="public, max-age=300")
 
@@ -1463,6 +1499,17 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         parts = [p for p in urllib.parse.urlparse(self.path).path.split("/") if p]
         b = self.body()
+
+        if parts == ["api", "servertest"]:
+            name, ms = str(b.get("name") or "").strip()[:16], b.get("ms")
+            if not name or not isinstance(ms, dict):
+                return self.err("Type your name first.")
+            row = {"name": name, "vpn": bool(b.get("vpn")),
+                   "ms": {k: ms[k] if type(ms.get(k)) is int and 0 < ms[k] < 5000 else 0 for k in TEST_PLACES}}
+            try:
+                return self.send_json({"rows": server_tests(row)})
+            except (OSError, ValueError):
+                return self.err("Your result couldn't be saved. Try again.", 503)
 
         if parts == ["api", "ai", "models"]:
             provider, key = b.get("provider"), (b.get("key") or "").strip()
@@ -1931,6 +1978,7 @@ STATIC = {  # files the pages load: cached with ETag + gzip for instant zero-rel
     "/fuse3d.js": ("text/javascript; charset=utf-8", "no-cache"),
     "/fuseanim.js": ("text/javascript; charset=utf-8", "no-cache"),
     "/fuseinput.js": ("text/javascript; charset=utf-8", "no-cache"),
+    "/ping.js": ("text/javascript; charset=utf-8", "no-cache"),
     "/fusematch.js": ("text/javascript; charset=utf-8", "no-cache"),
     "/fuse.css": ("text/css; charset=utf-8", "no-cache"),
     "/festival.css": ("text/css; charset=utf-8", "no-cache"),
@@ -1948,7 +1996,7 @@ PAGES = {
     "/clash": "clash.html", "/bluff": "bluff.html", "/mask": "mask.html", "/op": "op.html",
     "/werewolf": "werewolf.html", "/imposter": "imposter.html",
     "/codenames": "codenames.html", "/lantern": "lantern.html",
-    "/gofish": "gofish.html", "/circle": "circle.html", "/fuse": "fuse.html",
+    "/gofish": "gofish.html", "/circle": "circle.html", "/fuse": "fuse.html", "/servers": "servers.html",
 }
 
 

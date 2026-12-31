@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="/icon-192.png">
+<meta name="theme-color" content="#16171D">
+<title>Server test</title>
+<link rel="stylesheet" href="/festival.css">
+<style>
+main{max-width:860px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top,0px)) 16px 40px;display:grid;gap:20px}
+main>*{min-width:0}h1{font:400 clamp(30px,7vw,46px)/1.1 var(--display);margin:0}h2{font:400 21px/1.2 var(--display);margin:0 0 10px}
+p{margin:0;font-size:16px;line-height:1.5;max-width:62ch}.back{color:var(--fg);font-weight:800;min-height:44px;display:inline-flex;align-items:center}
+form{display:flex;flex-wrap:wrap;gap:10px;align-items:end}form label{display:grid;gap:5px;font-weight:800;font-size:15px;flex:1 1 200px}
+form input{min-height:48px;border:3px solid var(--fg);background:var(--night);color:var(--fg);font:700 17px var(--body);padding:0 12px;box-sizing:border-box;width:100%}
+form button{min-height:48px;border:3px solid var(--fg);background:var(--fg);color:var(--night);font:800 17px var(--body);padding:0 22px;cursor:pointer}form button:disabled{opacity:.55;cursor:default}
+.wrap{overflow-x:auto;border:3px solid var(--fg)}table{border-collapse:collapse;width:100%;font-size:16px;font-variant-numeric:tabular-nums}th,td{padding:10px 12px;text-align:end;white-space:nowrap;border-bottom:1px solid color-mix(in srgb,var(--fg) 25%,transparent)}
+th:first-child,td:first-child{text-align:start}tbody tr:last-child td{border-bottom:0}thead th{border-bottom:3px solid var(--fg)}tfoot td{border-top:3px solid var(--fg);font-weight:800}.best{background:color-mix(in srgb,var(--fg) 13%,transparent);font-weight:900}td small{display:block;font-size:13px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="/">Back to the games</a>
+  <h1>Server test</h1>
+  <p>Find the server location that suits the whole group. Everyone opens this page once, on the connection they play with, and presses Start. Lower numbers are better.</p>
+  <form id="f" autocomplete="off"><label>Your name<input id="name" maxlength="16" required autocomplete="nickname"></label><button id="go">Start</button></form>
+  <p id="say" role="status"></p>
+  <section id="res" hidden><h2>Everyone's results</h2><div class="wrap"><table id="t" data-no-i18n="1"></table></div><p id="pick" style="margin-top:14px"></p></section>
+</main>
+<script>
+'use strict';
+const $ = q => document.querySelector(q), tr = s => window.I18n ? I18n.t(s) : s, esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+/* the places our host (Render) can run the game, and an address in the same city that answers a tiny request */
+const PLACES = {singapore:["Singapore", "ap-southeast-1"], frankfurt:["Frankfurt", "eu-central-1"], virginia:["Virginia", "us-east-1"], ohio:["Ohio", "us-east-2"], oregon:["Oregon", "us-west-2"]};
+let rows = [];
+async function once(url){ const c = new AbortController(), t = setTimeout(() => c.abort(), 4000), a = performance.now(); try{ await fetch(url + "?" + Math.random(), {mode:"no-cors", cache:"no-store", credentials:"omit", signal:c.signal}); return performance.now()-a; }catch(e){ return null; }finally{ clearTimeout(t); } }
+/* the first answers also pay for opening the connection, so they don't count */
+async function measure(region){ const url = `https://dynamodb.${region}.amazonaws.com/ping`, got = []; if(await once(url) == null && await once(url) == null) return null; for(let i = 0; i < 7; i++){ const v = await once(url); if(v != null) got.push(v); } got.sort((a, b) => a-b); return got.length ? Math.round(got[got.length >> 1]) : null; }
+async function vpn(){ try{ return /^warp=(on|plus)/m.test(await (await fetch("/cdn-cgi/trace", {cache:"no-store"})).text()); }catch(e){ return false; } }
+function draw(){
+  $("#res").hidden = !rows.length; if(!rows.length) return; const ids = Object.keys(PLACES), sum = {};
+  for(const k of ids){ const v = rows.map(r => r.ms[k]).filter(x => x > 0); sum[k] = v.length === rows.length ? {slow:Math.max(...v), avg:Math.round(v.reduce((a, b) => a+b, 0)/v.length)} : null; }
+  const ok = ids.filter(k => sum[k]).sort((a, b) => sum[a].slow-sum[b].slow || sum[a].avg-sum[b].avg), best = ok[0], c = k => k === best ? ' class="best"' : "";
+  $("#t").innerHTML = `<thead><tr><th>${tr("Player")}</th>${ids.map(k => `<th${c(k)}>${tr(PLACES[k][0])}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.name)}${r.vpn ? `<small>${tr("VPN on")}</small>` : ""}</td>${ids.map(k => `<td${c(k)}>${r.ms[k] > 0 ? r.ms[k] : "–"}</td>`).join("")}</tr>`).join("")}</tbody><tfoot>${[["Average", "avg"], ["Slowest player", "slow"]].map(([n, q]) => `<tr><td>${tr(n)}</td>${ids.map(k => `<td${c(k)}>${sum[k] ? sum[k][q] : "–"}</td>`).join("")}</tr>`).join("")}</tfoot>`;
+  $("#pick").textContent = best ? `${tr("Fairest so far:")} ${tr(PLACES[best][0])}` : "";
+}
+$("#f").onsubmit = async e => { e.preventDefault(); const name = $("#name").value.trim(); if(!name) return; $("#go").disabled = true; const ms = {};
+  try{ const warp = vpn(); let n = 0; for(const [k, [label, region]] of Object.entries(PLACES)){ $("#say").textContent = `${tr("Testing")} ${tr(label)} (${++n}/5)`; ms[k] = await measure(region) || 0; }
+    if(!Object.values(ms).some(Boolean)) throw new Error(tr("None of the servers answered. An ad blocker or your network may be stopping the test."));
+    const w = await warp, r = await fetch("/api/servertest", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({name, ms, vpn:w})}), j = await r.json(); if(!r.ok) throw new Error(j.error); rows = j.rows; draw();
+    $("#say").textContent = tr(w ? "Done. You're on Cloudflare WARP, which can make a game slower. Turn it off and test again to compare." : "Done. Send this page to the others."); }
+  catch(x){ $("#say").textContent = x.message; } $("#go").disabled = false; };
+try{ $("#name").value = localStorage.getItem("agn:name") || ""; }catch(e){}
+fetch("/api/servertest").then(r => r.json()).then(j => { rows = j.rows || []; draw(); }).catch(() => {});
+</script>
+</body>
+</html>

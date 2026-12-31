@@ -4,14 +4,24 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
+import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.HandlerThread;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.VibratorManager;
+import android.view.Display;
 import android.view.View;
+import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -23,12 +33,17 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 
+import java.util.ArrayDeque;
+
 public class MainActivity extends Activity {
     private static final String HOME_URL = "https://anime-tier-night.onrender.com/";
     private static final String HOST = "anime-tier-night.onrender.com";
     private static final int FILE_REQ_CODE = 1042;
 
     private WebView webView;
+    private MotionBridge motion;
+    private AppBridge appBridge;
+    private boolean inMatch = false;
     private ValueCallback<Uri[]> fileCallback;
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -61,7 +76,20 @@ public class MainActivity extends Activity {
         // Native Android hardware Vibrator bridge -> window.AndroidHaptic
         webView.addJavascriptInterface(new HapticBridge(this), "AndroidHaptic");
 
+        // The phone's own gyro -> window.AndroidMotion, and full screen sideways during a match -> window.AndroidApp
+        motion = new MotionBridge(this);
+        webView.addJavascriptInterface(motion, "AndroidMotion");
+        appBridge = new AppBridge();
+        webView.addJavascriptInterface(appBridge, "AndroidApp");
+        smoothestScreen();
+
         webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageStarted(WebView view, String url, Bitmap icon) {
+                appBridge.play(false);  // a page left in the middle of a match can't say goodbye itself
+                motion.stop();
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
@@ -164,16 +192,162 @@ public class MainActivity extends Activity {
         return HOME_URL;
     }
 
+    /** Phones with a 90 or 120 Hz screen often hold apps at 60 unless asked. Keeps the current resolution. */
+    @SuppressWarnings("deprecation")
+    private void smoothestScreen() {
+        Display d = getWindowManager().getDefaultDisplay();
+        Display.Mode now = d.getMode(), best = now;
+        for (Display.Mode m : d.getSupportedModes()) {
+            if (m.getPhysicalWidth() == now.getPhysicalWidth() && m.getPhysicalHeight() == now.getPhysicalHeight()
+                    && m.getRefreshRate() > best.getRefreshRate()) best = m;
+        }
+        WindowManager.LayoutParams p = getWindow().getAttributes();
+        p.preferredDisplayModeId = best.getModeId();
+        getWindow().setAttributes(p);
+    }
+
+    /** In a match: sideways, no system bars, and the screen stays on. */
+    @SuppressWarnings("deprecation")
+    private void matchView(boolean on) {
+        inMatch = on;
+        setRequestedOrientation(on ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+        if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        getWindow().getDecorView().setSystemUiVisibility(on
+            ? View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+            : View.SYSTEM_UI_FLAG_VISIBLE);
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if (focused && inMatch) matchView(true);  // Android brings the bars back after a pop-up
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (motion != null) motion.close();
+        super.onDestroy();
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
+        if (motion != null) motion.resume();
         if (webView != null) webView.onResume();
     }
 
     @Override
     protected void onPause() {
+        if (motion != null) motion.pause();
         if (webView != null) webView.onPause();
         super.onPause();
+    }
+
+    /** The page calls these from its own thread, so the work is handed to the screen's thread. */
+    public class AppBridge {
+        private boolean asked = false;
+
+        @JavascriptInterface
+        public synchronized void play(final boolean on) {
+            if (on == asked) return;
+            asked = on;
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() { matchView(on); }
+            });
+        }
+    }
+
+    /** Collects gyro readings on a thread of its own. The page picks them up once per frame. */
+    public static class MotionBridge implements SensorEventListener {
+        private static final float DEG = (float) (180.0 / Math.PI);
+        private static final int STEP_US = 8000;  // 125 readings a second
+        private static final int KEEP = 40;       // about a third of a second, if the page is busy
+
+        private final SensorManager sensors;
+        private final Sensor gyro, gravity;
+        private final HandlerThread thread = new HandlerThread("motion");
+        private final Handler handler;
+        private final ArrayDeque<String> waiting = new ArrayDeque<>();
+        private final float[] g = {0f, 0f, 0f};
+        private long last = 0;
+        private boolean wanted = false, running = false;
+
+        MotionBridge(Context ctx) {
+            sensors = (SensorManager) ctx.getApplicationContext().getSystemService(Context.SENSOR_SERVICE);
+            gyro = sensors == null ? null : sensors.getDefaultSensor(Sensor.TYPE_GYROSCOPE);
+            gravity = sensors == null ? null : sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+            thread.start();
+            handler = new Handler(thread.getLooper());
+        }
+
+        /** false: this phone has no gyro */
+        @JavascriptInterface
+        public synchronized boolean start() {
+            if (gyro == null) return false;
+            wanted = true;
+            resume();
+            return running;
+        }
+
+        @JavascriptInterface
+        public synchronized void stop() {
+            wanted = false;
+            pause();
+        }
+
+        /** Everything since the last call: "x,y,z,gx,gy,gz,seconds" per reading, split by ";", turning in degrees a second */
+        @JavascriptInterface
+        public synchronized String read() {
+            StringBuilder s = new StringBuilder();
+            for (String r : waiting) {
+                if (s.length() > 0) s.append(';');
+                s.append(r);
+            }
+            waiting.clear();
+            return s.toString();
+        }
+
+        synchronized void resume() {
+            if (!wanted || running) return;
+            last = 0;
+            waiting.clear();
+            running = sensors.registerListener(this, gyro, STEP_US, handler);
+            if (running && gravity != null) sensors.registerListener(this, gravity, SensorManager.SENSOR_DELAY_GAME, handler);
+        }
+
+        synchronized void pause() {
+            if (running) sensors.unregisterListener(this);
+            running = false;
+            waiting.clear();
+        }
+
+        void close() {
+            stop();
+            thread.quitSafely();
+        }
+
+        @Override
+        public synchronized void onSensorChanged(SensorEvent e) {
+            if (!running) return;
+            if (e.sensor.getType() == Sensor.TYPE_ACCELEROMETER) {
+                g[0] = e.values[0];
+                g[1] = e.values[1];
+                g[2] = e.values[2];
+                return;
+            }
+            float dt = last == 0 ? 0f : (e.timestamp - last) / 1e9f;
+            last = e.timestamp;
+            if (dt <= 0f || dt > 0.1f) return;
+            if (waiting.size() >= KEEP) waiting.pollFirst();
+            waiting.addLast(e.values[0] * DEG + "," + e.values[1] * DEG + "," + e.values[2] * DEG + ","
+                + g[0] + "," + g[1] + "," + g[2] + "," + dt);
+        }
+
+        @Override
+        public void onAccuracyChanged(Sensor s, int accuracy) {}
     }
 
     public static class HapticBridge {

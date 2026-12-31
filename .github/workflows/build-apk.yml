@@ -64,6 +64,6 @@ jobs:
         with:
           tag_name: apk-latest
           name: Anime Game Night Android APK
-          body: "Signed Android APK for Anime Game Night (full-screen, native Android hardware haptics, audio, avatar uploads & room deep links)."
+          body: "Signed Android APK for Anime Game Night (full-screen matches, the phone's own gyro, native haptics, audio, avatar uploads & room deep links)."
           files: AnimeGameNight.apk
           make_latest: true

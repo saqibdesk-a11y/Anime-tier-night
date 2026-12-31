@@ -10,8 +10,8 @@ android {
         applicationId "com.animegamenight.app"
         minSdk 24
         targetSdk 34
-        versionCode 25
-        versionName "2.5"
+        versionCode 32
+        versionName "3.2"
     }
 
     lint {
