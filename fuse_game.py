@@ -16,6 +16,7 @@ import fuse_maps
 import fuse_sim as S
 import livesock
 import media
+import regions
 from circle_game import _Viewer, pings, self_timed
 from media import Refuse
 
@@ -76,13 +77,13 @@ def player_action(room, action, b, pid):
         return True
     if action == "hopin":   # arrived mid-match: take over a bot when the next round starts
         rt, m = RT.get(room["code"]), room.get("match")
-        if room.get("phase") != "playing" or not rt or not m or pid in m["humans"]:
+        if room.get("phase") != "playing" or not (rt or room.get("remote")) or not m or pid in m["humans"]:
             raise Refuse("There's no match to join right now.", 409)
-        g = rt["g"]
-        if len(m["humans"]) >= sum(1 for f in g.fighters):
+        if len(m["humans"]) >= (sum(1 for f in rt["g"].fighters) if rt else room["remote"]["spec"]["size"] * 2):
             raise Refuse("Every spot is taken. You can watch until the next match.", 409)
         m["humans"].append(pid)
-        g.joins.append((pid, room["players"][pid]["name"]))
+        if rt:
+            rt["g"].joins.append((pid, room["players"][pid]["name"]))
         return True
     raise Refuse("Unknown action.")
 
@@ -103,6 +104,7 @@ def _start(room):
     people = [pid for pid, p in room["players"].items() if not p.get("wantSitout")]
     if not people:
         raise Refuse("Someone has to play! Turn off sitting out.", 409)
+    regions.ready(room)
     teams = {0: [], 1: []}
     for pid in people[:10]:
         t = room["teams"].get(pid)
@@ -117,10 +119,19 @@ def _start(room):
     if pick not in fuse_maps.MAPS:
         pick = fuse_maps.ORDER[(room["round"] - 1) % len(fuse_maps.ORDER)]
     mid = rid(6)
-    g = S.new_game(mid, pick, room.get("length") or "normal", room.get("skill") or "normal",
-                   [{"pid": p, "name": room["players"][p]["name"], "team": t} for t in (0, 1) for p in teams[t]], size)
+    spec = {"map": pick, "length": room.get("length") or "normal", "skill": room.get("skill") or "normal", "size": size,
+            "people": [{"pid": p, "name": room["players"][p]["name"], "team": t} for t in (0, 1) for p in teams[t]]}
     room["match"] = {"id": mid, "map": pick, "humans": teams[0] + teams[1], "started": time.time()}
     room["phase"], room["last"] = "playing", None
+    _stop(room["code"])
+    if not regions.send(room, spec):
+        begin(room, spec)
+
+
+def begin(room, spec):
+    """Starts the match on this server. The room already says which match it is."""
+    mid, people = room["match"]["id"], [p["pid"] for p in spec["people"]]
+    g = S.new_game(mid, spec["map"], spec["length"], spec["skill"], spec["people"], spec["size"])
     _stop(room["code"])
     now = time.time()
     rt = {"m": mid, "g": g, "stop": False, "inputs": {}, "orders": {}, "heard": {p: now + 12 for p in people}, "lastIn": now,
@@ -128,6 +139,18 @@ def _start(room):
     _pack(rt)
     RT[room["code"]] = rt
     threading.Thread(target=_run, args=(room["code"], rt), daemon=True, name="fuse-" + room["code"]).start()
+
+
+def sync(room, rt, players, humans):
+    """On a match server: the main server says who is in the room now. Under the lock."""
+    for p in [p for p in room["players"] if p not in players]:
+        room["players"].pop(p)
+        rt["heard"][p] = 0   # a bot takes their place
+    room["players"].update(players)
+    for p in humans:
+        if p not in room["match"]["humans"] and p in room["players"]:
+            room["match"]["humans"].append(p)
+            rt["g"].joins.append((p, room["players"][p]["name"]))
 
 
 def _pack(rt):
@@ -256,6 +279,7 @@ def host_action(room, action, b):
         for key, allowed in (("map", MAPS), ("length", tuple(S.LENGTHS)), ("skill", tuple(S.SKILL)), ("size", SIZES)):
             if b.get(key) in allowed:
                 room[key] = b[key]
+        regions.choose(room, b)
         return True
 
     if action == "shuffle":
@@ -372,9 +396,14 @@ def live(code, sock):
     rt["live"].add(v)
     v.fresh.set()
     threading.Thread(target=v.pump, daemon=True, name="live-" + code).start()
-    touched = 0.0
+    touched = checked = 0.0
     try:
         while not v.gone and not rt["stop"]:
+            if not real and time.time() - checked > 1:   # joined the room a moment ago: a match server hears about it a little later
+                checked = time.time()
+                with lock:
+                    p = room["players"].get(pid)
+                    real = bool(p) and p["key"] == hello.get("key")
             msg = json.loads(sock.recv())
             if not isinstance(msg, dict):
                 break
@@ -417,6 +446,8 @@ def realtime(room, b, is_host, pid):
 
 def tick(room):
     code = room.get("code")
+    if room.get("remote"):
+        return regions.tick(room)
     if room.get("phase") != "playing":
         _stop(code)
         return False
@@ -434,7 +465,7 @@ def tick(room):
 
 
 def public(room, viewer):
-    r = {k: v for k, v in room.items() if k not in ("hostKey",)}
+    r = {k: v for k, v in room.items() if k not in ("hostKey", "remote")}
     r["now"] = time.time()
     r["players"] = {pid: {k: v for k, v in p.items() if k != "key"} for pid, p in room["players"].items()}
     return r

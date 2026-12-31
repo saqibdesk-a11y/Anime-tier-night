@@ -21,7 +21,8 @@ const Ping = window.Ping = {
   /* plain web requests: the page times its own */
   timed(ms){ this.mine = Math.round(this.mine ? this.mine*.8 + ms*.2 : ms); },
   of(pid){ return pid ? this.all[pid] ?? null : null; },
-  html(pid){ const v = this.of(pid); return `<span class="png-n" style="--pc:${colour(v)}">${v == null ? "–" : v}</span>`; },
+  num(v, unit = ""){ return `<span class="png-n" style="--pc:${colour(v)}">${v == null ? "–" : v + unit}</span>`; },
+  html(pid){ return this.num(this.of(pid)); },
   on(){ try{ return localStorage.getItem(KEY) !== "0"; }catch(e){ return true; } },
   set(v){ try{ localStorage.setItem(KEY, v ? "1" : "0"); }catch(e){} if(!v) open = false; this.draw(); },
   /* a small button with your own delay; press it to see everyone's. place: css for both, people(): [[pid, name]] */

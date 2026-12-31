@@ -244,3 +244,7 @@ body:has(#hCode[hidden]) .stage::before{content:"";position:absolute;z-index:-1;
 .showbar{background:#111!important;border-top:3px solid var(--line-2)!important;backdrop-filter:none!important}
 html[data-paper="light"][data-game="imposter"] :is(.inplay span,.slip .rl,.rcard .rl){color:color-mix(in srgb,var(--rc) 45%,#111)!important;border-color:currentColor!important}
 .minicards .card.dead .st{color:#ff6b78!important}
+/* labels inside a choice button are plain text, not little buttons of their own */
+.seg button span{display:inline!important;border:0!important;background:none!important;color:inherit!important;padding:0!important;min-height:0!important;outline:0!important;box-shadow:none!important}
+/* the server picker (servers.js) */
+body .srv-g button{border:2px solid var(--fg);background:var(--night)}body .srv-g button.on{background:var(--fg);color:var(--night);border-color:var(--fg);box-shadow:none}body .srv-g button.on small{color:inherit}body .srv-g button.on .best{color:inherit}

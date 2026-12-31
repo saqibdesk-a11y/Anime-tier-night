@@ -33,6 +33,7 @@ import gofish_game
 import imposter_game
 import lantern_game
 import livesock
+import regions
 import mask_game
 import media
 import op_game
@@ -50,7 +51,7 @@ GAMES = {
 }  # every game module has the same hooks
 
 PORT = int(os.environ.get("PORT", "8000"))
-APP_VERSION = "3.2.0"
+APP_VERSION = "3.3.0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(HERE, "rooms.json")
 TIERS = ["S", "A", "B", "C", "D", "F"]
@@ -78,6 +79,8 @@ def redis(*cmd):
 
 def load():
     global rooms
+    if regions.MATCH_FOR:   # a match server remembers nothing between matches
+        return
     try:
         if REDIS_URL:
             rooms = json.loads(redis("GET", REDIS_KEY) or "{}")
@@ -173,7 +176,7 @@ def changed(room, persist=True):
     room["version"] += 1
     room["lastActive"] = time.time()
     lock.notify_all()
-    if persist:
+    if persist and not regions.MATCH_FOR:
         _save_pending.set()
 
 
@@ -1291,6 +1294,12 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(payload)
 
+    def end_headers(self):
+        path = self.path.split("?")[0]
+        if path == "/api/ping" or path.endswith("/rt"):  # asked by pages of the main server while a match runs here
+            self.send_header("Access-Control-Allow-Origin", "*")
+        super().end_headers()
+
     def err(self, msg, status=400):
         self.send_json({"error": msg}, status)
 
@@ -1333,6 +1342,15 @@ class Handler(BaseHTTPRequestHandler):
         u = urllib.parse.urlparse(self.path)
         parts = [p for p in u.path.split("/") if p]
         qs = urllib.parse.parse_qs(u.query)
+
+        if parts == ["api", "ping"]:
+            return self.send_json({"match": bool(regions.MATCH_FOR), "place": regions.here["place"], "version": APP_VERSION})
+        if regions.MATCH_FOR and not (parts == ["api", "version"] or len(parts) == 4 and parts[3] == "live"):  # only matches live here
+            self.send_response(302)
+            self.send_header("Location", regions.MATCH_FOR + "/")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
 
         if u.path in PAGES:
             raw, _, file_etag = read_cached_file(os.path.join(HERE, PAGES[u.path]), compress=False)
@@ -1499,6 +1517,17 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         parts = [p for p in urllib.parse.urlparse(self.path).path.split("/") if p]
         b = self.body()
+        if not isinstance(b, dict):
+            b = {}
+
+        if regions.MATCH_FOR and not (len(parts) == 4 and parts[3] == "rt"):
+            if parts != ["api", "host"]:
+                return self.err("This server only runs matches.", 404)
+            try:
+                return self.send_json({"ok": regions.host(b)})
+            except (OSError, ValueError, KeyError, TypeError) as e:
+                print("Couldn't take the match:", repr(e))
+                return self.send_json({"ok": False})
 
         if parts == ["api", "servertest"]:
             name, ms = str(b.get("name") or "").strip()[:16], b.get("ms")
@@ -1571,6 +1600,18 @@ class Handler(BaseHTTPRequestHandler):
 
         if action == "roast":
             return self.roast(code, b)
+
+        if action in ("remote", "servers"):  # a match server calling in / the lobby's server list
+            with lock:
+                room = rooms.get(code)
+                if not room or not hasattr(GAMES.get(room.get("game")), "begin"):
+                    return self.err("Room not found. Check the code.", 404)
+                if action == "remote":
+                    out = regions.from_match(room, b)
+                else:
+                    p = room["players"].get(b.get("pid"))
+                    out = regions.report(room, b["pid"] if p and p["key"] == b.get("key") else None, b.get("ms"))
+            return self.send_json(out)
 
         if action == "rt":  # live game traffic (Circle Royale): many small messages a second, kept in memory only
             with lock:
@@ -1979,6 +2020,7 @@ STATIC = {  # files the pages load: cached with ETag + gzip for instant zero-rel
     "/fuseanim.js": ("text/javascript; charset=utf-8", "no-cache"),
     "/fuseinput.js": ("text/javascript; charset=utf-8", "no-cache"),
     "/ping.js": ("text/javascript; charset=utf-8", "no-cache"),
+    "/servers.js": ("text/javascript; charset=utf-8", "no-cache"),
     "/fusematch.js": ("text/javascript; charset=utf-8", "no-cache"),
     "/fuse.css": ("text/css; charset=utf-8", "no-cache"),
     "/festival.css": ("text/css; charset=utf-8", "no-cache"),
@@ -2005,6 +2047,7 @@ def main():
     accounts.start_persistence()
     for game in GAMES.values():
         game.setup(rooms, lock, changed, rid)
+    regions.setup(rooms, lock, changed, rid, GAMES)
     codenames_game.gallery = avatar_gallery  # anime characters for the picture cards
     codenames_game.chars_for_animes = characters_for_animes
     silhouette_game.gallery = avatar_gallery

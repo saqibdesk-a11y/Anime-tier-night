@@ -269,6 +269,18 @@
     "Vibration": "الاهتزاز",
     "Visibility": "الوضوح",
     "Ping": "البنغ",
+    "Server": "الخادم",
+    "Main server": "الخادم الرئيسي",
+    "Your ping": "سرعة اتصالك",
+    "Slowest": "الأبطأ",
+    "Best for everyone": "الأفضل للجميع",
+    "Checking…": "جارٍ الفحص…",
+    "Waking up, about a minute…": "يستيقظ، نحو دقيقة…",
+    "Not answering": "لا يستجيب",
+    "That server is still waking up. Try again in a minute, or pick another one.": "هذا الخادم ما زال يستيقظ. حاول بعد دقيقة أو اختر خادمًا آخر.",
+    "The server you picked didn't answer, so this match runs on the main one.": "لم يستجب الخادم الذي اخترته، لذلك تعمل هذه المباراة على الخادم الرئيسي.",
+    "The connection to the match was lost. Start a new one from the lobby.": "انقطع الاتصال بالمباراة. ابدأ مباراة جديدة من الردهة.",
+    "The match stopped. Start a new one from the lobby.": "توقفت المباراة. ابدأ مباراة جديدة من الردهة.",
     "Show ping": "إظهار البنغ",
     "Ping: shown": "البنغ: ظاهر",
     "Ping: hidden": "البنغ: مخفي",
@@ -2364,17 +2376,17 @@
   }
 
   /* ---------- Site Version, Silent Auto-Update & Major-Release "What's New" Popup ---------- */
-  const APP_VERSION = window.__AGN_VER__ || "3.2.0";
-  const CHANGELOG_VER = "3.2"; // Only bump for major feature drops — silent hotfixes never spam What's New!
+  const APP_VERSION = window.__AGN_VER__ || "3.3.0";
+  const CHANGELOG_VER = "3.3"; // Only bump for major feature drops — silent hotfixes never spam What's New!
   const CHANGELOG = {
     version: APP_VERSION,
     en: {
       title: "What's New in Game Night",
       cta: "Let's play",
       items: [
+        ["🌍", "Pick your server", "In the Last Fuse and Circle Royale lobbies, the host picks where the match runs. Everyone sees their own ping to each server, and the best one for the group is marked."],
         ["📶", "See everyone's ping", "Last Fuse and Circle Royale show your ping in the corner. Tap it to see everyone's. In Last Fuse it's on the scoreboard too."],
         ["📱", "Tilt aiming fixed", "The gyro now starts properly, and if your browser is blocking it, the game tells you what to do. There's also a new Android app with its own gyro."],
-        ["🌍", "Server test", "Press Server test at the bottom of the home page, so we can find the location that suits everyone."],
         ["💣", "New Game: Last Fuse", "A 3D first-person shooter for up to 10 friends, with bots. Plant or defuse the bomb on two maps, earn money, buy real guns like the AK-47 and AWP, and play with touch, mouse, a controller or by tilting your phone."],
         ["📖", "A whole new look", "Every page and all 16 games are redrawn like a manga: black ink, white paper, one red. Want it dark? Tap the palette and pick Black paper."],
         ["🎧", "AI DJ in Guess the OP", "Type any theme, or paste a YouTube playlist, and the AI picks songs from YouTube. It remembers what you've heard, so games stop repeating. Watch the video on the reveal."],
@@ -2389,9 +2401,9 @@
       title: "جديد ليلة ألعاب الأنمي",
       cta: "لنلعب",
       items: [
+        ["🌍", "اختر الخادم", "في غرف Last Fuse وCircle Royale يختار المضيف مكان تشغيل المباراة. يرى كل لاعب سرعة اتصاله بكل خادم، ويُحدَّد الأفضل للمجموعة."],
         ["📶", "شاهد سرعة اتصال الجميع", "تعرض Last Fuse وCircle Royale سرعة اتصالك في الزاوية. اضغط عليها لترى سرعة الجميع. وفي Last Fuse تظهر أيضًا في لوحة النتائج."],
         ["📱", "إصلاح التصويب بالإمالة", "أصبح الجايرو يعمل كما يجب، وإن كان متصفحك يمنعه فستخبرك اللعبة بما عليك فعله. وهناك أيضًا تطبيق أندرويد جديد بجايرو خاص به."],
-        ["🌍", "اختبار الخوادم", "اضغط «اختبار الخوادم» أسفل الصفحة الرئيسية لنجد الموقع الأنسب للجميع."],
         ["💣", "لعبة جديدة: Last Fuse", "لعبة تصويب ثلاثية الأبعاد من منظور الشخص الأول لما يصل إلى 10 أصدقاء مع بوتات. ازرع القنبلة أو فككها على خريطتين، واكسب المال، واشترِ أسلحة حقيقية مثل AK-47 وAWP، والعب باللمس أو الفأرة أو ذراع التحكم أو بإمالة هاتفك."],
         ["📖", "شكل جديد بالكامل", "كل الصفحات والألعاب الـ 16 أصبحت مثل صفحات المانغا: حبر أسود وورق أبيض ولون أحمر واحد. تريده داكناً؟ اضغط على لوحة الألوان واختر «ورق أسود»."],
         ["🎧", "AI DJ في خمن الأوبننغ", "اكتب أي موضوع أو الصق قائمة تشغيل من يوتيوب، والذكاء الاصطناعي يختار الأغاني. يتذكر ما سمعته فلا تتكرر الأغاني، وشاهد الفيديو عند كشف الإجابة."],

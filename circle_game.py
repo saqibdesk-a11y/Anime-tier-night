@@ -19,6 +19,7 @@ import traceback
 import media
 import circle_sim as S
 import livesock
+import regions
 from media import Refuse
 
 HOST_ACTIONS = {"settings", "start", "playagain", "tolobby", "kick"}
@@ -90,6 +91,7 @@ def _start(room):
     humans = [pid for pid, p in room["players"].items() if not p.get("wantSitout")][:MAX_FIGHTERS]
     if not humans:
         raise Refuse("Someone has to play! Turn off sitting out.", 409)
+    regions.ready(room)
     fill = int(room.get("fill") or 0)
     bots = max(0, min(MAX_FIGHTERS, fill) - len(humans)) if fill else 0
     if len(humans) + bots < 2:
@@ -97,11 +99,20 @@ def _start(room):
     room["round"] = room.get("round", 0) + 1
     mid = rid(6)
     looks = room.get("looks") or {}
-    g = S.new_game(room.get("mode") or "guns", [{"pid": pid, "name": room["players"][pid]["name"], "flag": looks.get(pid, "")}
-                                                for pid in humans], bots)
+    spec = {"mode": room.get("mode") or "guns", "bots": bots,
+            "people": [{"pid": pid, "name": room["players"][pid]["name"], "flag": looks.get(pid, "")} for pid in humans]}
     room["match"] = {"id": mid, "humans": humans, "bots": bots, "started": time.time()}
     room["phase"] = "playing"
     room["last"] = None
+    _stop(room["code"])
+    if not regions.send(room, spec):
+        begin(room, spec)
+
+
+def begin(room, spec):
+    """Starts the match on this server. The room already says which match it is."""
+    mid = room["match"]["id"]
+    g = S.new_game(spec["mode"], spec["people"], spec["bots"])
     _stop(room["code"])
     now = time.time()
     rt = {"m": mid, "g": g, "stop": False, "inputs": {}, "seen": {}, "lastIn": now,
@@ -119,6 +130,13 @@ def _pack(rt):
     rt["snap"], rt["n"] = _dump(S.pack_snap(g)), rt["n"] + 1
     for c in list(rt["live"]):
         c.fresh.set()
+
+
+def sync(room, rt, players, humans):
+    """On a match server: the main server says who is in the room now. Under the lock."""
+    for p in [p for p in room["players"] if p not in players]:
+        room["players"].pop(p)
+    room["players"].update(players)
 
 
 def _apply_inputs(rt):
@@ -219,6 +237,7 @@ def host_action(room, action, b):
             f = int(b["fill"])
             if f in (0, 8, 12, 16):
                 room["fill"] = f
+        regions.choose(room, b)
         return True
 
     if action in ("start", "playagain"):
@@ -411,6 +430,8 @@ def realtime(room, b, is_host, pid):
 
 def tick(room):
     code = room.get("code")
+    if room.get("remote"):
+        return regions.tick(room)
     if room.get("phase") != "playing":
         _stop(code)
         return False
@@ -430,7 +451,7 @@ def tick(room):
 
 
 def public(room, viewer):
-    r = {k: v for k, v in room.items() if k not in ("hostKey",)}
+    r = {k: v for k, v in room.items() if k not in ("hostKey", "remote")}
     r["now"] = time.time()
     r["players"] = {pid: {k: v for k, v in p.items() if k != "key"} for pid, p in room["players"].items()}
     return r

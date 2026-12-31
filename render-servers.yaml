@@ -1,0 +1,29 @@
+# The two match servers (see regions.py). In Render: New > Blueprint > this repository, and set
+# "Blueprint Path" to render-servers.yaml. The main server is not part of this file and stays as it is.
+services:
+  - type: web
+    name: anime-tier-night-singapore
+    runtime: python
+    region: singapore
+    plan: free
+    branch: main
+    buildCommand: echo "No dependencies to install"
+    startCommand: python server.py
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: MATCH_FOR
+        value: https://anime-tier-night.onrender.com
+  - type: web
+    name: anime-tier-night-frankfurt
+    runtime: python
+    region: frankfurt
+    plan: free
+    branch: main
+    buildCommand: echo "No dependencies to install"
+    startCommand: python server.py
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: MATCH_FOR
+        value: https://anime-tier-night.onrender.com

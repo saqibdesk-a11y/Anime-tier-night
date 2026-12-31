@@ -10,6 +10,7 @@ body{background:#0d1117;color:var(--fg)}
 .hero3 h1{margin:0;font:900 clamp(40px,9vw,72px)/1 var(--body);letter-spacing:-.035em;color:#fff;font-stretch:condensed}
 .hero3 p{margin:8px 0 0;max-width:46ch;font:500 16px/1.5 var(--body);color:#dfe6ee}
 .card3{background:var(--night-2);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:12px;align-content:start}
+#srv{--srv-r:9px}
 .card3 h2{margin:0;font:800 18px/1.25 var(--body)}
 .card3 .hint{margin:0;color:var(--muted);font:500 14px/1.5 var(--body)}
 .lob{display:grid;gap:14px}
