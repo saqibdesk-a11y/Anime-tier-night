@@ -794,6 +794,8 @@
     "Start round now": "ابدأ الجولة الآن",
     "Play Again": "العب مجدداً",
     "Play again": "العب مجدداً",
+    "Play in full screen": "اللعب بملء الشاشة",
+    "Ctrl and W together close a browser tab. Playing in full screen stops that in Chrome and Edge.": "ضغط Ctrl و W معًا يغلق تبويب المتصفح. اللعب بملء الشاشة يمنع ذلك في Chrome و Edge.",
     "Lock in": "تأكيد",
     "Lock it in": "تأكيد الإجابة",
     "Next": "التالي",
@@ -2442,7 +2444,7 @@
   }
 
   /* ---------- Site Version, Silent Auto-Update & Major-Release "What's New" Popup ---------- */
-  const APP_VERSION = window.__AGN_VER__ || "3.4.0";
+  const APP_VERSION = window.__AGN_VER__ || "3.4.1";
   const CHANGELOG_VER = "3.4"; // Only bump for major feature drops — silent hotfixes never spam What's New!
   const CHANGELOG = {
     version: APP_VERSION,

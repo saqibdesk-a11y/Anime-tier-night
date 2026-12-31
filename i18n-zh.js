@@ -2481,7 +2481,9 @@ d:{
 "Mix / everything":"混合 / 全部",
 "None":"无",
 "you":"你",
-"Guesser ·":"猜词者 ·"
+"Guesser ·":"猜词者 ·",
+"Play in full screen":"全屏游玩",
+"Ctrl and W together close a browser tab. Playing in full screen stops that in Chrome and Edge.":"同时按 Ctrl 和 W 会关闭浏览器标签页。在 Chrome 和 Edge 中，全屏游玩可以避免这种情况。"
 },
 r:[
 ["has been offline for 20s+. Vote for a new host (need {#} vote(s) — old host gets kicked and can rejoin later):","已离线超过 20 秒。投票选新房主（需要 {1} 票，原房主会被踢出，之后可重新加入）："],
