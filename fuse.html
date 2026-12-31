@@ -27,12 +27,13 @@
   <div class="abs cxs" id="cross" hidden><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div class="abs hitm" id="hitm" hidden></div><div class="abs" id="dirs"></div>
   <canvas class="abs" id="mini"></canvas>
-  <div class="abs" id="topb"><div class="men" id="menA"></div><div id="mid"><b class="blu" id="sA">0</b><div><div id="clock"></div><div id="roleT"></div></div><b class="org" id="sB">0</b></div><div class="men" id="menB"></div></div>
+  <div class="abs" id="topb"><div class="men" id="menA"></div><div id="mid"><b class="blu" id="sA">0</b><div><div id="clock"></div><div id="roleT"></div></div><b class="org" id="sB">0</b><span id="pips"></span></div><div class="men" id="menB"></div></div>
+  <div class="abs" id="killb" hidden></div><div class="abs" id="death" data-no-i18n="1" hidden></div><div class="abs" id="race" hidden></div><div class="abs" id="warn" hidden></div>
   <div class="abs" id="cashB" hidden><b id="money"></b><span id="cashes"></span></div>
   <div class="abs" id="feed"></div>
   <div class="abs big" id="big" hidden><b id="bigA"></b><span id="bigB"></span></div>
   <div class="abs" id="note" hidden></div><div class="abs" id="hint" hidden></div><div class="abs" id="prog" hidden><span id="progI"></span></div><div class="abs" id="watch" hidden></div>
-  <div class="abs" id="low" hidden><div class="hpx"><span class="chips"><span id="hasBomb" hidden>Bomb</span><span id="kit" hidden>Defuse kit</span></span><span class="hpl"><b id="hp">100</b><span id="arm" hidden><svg viewBox="0 0 24 24" width="17" height="17" aria-label="armour"><path d="M12 2l8 3v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5z" fill="#fff"/></svg><span id="armN"></span></span></span><u><s id="hpb"></s></u></div><div class="gunx"><div id="slots"></div><span id="nades"><span id="nadeTa">Grenade</span> <span id="nadeA"></span> · <span id="nadeTb">Smoke</span> <span id="nadeB"></span></span><img id="gunI" alt=""><span><b id="ammo"></b> <span id="resv"></span></span><span id="gunN"></span></div></div>
+  <div class="abs" id="low" hidden><div class="hpx"><span class="chips"><span id="hasBomb" hidden>Bomb</span><span id="kit" hidden>Defuse kit</span><span id="sh" hidden>Protected</span></span><span class="hpl"><b id="hp">100</b><span id="arm" hidden><svg viewBox="0 0 24 24" width="17" height="17" aria-label="armour"><path d="M12 2l8 3v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5z" fill="#fff"/></svg><span id="armN"></span></span></span><u><s id="hpb"></s></u></div><div class="gunx"><div id="slots"></div><span id="nades"></span><img id="gunI" alt=""><span><b id="ammo"></b> <span id="resv"></span></span><span id="gunN"></span></div></div>
   <div id="touch"><div id="stick" hidden><i></i></div></div>
   <div id="buy" hidden></div>
   <button type="button" class="b3 main" id="hopin" hidden>Take over a bot</button><div id="soon" hidden>You're in when the next round starts</div>
@@ -40,7 +41,7 @@
   <div class="abs" id="board" hidden></div>
   <div class="abs" id="wait"><b id="waitA"></b><span id="waitB"></span><div id="loadBar"><i></i></div></div>
   <div id="menu" hidden></div>
-  <div id="edBar"><span>Drag any button</span><button type="button" data-e="-" aria-label="Smaller">−</button><button type="button" data-e="+" aria-label="Bigger">+</button><button type="button" data-e="reset">Reset</button><button type="button" class="go" data-e="done">Done</button></div>
+  <div id="edBar"><b id="edN"></b><div><span>Size</span><button type="button" data-e="-" aria-label="Smaller">−</button><button type="button" data-e="+" aria-label="Bigger">+</button></div><label><span>Visibility</span><input type="range" id="edO" min="0.1" max="1" step="0.05"><output id="edP"></output></label><div><button type="button" data-e="reset">Reset all</button><button type="button" class="go" data-e="done">Done</button></div></div>
 </div>
 
 <script src="/avatars.js"></script>
@@ -57,6 +58,7 @@
 <script src="/fuseinput.js"></script>
 <script src="/ping.js"></script>
 <script src="/servers.js"></script>
+<script src="/fusesound.js"></script>
 <script src="/fusematch.js"></script>
 <script>
 'use strict';
@@ -71,7 +73,7 @@ async function api(path, body){
   if(!r.ok) throw new Error(j.error || "Something went wrong");
   return j;
 }
-let code = null, room = null, me = null, hostKey = null, pollGen = 0, view = "", guns = null;
+let code = null, room = null, me = null, hostKey = null, pollGen = 0, view = "";
 const P = pid => room?.players?.[pid] || {name:"Player"};
 const act = (a, extra={}) => api(`/api/rooms/${code}/${a}`, {hostKey, ...(me||{}), ...extra});
 const faceSrc = pid => window.Avatars && Avatars.src(P(pid));
@@ -83,20 +85,20 @@ Pranks.mount({act, seat: pid => document.querySelector(`[data-seat="${CSS.escape
 RoomBar.mount({act, game:"fuse", onHostChange:(hk, became) => { hostKey = hk; if(became) toast("You are now the host!"); if(room) render(); }});
 if(window.Juice) Juice.mountMute();
 Match.init({act, api, toast, face: pid => faceSrc(pid)});
-Match.data.then(d => { guns = d.guns; if(view === "lobby") render(); });
-for(const id of ["hasBomb","kit","nadeTa","nadeTb","hopin","soon","gunBtn","boardBtn","menuBtn"]) $("#"+id).dataset.en = $("#"+id).textContent;
+Match.data.then(d => { Match.rules = d.rules; if(view === "lobby") render(); });
+for(const id of ["hasBomb","kit","sh","hopin","soon","gunBtn","boardBtn","menuBtn"]) $("#"+id).dataset.en = $("#"+id).textContent;
 for(const b of document.querySelectorAll("#touch .tb, #edBar span, #edBar [data-e=reset], #edBar [data-e=done]")) b.dataset.en = b.textContent;
 const glassWords = () => document.querySelectorAll("#play [data-en]").forEach(e => { e._v = null; e.textContent = window.I18n ? I18n.t(e.dataset.en) : e.dataset.en; });
 glassWords(); if(window.I18n) I18n.onChange(glassWords);
 
 $("#hCode").onclick = () => { if(!code) return; navigator.clipboard?.writeText(`${location.origin}/fuse?room=${code}`).then(() => toast("Invite link copied!")).catch(() => toast(`Room code: ${code}`)); };
-const hero = sub => `<section class="hero3"><div><h1>Last Fuse</h1><p>${sub}</p></div></section>`;
+const hero = sub => `<section class="hero3"><h1>Last Fuse</h1><p>${sub}</p></section>`;
 const myName = () => (window.Account && Account.user()?.name) || store("agn:lastName") || "";
 
 function home(invited){
   view = "home"; Match.hide(); if(!invited) $("#hCode").hidden = true;
-  let join = false;
-  $("#stage").innerHTML = `${hero(invited ? `You're invited to room <b data-no-i18n="1">${esc(code)}</b>` : "One team plants the bomb, the other stops them. Bots fill the empty spots.")}
+  let join = false; backdrop("shibuya");
+  $("#stage").innerHTML = `<div class="home2">${hero(invited ? `You're invited to room <b data-no-i18n="1">${esc(code)}</b>` : "A 3D shooter for you and up to 13 friends. Five ways to play, nine maps, and bots fill the empty spots.")}
   <form class="card3 home3" id="hf" autocomplete="off">
     <label id="cf" hidden><span>Room code</span><input id="jCode" maxlength="6" spellcheck="false" autocapitalize="characters"></label>
     <label><span>Your name</span><input id="hName" maxlength="16" autocomplete="nickname" value="${esc(myName())}"></label>
@@ -104,7 +106,7 @@ function home(invited){
     <button class="b3 main" id="go">${invited ? "Join the room" : "Create a room"}</button>
     ${invited ? "" : `<button type="button" class="b3" id="sw">I have a room code</button>`}
     ${HowTo.button("fuse", "margin-top:0")}
-  </form>`;
+  </form></div>`;
   const sw = $("#sw"); if(sw) sw.onclick = () => { join = !join; $("#cf").hidden = !join; $("#go").textContent = join ? "Join the room" : "Create a room"; sw.textContent = join ? "Create a new room instead" : "I have a room code"; if(join) $("#jCode").focus(); };
   $("#hf").onsubmit = async e => {
     e.preventDefault(); const n = $("#hName").value.trim(), err = $("#hErr"), btn = $("#go"); err.textContent = "";
@@ -144,45 +146,62 @@ function render(){
   Match.hide(); if(room.phase === "over" && room.last) over(!!hostKey); else lobby(!!hostKey);
   if(window.I18n) I18n.apply($("#stage"));
 }
-const MAPN = {...FWorlds.names, mix:["All maps","A new one each match"]};
+const MAPN = FWorlds.names;
+/* the ways to play: name, what happens, icon */
+const MODES = {
+  bomb:["Bomb","One team plants it, the other stops them. No coming back until the next round.",'<path d="M4 8h16v12H4zM8 4h2v4H8zM14 4h2v4h-2zM7 11v4h6v-4z" fill-rule="evenodd"/>'],
+  dm:["Deathmatch","Choose any gun. Get knocked out and you're back in 3 seconds.",'<path d="M12 2a8 8 0 0 0-8 8c0 3 1.500 5 3.500 6.300V20h9v-3.700C18.500 15 20 13 20 10a8 8 0 0 0-8-8zM8.500 9a1.700 1.700 0 1 1 0 3.400 1.700 1.700 0 0 1 0-3.400zm7 0a1.700 1.700 0 1 1 0 3.400 1.700 1.700 0 0 1 0-3.400z" fill-rule="evenodd"/>'],
+  snipe:["Snipers only","Scopes and pistols, long views. You keep coming back.",'<path d="M11 1h2v4.100A7 7 0 0 1 18.900 11H23v2h-4.100A7 7 0 0 1 13 18.900V23h-2v-4.100A7 7 0 0 1 5.100 13H1v-2h4.100A7 7 0 0 1 11 5.100zM12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 3.500a1.500 1.500 0 1 1 0 3 1.500 1.500 0 0 1 0-3z" fill-rule="evenodd"/>'],
+  shot:["Shotguns only","Two shotguns and tight corners. You keep coming back.",'<path d="M6 3h4v12H6zM14 3h4v12h-4zM5 16h6v5H5zM13 16h6v5h-6z"/>'],
+  race:["Gun race","Every kill gives you the next gun. The first to finish with the knife wins.",'<path d="M3 20h5v-6H3zM9.500 20h5V9h-5zM16 20h5V4h-5z"/>'],
+};
+const modeOf = () => MODES[room.mode] ? room.mode : "bomb", soloOn = () => modeOf() === "race" || modeOf() !== "bomb" && !!room.solo, T9 = s => window.I18n ? I18n.t(s) : s;
+/* what each length means in this mode */
+function lengths(){ const m = modeOf(), R = Match.rules; return [["short","Short",0],["normal","Normal",1],["long","Long",2]].map(([v, n, i]) => [v, n, m === "bomb" ? `${T9("First to")} ${[3, 5, 7][i]}` : m === "race" ? i < 2 ? `${[10, 14][i]} ${T9("guns")}` : T9("Two kills each") : R ? `${goalOf(R.modes[m].goals[soloOn() ? 1 : 0][i])} ${T9("kills")}` : ""]); }
+const goalOf = n => soloOn() ? n : Math.max(10, 5*Math.round(n*(.4+.12*room.size)/5));   // the same sum as in fuse_sim.py
 function lobby(isHost){
-  const enter = view !== "lobby"; view = "lobby"; const teams = [[], []];
+  const enter = view !== "lobby"; view = "lobby"; const teams = [[], []], mode = modeOf(), solo = soloOn(), fits = Match.rules ? Match.rules.fits[mode] : Object.keys(MAPN), pick = fits.includes(room.map) ? room.map : "mix";
   for(const [pid, p] of Object.entries(room.players)) teams[room.teams[pid] === 1 ? 1 : 0].push([pid, p]);
   const mine = room.teams[me.pid] === 1 ? 1 : 0, size = Math.max(room.size, ...teams.map(t => t.filter(([,p]) => !p.wantSitout).length)), dis = isHost ? "" : "disabled";
-  const seg = (k, list, n) => `<div class="pick3" style="--n:${n}">${list.map(([v, a, b]) => `<button type="button" data-set="${k}" data-v="${v}" class="${String(room[k]) === String(v) ? "on" : ""}" aria-pressed="${String(room[k]) === String(v)}" ${dis}>${a}${b ? `<small>${b}</small>` : ""}</button>`).join("")}</div>`;
+  const seg = (k, list) => `<div class="seg3">${list.map(([v, a, b]) => `<button type="button" data-set="${k}" data-v="${v}" class="${String(k === "solo" ? solo : room[k]) === String(v) ? "on" : ""}" aria-pressed="${String(k === "solo" ? solo : room[k]) === String(v)}" ${dis}>${a}${b ? `<small data-no-i18n="1">${b}</small>` : ""}</button>`).join("")}</div>`;
   const man = ([pid, p]) => `<div class="man3" data-seat="${esc(pid)}">${faceHTML(pid)}<span class="nm" data-no-i18n="1">${esc(p.name)}</span>${p.wantSitout ? "<small>Sitting out</small>" : pid === room.roomMeta?.hostPid ? "<small>Host</small>" : room.wins?.[pid] ? `<small>${room.wins[pid]} ${room.wins[pid] === 1 ? "win" : "wins"}</small>` : ""}${isHost && pid !== me.pid ? `<button type="button" class="kick" data-kick="${esc(pid)}">Kick</button>` : ""}</div>`;
-  const y = scrollY;
-  $("#stage").innerHTML = `${hero("One team plants the bomb, the other stops them. Teams swap sides at half-time.")}
-  <div class="lob">
-    <section class="card3"><div class="row3"><h2>Teams</h2><div class="row3">${isHost && Object.keys(room.players).length > 2 ? `<button type="button" class="b3" id="shuf">Shuffle</button>` : ""}<button type="button" class="b3" id="inv">Invite</button></div></div>
-      <div class="teams3">${[0, 1].map(t => { const live = teams[t].filter(([,p]) => !p.wantSitout).length, bots = Math.max(0, size-live); return `<div class="team3 ${t ? "org" : "blu"}"><h3>${t ? "Orange" : "Blue"}</h3>${teams[t].map(man).join("")}${bots ? `<div class="man3 bot"><span class="face" data-no-i18n="1">+${bots}</span><span class="lbl">${bots === 1 ? "bot" : "bots"}</span></div>` : ""}${mine === t ? "" : `<button type="button" class="b3" data-team="${t}">Join this team</button>`}</div>`; }).join("")}</div>
-      ${isHost ? `<button type="button" class="b3 main" id="start">Start the match</button>` : `<p class="hint">Waiting for the host to start the match.</p>`}
-      ${HowTo.button("fuse", "margin-top:0")}
-    </section>
-    <section class="card3"><h2>Match settings</h2>
-      <div class="set3"><span>Map</span><div class="maps3">${Object.entries(MAPN).map(([k, [a, b]]) => `<button type="button" data-set="map" data-v="${k}" class="${room.map === k ? "on" : ""}" aria-pressed="${room.map === k}" ${dis}><span class="pic">${k === "mix" ? Object.keys(FWorlds.names).slice(0, 4).map(n => `<img src="/img/scenes/fuse-map-${n}.webp" alt="">`).join("") : `<img src="/img/scenes/fuse-map-${k}.webp" alt="">`}</span><b>${a}</b><small>${b}</small></button>`).join("")}</div></div>
-      <div class="set3"><span>Players per team</span>${seg("size", [1,2,3,4,5].map(n => [n, n]), 5)}</div>
-      <div class="set3"><span>Bots</span>${seg("skill", [["easy","Easy"],["normal","Normal"],["hard","Hard"]], 3)}</div>
-      <div class="set3"><span>Length</span>${seg("length", [["short","Short","First to 3"],["normal","Normal","First to 5"],["long","Long","First to 7"]], 3)}</div>
-      <div id="srv"></div>
-    </section>
-    <section class="card3 wide"><h2>Guns and money</h2><p class="hint">Everyone starts with a pistol and $800. You earn money for kills, for planting and defusing, and after every round. Spend it in the buy menu while the round counts down. Survive and you keep your gun; die and anyone can pick it up.</p>
-      ${guns ? `<div class="guns3">${["glock","deagle","mp5","nova","ak47","m4a1","awp"].map(g => `<div><img src="${Match.icon(g)}" alt=""><b data-no-i18n="1">${guns[g].name}</b><small data-no-i18n="1">${g === "glock" ? "$0" : "$" + guns[g].price}</small></div>`).join("")}</div>` : ""}
+  const bots = n => n > 0 ? `<div class="man3 bot"><span class="face" data-no-i18n="1">+${n}</span><span class="lbl">${n === 1 ? "bot" : "bots"}</span></div>` : "", live = t => teams[t].filter(([,p]) => !p.wantSitout).length;
+  const y = scrollY, mapBtn = (k, a, b) => `<button type="button" data-set="map" data-v="${k}" class="${pick === k ? "on" : ""}" aria-pressed="${pick === k}" ${dis}>${k === "mix" ? `<span class="pic four">${fits.slice(0, 4).map(n => `<img src="/img/scenes/fuse-map-${n}.webp" alt="">`).join("")}</span>` : `<img class="pic" src="/img/scenes/fuse-map-${k}.webp" alt="" loading="lazy">`}<b>${a}</b><small>${b}</small></button>`;
+  backdrop(pick === "mix" ? fits[0] : pick);
+  $("#stage").innerHTML = `<div class="lob3">
+    <div class="side3"><h1>Last Fuse</h1><p class="sum3"><b>${MODES[mode][0]}</b><span>${pick === "mix" ? "All maps" : MAPN[pick][0]}</span></p>
+      <section class="squad">${solo ? `<div class="team3 all"><h2>Everyone for themselves</h2>${[...teams[0], ...teams[1]].map(man).join("")}${bots(size*2-live(0)-live(1))}</div>` : [0, 1].map(t => `<div class="team3 ${t ? "org" : "blu"}"><h2>${t ? "Orange" : "Blue"}</h2>${teams[t].map(man).join("")}${bots(size-live(t))}${mine === t ? "" : `<button type="button" class="b3" data-team="${t}">Join this team</button>`}</div>`).join("")}</section>
+      <div class="go3">${isHost ? `<button type="button" class="b3 main" id="start">Start the match</button>` : `<p class="hint">Waiting for the host to start the match.</p>`}<div class="row3"><button type="button" class="b3" id="inv">Invite</button>${isHost && !solo && Object.keys(room.players).length > 2 ? `<button type="button" class="b3" id="shuf">Shuffle</button>` : ""}<button type="button" class="b3" id="setb">Settings</button>${navigator.maxTouchPoints > 0 ? `<button type="button" class="b3" id="lay">Move the touch buttons</button>` : ""}${HowTo.button("fuse", "margin-top:0")}</div></div>
+    </div>
+    <div class="main3">
+      <section><h2>Mode</h2><div class="modes3">${Object.entries(MODES).map(([k, [a, b, svg]]) => `<button type="button" data-set="mode" data-v="${k}" class="${mode === k ? "on" : ""}" aria-pressed="${mode === k}" ${dis}><svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true">${svg}</svg><b>${a}</b><small>${b}</small></button>`).join("")}</div></section>
+      <section><h2>Map</h2><div class="maps3">${mapBtn("mix", "All maps", "A new one each match")}${fits.map(k => mapBtn(k, ...MAPN[k])).join("")}</div></section>
+      <section class="opts3">
+        ${mode === "bomb" || mode === "race" ? "" : `<div><h3>Sides</h3>${seg("solo", [[false, "Two teams"], [true, "Everyone for themselves"]])}</div>`}
+        <div><h3>${solo ? "Players" : "Players per team"}</h3>${seg("size", [1,2,3,4,5,6,7].map(n => [n, solo ? n*2 : n]))}</div>
+        <div><h3>Length</h3>${seg("length", lengths())}</div>
+        <div><h3>Bots</h3>${seg("skill", [["easy","Easy"],["normal","Normal"],["hard","Hard"]])}</div>
       </section>
-    <section class="card3 wide"><div class="row3"><h2>Crosshair and controls</h2><div class="row3">${navigator.maxTouchPoints > 0 ? `<button type="button" class="b3" id="lay">Move the touch buttons</button>` : ""}<button type="button" class="b3" id="setb">Open settings</button></div></div><p class="hint">Draw your own crosshair, set your speeds and buttons, connect a controller, or aim by tilting. Everyone has the same field of view.</p></section>
+      <section><div id="srv"></div></section>
+    </div>
   </div>`;
   const tryAct = (a, x) => act(a, x).catch(e => toast(e.message));
   Servers.mount($("#srv"), {code, me, host:isHost, pick:room.server || "main", names:Object.fromEntries(Object.entries(room.players).map(([k, p]) => [k, p.name])), choose:id => tryAct("settings", {server:id})});
   if(!enter) scrollTo(0, y);
   $("#inv").onclick = () => $("#hCode").click(); if($("#shuf")) $("#shuf").onclick = () => tryAct("shuffle"); if($("#lay")) $("#lay").onclick = () => Match.editor(true); $("#setb").onclick = () => Match.settings();
   if($("#start")) $("#start").onclick = async e => { e.target.disabled = true; Match.wake(); try{ await act("start"); }catch(x){ toast(x.message); e.target.disabled = false; } };
-  $("#stage").onclick = e => { const b = e.target.closest("button"); if(!b) return; if(b.dataset.team) tryAct("team", {team:+b.dataset.team}); if(b.dataset.kick) tryAct("kick", {pid:b.dataset.kick}); if(b.dataset.set) tryAct("settings", {[b.dataset.set]: b.dataset.set === "size" ? +b.dataset.v : b.dataset.v}); };
+  $("#stage").onclick = e => { const b = e.target.closest("button"); if(!b) return; if(b.dataset.team) tryAct("team", {team:+b.dataset.team}); if(b.dataset.kick) tryAct("kick", {pid:b.dataset.kick}); if(b.dataset.set){ const v = b.dataset.v; tryAct("settings", {[b.dataset.set]: b.dataset.set === "size" ? +v : b.dataset.set === "solo" ? v === "true" : v}); } };
 }
+/* the chosen map fills the page behind everything */
+function backdrop(k){ let b = $("#bg3"); if(!b){ b = document.createElement("div"); b.id = "bg3"; b.setAttribute("aria-hidden", "true"); document.body.prepend(b); } if(b.dataset.k === k) return; b.dataset.k = k; const i = document.createElement("i"); i.style.backgroundImage = `url(/img/scenes/fuse-bg-${k}.webp)`; b.append(i); setTimeout(() => { while(b.children.length > 1) b.firstChild.remove(); }, 700); }
 function over(isHost){
-  const enter = view !== "over"; view = "over"; const L = room.last, my = L.results.find(r => r.pid === me.pid), won = my && L.winner === my.team;
-  $("#stage").innerHTML = `<section class="card3 end3"><h1>${L.winner === null ? "It's a draw" : L.winner ? "Orange wins" : "Blue wins"}</h1><div class="sc" data-no-i18n="1"><span class="blu">${L.score[0]}</span> : <span class="org">${L.score[1]}</span></div><p class="hint">Best player: <b data-no-i18n="1">${esc(L.mvp)}</b></p>
-    <div class="row3" style="justify-content:center">${isHost ? `<button type="button" class="b3 main" id="again">Play again</button><button type="button" class="b3" id="tol">Back to the lobby</button>` : `<p class="hint">Waiting for the host.</p>`}</div></section>
-    <div class="lob" style="margin-top:14px">${[0, 1].map(t => `<section class="card3"><h2 class="${t ? "org" : "blu"}">${t ? "Orange" : "Blue"}</h2><table class="res3"><thead><tr><th>Player</th><th>Kills</th><th>Deaths</th><th>Assists</th><th>Bomb</th></tr></thead><tbody>${L.results.filter(r => r.team === t).map(r => `<tr class="${r.pid === me.pid ? "me" : ""}"><td>${r.pid ? faceHTML(r.pid) : `<span class="face" style="background:var(--night-3);color:var(--muted)">${esc(r.name[0])}</span>`}<span data-no-i18n="1">${esc(r.name)}</span></td><td>${r.k}</td><td>${r.d}</td><td>${r.a}</td><td>${r.plants + r.defuses}</td></tr>`).join("")}</tbody></table></section>`).join("")}</div>`;
+  const enter = view !== "over"; view = "over"; const L = room.last, my = L.results.find(r => r.pid === me.pid), won = my && L.winner === my.team, race = L.mode === "race", bomb = !L.mode || L.mode === "bomb"; backdrop(L.map || "town");
+  const key = r => race ? r.lv*100+r.k : r.k*2+r.a, list = l => [...l].sort((a, b) => key(b)-key(a)), top = list(L.results)[0], champ = L.solo && L.results.find(r => r.team === L.winner);
+  const row = (r, n) => `<tr class="${r.pid === me.pid ? "me" : ""}"><td>${L.solo ? `<em data-no-i18n="1">${n+1}</em>` : ""}${r.pid ? faceHTML(r.pid) : `<span class="face" style="background:var(--night-3);color:var(--muted)">${esc(r.name[0])}</span>`}<span data-no-i18n="1">${esc(r.name)}</span></td>${race ? `<td>${r.lv}</td>` : ""}<td>${r.k}</td><td>${r.d}</td><td>${r.a}</td>${bomb ? `<td>${r.plants + r.defuses}</td>` : ""}</tr>`;
+  const table = l => `<table class="res3"><thead><tr><th>Player</th>${race ? "<th>Guns done</th>" : ""}<th>Kills</th><th>Deaths</th><th>Assists</th>${bomb ? "<th>Bomb</th>" : ""}</tr></thead><tbody>${list(l).map(row).join("")}</tbody></table>`;
+  $("#stage").innerHTML = `<section class="end3 ${L.winner === null ? "" : L.solo ? won ? "blu" : "org" : L.winner ? "org" : "blu"}"><p class="sum3"><b>${MODES[L.mode || "bomb"][0]}</b><span>${MAPN[L.map] ? MAPN[L.map][0] : ""}</span></p><h1>${L.winner === null ? "It's a draw" : L.solo ? won ? "You win" : `<span data-no-i18n="1">${esc(champ ? champ.name : "")} ${T9("wins")}</span>` : L.winner ? "Orange wins" : "Blue wins"}</h1>${L.solo ? "" : `<div class="sc" data-no-i18n="1"><span class="blu">${L.score[0]}</span><i></i><span class="org">${L.score[1]}</span></div>`}<p class="hint">Best player: <b data-no-i18n="1">${esc(L.mvp || top.name)}</b></p>
+    <div class="row3">${isHost ? `<button type="button" class="b3 main" id="again">Play again</button><button type="button" class="b3" id="tol">Back to the lobby</button>` : `<p class="hint">Waiting for the host.</p>`}</div></section>
+    <div class="res2 ${L.solo ? "one" : ""}">${L.solo ? `<section>${table(L.results)}</section>` : [0, 1].map(t => `<section><h2 class="${t ? "org" : "blu"}">${t ? "Orange" : "Blue"}</h2>${table(L.results.filter(r => r.team === t))}</section>`).join("")}</div>`;
   $("#stage").onclick = null; if(isHost){ $("#again").onclick = () => { Match.wake(); act("playagain").catch(e => toast(e.message)); }; $("#tol").onclick = () => act("tolobby").catch(e => toast(e.message)); }
   if(enter){ scrollTo(0, 0); if(won && window.Juice){ Juice.sfx.win(); Juice.confetti({count:90}); } }
 }

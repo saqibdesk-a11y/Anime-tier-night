@@ -1,4 +1,4 @@
-"""Last Fuse — a first-person bomb game: attackers plant, defenders stop them (1–10 players + bots).
+"""Last Fuse — a first-person bomb game: attackers plant, defenders stop them (1–14 players + bots).
 
 Works like Circle Royale (circle_game.py): the match runs here, in one background thread, 20 steps a
 second (fuse_sim.py), and every player keeps one live connection open (GET /api/rooms/CODE/live).
@@ -26,8 +26,8 @@ STEP = 1 / 20
 MAX_LIVE = 40         # live connections per match
 AWAY_SEC = 6          # no word from a player this long: a bot plays for them until they're back
 IDLE_END_SEC = 45     # nobody sent anything this long: the match ends
-SIZES = (1, 2, 3, 4, 5)
-MAPS = (*fuse_maps.ORDER, "mix")
+SIZES = (1, 2, 3, 4, 5, 6, 7)   # fighters per team
+MAPS = (*fuse_maps.MAPS, "mix")
 
 rooms = lock = changed = rid = None
 RT = {}  # room code -> the running match (memory only)
@@ -45,6 +45,8 @@ def create(room, b):
         "round": 0,
         "map": "mix",         # a map id, or "mix" to take turns
         "size": 5,            # fighters per team, bots included
+        "mode": "bomb",       # one of fuse_sim.MODES
+        "solo": False,        # everyone for themselves, where the mode allows it
         "length": "normal",   # short | normal | long
         "skill": "normal",    # how good the bots are
         "teams": {},          # pid -> 0 (Blue) | 1 (Orange)
@@ -71,7 +73,7 @@ def player_action(room, action, b, pid):
             raise Refuse("You can change teams between matches.", 409)
         if b.get("team") in (0, 1):
             t = b["team"]
-            if sum(1 for p, x in room["teams"].items() if x == t and p != pid and p in room["players"]) >= 5:
+            if sum(1 for p, x in room["teams"].items() if x == t and p != pid and p in room["players"]) >= SIZES[-1]:
                 raise Refuse("That team is full.", 409)
             room["teams"][pid] = t
         return True
@@ -106,22 +108,24 @@ def _start(room):
         raise Refuse("Someone has to play! Turn off sitting out.", 409)
     regions.ready(room)
     teams = {0: [], 1: []}
-    for pid in people[:10]:
+    for pid in people[:2 * SIZES[-1]]:
         t = room["teams"].get(pid)
         t = t if t in (0, 1) else _small_team(room, pid)
-        if len(teams[t]) >= 5:
+        if len(teams[t]) >= SIZES[-1]:
             t = 1 - t
         teams[t].append(pid)
         room["teams"][pid] = t
     size = max(int(room.get("size") or 5), len(teams[0]), len(teams[1]))
     room["round"] = room.get("round", 0) + 1
     pick = room.get("map")
-    if pick not in fuse_maps.MAPS:
-        pick = fuse_maps.ORDER[(room["round"] - 1) % len(fuse_maps.ORDER)]
+    mode = room.get("mode") if room.get("mode") in S.MODES else "bomb"
+    fit = fuse_maps.fit(mode)
+    if pick not in fuse_maps.MAPS or mode == "bomb" and not fuse_maps.MAPS[pick]["sites"]:
+        pick = fit[(room["round"] - 1) % len(fit)]
     mid = rid(6)
-    spec = {"map": pick, "length": room.get("length") or "normal", "skill": room.get("skill") or "normal", "size": size,
+    spec = {"map": pick, "length": room.get("length") or "normal", "skill": room.get("skill") or "normal", "size": size, "mode": mode, "solo": bool(room.get("solo")),
             "people": [{"pid": p, "name": room["players"][p]["name"], "team": t} for t in (0, 1) for p in teams[t]]}
-    room["match"] = {"id": mid, "map": pick, "humans": teams[0] + teams[1], "started": time.time()}
+    room["match"] = {"id": mid, "map": pick, "mode": mode, "humans": teams[0] + teams[1], "started": time.time()}
     room["phase"], room["last"] = "playing", None
     _stop(room["code"])
     if not regions.send(room, spec):
@@ -131,7 +135,7 @@ def _start(room):
 def begin(room, spec):
     """Starts the match on this server. The room already says which match it is."""
     mid, people = room["match"]["id"], [p["pid"] for p in spec["people"]]
-    g = S.new_game(mid, spec["map"], spec["length"], spec["skill"], spec["people"], spec["size"])
+    g = S.new_game(mid, spec["map"], spec["length"], spec["skill"], spec["people"], spec["size"], spec.get("mode") or "bomb", bool(spec.get("solo")))
     _stop(room["code"])
     now = time.time()
     rt = {"m": mid, "g": g, "stop": False, "inputs": {}, "orders": {}, "heard": {p: now + 12 for p in people}, "lastIn": now,
@@ -201,9 +205,9 @@ def _apply_inputs(rt):
         if away != (f.bot is not None):   # lost their connection (or closed the page): a bot fills in
             f.bot = {} if away else None
             f.away = away
-            if away and g.phase != "freeze" and f.team != g.att:
+            if away and g.mode == "bomb" and g.phase != "freeze" and f.team != g.att:
                 S.guard(g, f, random.choice(list(g.world.m["sites"])))
-            f.use = False
+            f.use, f.lean = False, 0.0
             if not away:
                 f.fix += 1
         if away:
@@ -259,14 +263,14 @@ def _finish(code, rt):
         if not room or RT.get(code) is not rt or room.get("phase") != "playing" or not m or m["id"] != rt["m"]:
             return
         res = [{"pid": f.pid or "", "name": f.name, "team": f.team, "k": f.k, "d": f.d, "a": f.a, "dmg": f.dmg,
-                "plants": f.plants, "defuses": f.defuses, "pts": f.k * 2 + f.a + (f.plants + f.defuses) * 2} for f in g.fighters]
+                "plants": f.plants, "defuses": f.defuses, "lv": f.lv, "pts": f.lv * 100 + f.k if g.ladder else f.k * 2 + f.a + (f.plants + f.defuses) * 2} for f in g.fighters]
         res.sort(key=lambda r: (-r["pts"], r["d"]))
         if g.winner is not None:
             for r in res:
                 if r["pid"] in room["players"] and r["team"] == g.winner:
                     room["wins"][r["pid"]] = room["wins"].get(r["pid"], 0) + 1
         best = next((r for r in res if g.winner is None or r["team"] == g.winner), res[0])
-        room["last"] = {"match": m["id"], "map": g.map, "score": g.score, "winner": g.winner, "results": res, "mvp": best["name"], "mvpPid": best["pid"]}
+        room["last"] = {"match": m["id"], "map": g.map, "mode": g.mode, "solo": g.solo, "score": list(g.score), "winner": g.winner, "results": res, "mvp": best["name"], "mvpPid": best["pid"]}
         room["phase"] = "over"
         _stop(code)
         changed(room)
@@ -276,9 +280,13 @@ def host_action(room, action, b):
     if action == "settings":
         if room.get("phase") == "playing":
             raise Refuse("Settings can only be changed in the lobby.", 409)
-        for key, allowed in (("map", MAPS), ("length", tuple(S.LENGTHS)), ("skill", tuple(S.SKILL)), ("size", SIZES)):
+        for key, allowed in (("map", MAPS), ("length", tuple(S.LENGTHS)), ("skill", tuple(S.SKILL)), ("size", SIZES), ("mode", tuple(S.MODES))):
             if b.get(key) in allowed:
                 room[key] = b[key]
+        if isinstance(b.get("solo"), bool):
+            room["solo"] = b["solo"]
+        if room.get("mode", "bomb") == "bomb" and room["map"] in fuse_maps.MAPS and not fuse_maps.MAPS[room["map"]]["sites"]:
+            room["map"] = "mix"   # a map without bomb sites
         regions.choose(room, b)
         return True
 
@@ -348,7 +356,7 @@ def _controls(rt, pid, raw):
     if not prev or seq > prev["seq"]:
         x, y, z = _vec(raw.get("p"), -200, 200)
         rt["inputs"][pid] = {"seq": seq, "at": now, "used": False, "x": x, "y": y, "z": z, "yaw": _num(raw.get("yaw"), -1e4, 1e4),
-                             "pitch": _num(raw.get("pitch"), -1.6, 1.6), "cr": raw.get("cr"), "use": raw.get("use"),
+                             "pitch": _num(raw.get("pitch"), -1.6, 1.6), "cr": raw.get("cr"), "use": raw.get("use"), "sl": raw.get("sl"), "ln": _num(raw.get("ln"), -1, 1),
                              "cur": int(_num(raw.get("cur"), 0, 2)), "fix": int(_num(raw.get("fix"), -1, 1e9)), "vt": _num(raw.get("vt"), 0, 1e7)}
     # things done, in order. Unanswered ones are sent again; each has a number so none counts twice
     q = rt["orders"].setdefault(pid, [])
@@ -369,6 +377,8 @@ def _controls(rt, pid, raw):
             q.append((n, ("drop", e[2])))
         elif k == "take" and len(e) >= 3:
             q.append((n, ("take", int(_num(e[2], 0, 1e9)))))
+        elif k == "mark" and len(e) >= 3:
+            q.append((n, ("mark", _vec(e[2], -200, 200), 1 if len(e) > 3 and e[3] else 0)))
         elif k in ("reload", "dropb", "auto"):
             q.append((n, (k,)))
         else:
@@ -474,4 +484,4 @@ def public(room, viewer):
 def page_data():
     """Maps and gun numbers for the page, so both sides always agree."""
     return b'{"maps":' + fuse_maps.page_json() + b',"guns":' + _dump(S.WEAPONS) + b',"rules":' + _dump(
-        {"run": S.RUN, "smokeR": S.SMOKE_R, **S.T, "shop": S.SHOP, "gear": S.GEAR, "helmetOnly": S.HELMET_ONLY, "buyLive": S.BUY_LIVE, "buyNear": S.BUY_NEAR}) + b"}"
+        {"run": S.RUN, "lean": S.LEAN, "smokeR": S.SMOKE_R, **S.T, "shop": S.SHOP, "gear": S.GEAR, "helmetOnly": S.HELMET_ONLY, "buyLive": S.BUY_LIVE, "buyNear": S.BUY_NEAR, "open": S.OPEN, "modes": S.MODES, "money": S.MONEY, "fits": {k: fuse_maps.fit(k) for k in S.MODES}}) + b"}"

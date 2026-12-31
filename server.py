@@ -51,7 +51,7 @@ GAMES = {
 }  # every game module has the same hooks
 
 PORT = int(os.environ.get("PORT", "8000"))
-APP_VERSION = "3.4.1"
+APP_VERSION = "3.5.0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(HERE, "rooms.json")
 TIERS = ["S", "A", "B", "C", "D", "F"]
@@ -227,7 +227,7 @@ STALL_META = {
     "/lantern": ("UNO", "Match the colour or symbol and empty your hand first. Stack +2s and call UNO before someone catches you.", "/img/scenes/arcade-lantern.jpg"),
     "/gofish": ("Go Fish", "Ask friends for matching cards, collect sets of four, and draw from the pond when they say Go Fish!", "/img/scenes/arcade-lantern.jpg"),
     "/circle": ("Circle Royale", "A top-down battle royale for friends: every player is a round badge with their anime avatar or country flag. Loot up, stay in the zone, be the last circle standing.", "/img/scenes/arcade-lantern.jpg"),
-    "/fuse": ("Last Fuse", "A 3D first-person bomb game for friends: attackers plant it, defenders stop them. Two teams of up to five, bots fill the gaps, playable on phones and computers.", "/img/scenes/fuse-hero.jpg"),
+    "/fuse": ("Last Fuse", "A 3D shooter for up to 14 friends: bomb mode, deathmatch, snipers only, shotguns only and a gun race on nine maps. Bots fill the gaps. Works on phones and computers.", "/img/scenes/fuse-hero.jpg"),
     "/forged": ("Fake Artist", "Everyone draws the same secret subject—one brushstroke per turn—except the Fake Artist, who has to blend in.", "/img/scenes/arcade-forged.jpg"),
     "/scroll": ("Gartic Phone", "Write a prompt, draw it, guess the drawing, repeat—then watch every chain derail in the reveal theater.", "/img/scenes/arcade-scroll.jpg"),
     "/silhouette": ("Guess the Silhouette", "Name the anime character as their shadow, blur, or zoom clears—or battle in Higher or Lower and AI speed trivia.", "/img/scenes/arcade-silhouette.jpg"),
@@ -2022,6 +2022,7 @@ STATIC = {  # files the pages load: cached with ETag + gzip for instant zero-rel
     "/fuse3d.js": ("text/javascript; charset=utf-8", "no-cache"),
     "/fuseanim.js": ("text/javascript; charset=utf-8", "no-cache"),
     "/fuseinput.js": ("text/javascript; charset=utf-8", "no-cache"),
+    "/fusesound.js": ("text/javascript; charset=utf-8", "no-cache"),
     "/ping.js": ("text/javascript; charset=utf-8", "no-cache"),
     "/fuseworlds.js": ("text/javascript; charset=utf-8", "no-cache"),
     "/servers.js": ("text/javascript; charset=utf-8", "no-cache"),

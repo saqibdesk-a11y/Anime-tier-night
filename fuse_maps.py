@@ -280,6 +280,48 @@ COVE = """
 """
 
 
+# a snowy pass with long clear lines, for snipers. Drawn as its top left quarter: both halves mirror, and so do both ends
+PEAK = """
+#################
+#................
+#.t..........c...
+#................
+#....WWDWW...l...
+#.c..WRRRW.......
+#....DRRRR...t...
+#....WRRRR.......
+#....WWDWW....c..
+#...............C
+#..t.......l.....
+#................
+#......spps......
+#.C....pppp...l..
+#......spps......
+#................
+###..t......c....
+###...........t..
+#.......####.....
+#...c...####.....
+#.......####....C
+#..t....####..c..
+"""
+
+# a bathhouse at night: small rooms, corners and two pools, for shotguns. Also a quarter
+BATH = """
+############
+#.....#.....
+#.c...D...c.
+#.....#.....
+##D####..l..
+#.......##D#
+#..##.....#.
+#..##..c..#.
+#......o..D.
+##D##.....#.
+#...D..s....
+"""
+
+
 def _cell(m, c, r):
     """The middle of a map square, in metres."""
     return m["x0"] + (c + .5) * CELL, m["z0"] + (r + .5) * CELL
@@ -311,8 +353,35 @@ SKINS = {"v": ("car", 1.45, "metal", .12), "B": ("bus", 3, "metal", .1), "b": ("
          "o": ("post", 6, "wood", .7), "f": ("well", 1.3, "stone", .1), "g": ("lantern", 1.9, "stone", .55), "L": ("leg", 9, "metal", .1)}
 
 
-def _build(key, name, text, theme, mirror=False, **k):
+SEATS = ((0, -4), (1, 4), (0, -8), (1, 8), (0, 0), (0, 4), (1, -4))   # where a team starts: which row, and x
+HEAVEN = 2.5   # how high the raised spots are
+
+
+def _raise(m, box, W, mir, p, up, rail, mat="concrete", bar="metal"):
+    """p: the platform (col, row, cols, rows). up: where the stairs start and which way they climb. rail: the sides with a low wall."""
+    swap = {"E": "W", "W": "E"}
+    c, r, w, h = p
+    uc, ur, way = up
+    if mir:
+        c, uc, way, rail = W - c - w, W - uc - 1, swap.get(way, way), "".join(swap.get(s, s) for s in rail)
+    dc, dr = {"E": (1, 0), "W": (-1, 0), "S": (0, 1), "N": (0, -1)}[way]
+    box(c, r, w, h, 0, HEAVEN, mat)
+    for i in range(4):   # one metre deep and half a metre high each
+        a = uc + (i * .5 if dc > 0 else .5 - i * .5 if dc < 0 else 0)
+        b = ur + (i * .5 if dr > 0 else .5 - i * .5 if dr < 0 else 0)
+        box(a, b, .5 if dc else 1, .5 if dr else 1, 0, (i + 1) * .5, mat)
+    t = .15   # in squares, so 30 cm
+    for s in rail:
+        q = {"N": (c, r, w, t), "S": (c, r + h - t, w, t), "W": (c, r, t, h), "E": (c + w - t, r, t, h)}[s]
+        box(*q, HEAVEN, HEAVEN + .9, bar)
+    for a, b, g, f in ((c, r, w, h), (min(uc, uc + dc), min(ur, ur + dr), 1 + abs(dc), 1 + abs(dr))):
+        m["high"].append([a * CELL, b * CELL, g * CELL, f * CELL])   # in whole metres from the corner
+
+
+def _build(key, name, text, theme, mirror=False, ends=False, **k):
     rows = text.strip("\n").split("\n")
+    if ends:
+        rows = rows + rows[::-1]
     if mirror:
         rows = [r + r[::-1] for r in rows]
     H, W = len(rows), len(rows[0])
@@ -361,25 +430,32 @@ def _build(key, name, text, theme, mirror=False, **k):
         elif ch in SKINS:
             skin, top, mat, inset = SKINS[ch]
             box(c, r, w, h, 0, top, mat, seed % 5, inset, skin)
+    # raised spots ("heaven"): two squares of stairs up to a platform with a low wall to peek over
+    m["high"] = []
+    for hi in k.get("high", []):
+        for mir in (False, True) if mirror else (False,):
+            _raise(m, box, W, mir, **hi)
     m["boxes"] = boxes
     pt = lambda c, r: list(_cell(m, c, r))
     flip = lambda c: W - 1 - c
     m["sites"] = {}
-    for s, (c0, r0, c1, r1) in k["sites"].items():
+    for s, (c0, r0, c1, r1) in k.get("sites", {}).items():
         m["sites"][s] = [m["x0"] + c0 * CELL, m["z0"] + r0 * CELL, m["x0"] + (c1 + 1) * CELL, m["z0"] + (r1 + 1) * CELL]
-    ways = {s: {n: [pt(*q) for q in path] for n, path in v.items()} for s, v in k["ways"].items()}
-    doors = {s: [pt(*q) for q in v] for s, v in k["doors"].items()}
+    ways = {s: {n: [pt(*q) for q in path] for n, path in v.items()} for s, v in k.get("ways", {}).items()}
+    doors = {s: [pt(*q) for q in v] for s, v in k.get("doors", {}).items()}
     lamps = [list(q) for q in k.get("lamps", [])]
-    if mirror:
+    if mirror and "sites" not in k:
+        lamps += [[-q[0]] + q[1:] for q in lamps]
+    elif mirror:
         c0, r0, c1, r1 = k["sites"]["A"]
         m["sites"]["B"] = [m["x0"] + flip(c1) * CELL, m["z0"] + r0 * CELL, m["x0"] + (flip(c0) + 1) * CELL, m["z0"] + (r1 + 1) * CELL]
         ways["B"] = {n: [[-x, z] for x, z in path] for n, path in ways["A"].items()}
         doors["B"] = [[-x, z] for x, z in doors["A"]]
         lamps += [[-q[0]] + q[1:] for q in lamps]
     m["ways"], m["doors"], m["lamps"] = ways, doors, lamps
-    m["mid"] = [pt(*q) for q in k["mid"]] + ([[-pt(*q)[0], pt(*q)[1]] for q in k["mid"]] if mirror else [])
-    m["spawn"] = {"att": [[x, k["attZ"][i % 2]] for i, x in enumerate((-4, 4, -8, 8, 0))],
-                  "def": [[x, k["defZ"][i % 2]] for i, x in enumerate((-4, 4, -8, 8, 0))]}
+    m["mid"] = [pt(*q) for q in k.get("mid", [])] + ([[-pt(*q)[0], pt(*q)[1]] for q in k.get("mid", [])] if mirror else [])
+    m["spawn"] = {"att": [[x, k["attZ"][i % 2]] for i, x in SEATS],
+                  "def": [[x, k["defZ"][i % 2]] for i, x in SEATS]}
     return m
 
 
@@ -387,6 +463,7 @@ def _build(key, name, text, theme, mirror=False, **k):
 MAPS = {
     "town": _build("town", "Old Town", TOWN, "town", mirror=True, wall="plaster", wall2="brick",
                    sites={"A": (3, 7, 7, 12)}, attZ=(31, 33), defZ=(-31, -33),
+                   high=[dict(p=(5, 6, 2, 1), up=(3, 6, "E"), rail="SE", mat="stone", bar="stone")],
                    ways={"A": {"long": [(3, 31), (2, 24), (3, 17), (3, 14)],
                                "short": [(8, 27), (8, 21), (7, 18), (7, 14)],
                                "middle": [(14, 25), (13, 20), (13, 11), (10, 10), (8, 11)]}},
@@ -394,6 +471,7 @@ MAPS = {
                    lamps=[(-19, 2.7, -3, 1, .72, .4), (-17, 2.7, 14, 1, .72, .4), (-13, 2.6, -15, 1, .72, .4)]),
     "docks": _build("docks", "Dockyard", DOCKS, "docks", wall="concrete", wall2="brick",
                     sites={"A": (2, 7, 7, 12), "B": (22, 7, 28, 12)}, attZ=(28, 30), defZ=(-28, -30),
+                    high=[dict(p=(27, 6, 3, 1), up=(25, 6, "E"), rail="S")],
                     ways={"A": {"long": [(2, 27), (2, 22), (2, 16), (3, 13)],
                                 "short": [(6, 26), (6, 21), (5, 17), (5, 13)],
                                 "middle": [(12, 26), (13, 20), (15, 12), (12, 8), (8, 8)]},
@@ -406,6 +484,7 @@ MAPS = {
                            (-21, 2.7, -.5, 1, .72, .4), (14, 2.7, 0, 1, .72, .4), (-9, 2.6, -16, 1, .72, .4)]),
     "shibuya": _build("shibuya", "Shibuya Nights", SHIBUYA, "shibuya", wall="tower", wall2="tower", edge=(15, 5), inner=(9, 3), roof="concrete",
                       sites={"A": (1, 6, 6, 10), "B": (25, 6, 30, 10)}, attZ=(28, 30), defZ=(-28, -30),
+                      high=[dict(p=(30, 7, 1, 3), up=(30, 5, "S"), rail="W")],
                       ways={"A": {"long": [(4, 27), (3, 22), (2, 15), (3, 11)],
                                   "short": [(12, 27), (8, 24), (6, 15), (3, 12)],
                                   "middle": [(15, 27), (15, 20), (12, 14), (10, 9), (8, 9)]},
@@ -436,7 +515,7 @@ MAPS = {
                      lamps=[(-17, 2.2, -8, 1, .62, .3), (-1, 2.2, 4, 1, .62, .3), (-8, 5.6, -17, 1, .7, .4), (-8, 5.6, -24, 1, .5, .3), (-24, 3.4, -20, 1, .45, .3), (-15, 2.7, 2, 1, .55, .3),
                             (-26, 3.2, 8, 1, .55, .3), (-9, 3.4, 13, 1, .45, .3), (-24, 3.2, 19, 1, .6, .35), (-10, 3.4, 27, 1, .5, .3), (-10, 3.4, -28, 1, .5, .3), (-20, 3.4, -25, .8, .5, 1)]),
     "hangar": _build("hangar", "Mech Hangar", HANGAR, "hangar", mirror=True, wall="panel", wall2="panel", edge=(9, 1), inner=(5.5, .5), hall="panel", roof="panel",
-                     sites={"A": (2, 7, 7, 12)}, attZ=(28, 30), defZ=(-28, -30),
+                     high=[dict(p=(2, 9, 1, 3), up=(2, 7, "S"), rail="E", mat="panel")], sites={"A": (2, 7, 7, 12)}, attZ=(28, 30), defZ=(-28, -30),
                      ways={"A": {"long": [(2, 27), (2, 21), (4, 16), (4, 13)],
                                  "short": [(7, 27), (7, 21), (7, 16), (6, 13)],
                                  "middle": [(12, 27), (13, 21), (12, 15), (10, 10), (7, 9)]}},
@@ -444,7 +523,7 @@ MAPS = {
                      lamps=[(-28, 6, -18, .75, .9, 1), (-22, 6, -18, .75, .9, 1), (-28, 6, -10, .75, .9, 1), (-22, 6, -10, .75, .9, 1), (-25, 2.7, -5, 1, .7, .3), (-21, 2.7, -5, 1, .7, .3),
                             (-15, 2.7, 3, 1, .7, .3), (-4, 5, -8, 1, .55, .2), (-26, 5, 6, .7, .9, 1), (-9, 5, 14, .7, .9, 1), (-24, 5, 18, 1, .6, .3), (-9, 5, 27, .7, .9, 1), (-9, 5, -27, .7, .9, 1)]),
     "cove": _build("cove", "Pirate Cove", COVE, "cove", wall="planks", wall2="stone", edge=(4.6, .3), inner=(5, .5), hall="stone", roof="planks", deck="planks",
-                   sites={"A": (2, 6, 8, 11), "B": (22, 7, 28, 12)}, attZ=(27, 29), defZ=(-27, -29),
+                   high=[dict(p=(28, 6, 2, 1), up=(26, 6, "E"), rail="S", mat="stone", bar="planks")], sites={"A": (2, 6, 8, 11), "B": (22, 7, 28, 12)}, attZ=(27, 29), defZ=(-27, -29),
                    ways={"A": {"long": [(4, 26), (3, 22), (3, 17), (4, 14)],
                                "short": [(9, 26), (8, 22), (7, 17), (7, 14)],
                                "middle": [(13, 26), (13, 21), (13, 13), (12, 8), (9, 9)]},
@@ -453,8 +532,19 @@ MAPS = {
                                "middle": [(17, 26), (17, 20), (16, 13), (18, 8), (20, 9)]}},
                    doors={"A": [(4, 14), (7, 14), (10, 8)], "B": [(24, 14), (28, 14), (21, 8)]}, mid=[(15, 11), (13, 11)],
                    lamps=[(14, 5.6, -17, 1, .7, .4), (24, 5.6, -17, 1, .7, .4), (14, 5.6, -8, 1, .7, .4), (24, 5.6, -8, 1, .7, .4), (17, 2.7, -2, 1, .65, .35), (25, 2.7, -2, 1, .65, .35), (-11, 2.7, 2, 1, .65, .35)]),
+    # no bomb sites: these are for the modes where you come back
+    "peak": _build("peak", "Frost Peak", PEAK, "peak", mirror=True, ends=True, wall="planks", wall2="stone", edgeMat="stone", edge=(5, .4), inner=(4.8, .3), hall="planks", roof="planks", attZ=(40, 38), defZ=(-40, -38),
+                   lamps=[(-19, 3.4, -31, 1, .68, .36), (-19, 3.4, 31, 1, .68, .36), (-20, 2.6, 3, 1, .68, .36)]),
+    "bath": _build("bath", "Night Bathhouse", BATH, "bath", mirror=True, ends=True, wall="planks", wall2="planks", edge=(4.8, 0), inner=(4.2, 0), attZ=(18, 16), defZ=(-18, -16),
+                   lamps=[(-17, 3, -17, 1, .62, .3), (-6, 3, -17, 1, .5, .28), (-19, 3, -5, 1, .55, .3), (-8, 3, -7, 1, .62, .34), (-17, 3, 17, 1, .62, .3), (-6, 3, 17, 1, .5, .28), (-19, 3, 5, 1, .55, .3), (-8, 3, 7, 1, .62, .34), (-3, 3, 0, 1, .6, .4), (-17, 3, 0, .7, .6, 1)]),
 }
-ORDER = list(MAPS)
+ORDER = [k for k in MAPS if MAPS[k]["sites"]]
+
+
+def fit(mode):
+    """The maps a mode takes turns on when nobody picks one, best first."""
+    return {"bomb": ORDER, "snipe": ["peak", "walls", "cove", "docks", "town"], "shot": ["bath", "hangar", "shrine", "shibuya"],
+            "race": ["bath", *ORDER, "peak"]}.get(mode) or [*ORDER, "peak", "bath"]
 
 
 # ---------- what the server needs: fast "what's in the way" checks and routes for bots ----------
@@ -476,10 +566,12 @@ class World:
             for cz in range(max(0, int(math.floor(z - self.z0))), min(self.h, int(math.ceil(z + sz - self.z0)))):
                 for cx in range(max(0, int(math.floor(x - self.x0))), min(self.w, int(math.ceil(x + sx - self.x0)))):
                     self.cols[cz * self.w + cx].append(q)
+        self.high = {(z + b) * self.w + x + a for x, z, w, h in m.get("high", []) for a in range(w) for b in range(h)}
         self.floor = [self._floor(i) for i in range(self.w * self.h)]
         self.near = [self._near(i) for i in range(self.w * self.h)]
         self.fields = {}
         self.holds = {}
+        self.places = None
 
     def _floor(self, i):
         """Height bots stand at on this square, or None if it's blocked."""
@@ -487,7 +579,7 @@ class World:
         for q in self.cols[i]:
             if q[1] < .1:
                 top = max(top, q[4])
-        if top > 1.05 or any(q[1] >= .1 and q[1] < top + HEAD for q in self.cols[i]):
+        if top > (2.6 if i in self.high else 1.05) or any(q[1] >= .1 and q[1] < top + HEAD for q in self.cols[i]):
             return None
         return top
 
@@ -616,6 +708,18 @@ class World:
     def solid(self, x, y, z):
         return any(q[0] < x < q[3] and q[1] < y < q[4] and q[2] < z < q[5] for q in self.cols[self.at(x, z)])
 
+    def spots(self):
+        """Roomy places spread over the whole map: where people come back, and where bots roam."""
+        if self.places is None:
+            home, got = self.field(*self.mid(max(range(len(self.near)), key=lambda i: len(self.near[i])))), []
+            for i in sorted(range(len(self.floor)), key=lambda i: (i * 7919) % 10007):
+                if self.floor[i] == 0 and len(self.near[i]) == 8 and home[i] < 1e8:
+                    x, z = self.mid(i)
+                    if all((x - a) ** 2 + (z - b) ** 2 > 36 for a, b in got):
+                        got.append((x, z))
+            self.places = got[:56]
+        return self.places
+
     def hold_spots(self, site):
         """Good places to guard a site from: they see a way in, from a sensible distance, with cover beside them."""
         got = self.holds.get(site)
@@ -639,11 +743,14 @@ class World:
             ranked.sort()
             picked = []
             for _, x, z in ranked:
-                if all(math.hypot(x - a, z - b) > 3.5 for a, b in picked):
+                if (self.floor[self.at(x, z)] or 0) < 2 and all(math.hypot(x - a, z - b) > 3.5 for a, b in picked):
                     picked.append((x, z))
                 if len(picked) == 4:
                     break
             got += [(x, z, dx, dz) for x, z in picked]
+            up = [q for q in ranked if self.floor[self.at(q[1], q[2])] > 2 and all(math.hypot(q[1] - h[0], q[2] - h[1]) > 1.5 for h in got)]
+            if up and sum(self.floor[self.at(h[0], h[1])] > 2 for h in got) < 2:   # and one or two spots up high
+                got.append((up[0][1], up[0][2], dx, dz))
         self.holds[site] = got
         return got
 

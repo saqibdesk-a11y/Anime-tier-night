@@ -1,4 +1,5 @@
-"""Last Fuse's rules, run on the server: two teams, one bomb, best of several rounds.
+"""Last Fuse's rules, run on the server: the bomb game (two teams, best of several rounds), and the
+modes where you come back after a few seconds (deathmatch, snipers, shotguns, gun race).
 
 People move themselves on their own screen (so it feels instant) and send where they are; the server
 checks it, judges every shot by what the shooter saw, and runs the bots, grenades, bomb and score.
@@ -15,13 +16,20 @@ import fuse_maps
 # dmg: body damage · head/leg: multipliers · pen: share that gets through armour · rate: shots a second · near/far: metres
 # where damage starts and stops falling · low: damage left at `far` · spread: radians standing still · kick: how much it
 # climbs · speed: how fast you run holding it · pay: money for a kill · slot: 0 main gun, 1 pistol, 2 knife
+# scope: looks through a scope · bolt/pump: worked by hand after each shot · tube: loaded shell by shell · quiet: silenced
 WEAPONS = {
     "ak47":  {"name": "AK-47", "kind": "Rifle", "slot": 0, "price": 2700, "pay": 300, "dmg": 36, "head": 4, "leg": .75, "pen": .775, "rate": 10, "auto": True, "mag": 30, "res": 90, "reload": 2.5, "near": 30, "far": 70, "low": .85, "spread": .0048, "move": .05, "kick": 1.25, "speed": .93, "zoom": 1.25},
     "m4a1":  {"name": "M4A1", "kind": "Rifle", "slot": 0, "price": 2900, "pay": 300, "dmg": 31, "head": 4, "leg": .75, "pen": .72, "rate": 11.2, "auto": True, "mag": 30, "res": 90, "reload": 2.4, "near": 30, "far": 70, "low": .82, "spread": .0034, "move": .045, "kick": .95, "speed": .97, "zoom": 1.3},
     "mp5":   {"name": "MP5", "kind": "SMG", "slot": 0, "price": 1500, "pay": 600, "dmg": 26, "head": 4, "leg": .8, "pen": .6, "rate": 12.8, "auto": True, "mag": 30, "res": 120, "reload": 2.2, "near": 14, "far": 40, "low": .55, "spread": .008, "move": .018, "kick": .62, "speed": 1.03, "zoom": 1.15},
-    "nova":  {"name": "Nova", "kind": "Shotgun", "slot": 0, "price": 1100, "pay": 900, "dmg": 20, "head": 1.6, "leg": .85, "pen": .55, "rate": 1.15, "auto": False, "mag": 7, "res": 28, "reload": 2.8, "near": 7, "far": 22, "low": .2, "spread": .05, "move": .01, "kick": 3.2, "speed": 1.0, "pellets": 9, "zoom": 1.1},
-    "awp":   {"name": "AWP", "kind": "Sniper", "slot": 0, "price": 4750, "pay": 100, "dmg": 115, "head": 4, "leg": .75, "pen": .975, "rate": .7, "auto": False, "mag": 5, "res": 20, "reload": 3.4, "near": 99, "far": 199, "low": 1, "spread": .05, "aimed": .0006, "move": .08, "kick": 4.0, "speed": .84, "zoom": 4},
+    "nova":  {"name": "Nova", "kind": "Shotgun", "slot": 0, "price": 1100, "pay": 900, "dmg": 20, "head": 1.6, "leg": .85, "pen": .55, "rate": 1.15, "auto": False, "mag": 7, "res": 28, "reload": 2.8, "near": 7, "far": 22, "low": .2, "spread": .05, "move": .01, "kick": 3.2, "speed": 1.0, "pellets": 9, "zoom": 1.1, "pump": 1, "tube": 1},
+    "xm":    {"name": "XM1014", "kind": "Shotgun", "slot": 0, "price": 2000, "pay": 900, "dmg": 17, "head": 1.6, "leg": .85, "pen": .6, "rate": 2.9, "auto": True, "mag": 7, "res": 28, "reload": 2.8, "near": 6, "far": 20, "low": .2, "spread": .056, "move": .01, "kick": 2.3, "speed": .97, "pellets": 8, "zoom": 1.1, "tube": 1},
+    "mac10": {"name": "MAC-10", "kind": "SMG", "slot": 0, "price": 1050, "pay": 600, "dmg": 28, "head": 4, "leg": .8, "pen": .55, "rate": 13.6, "auto": True, "mag": 30, "res": 100, "reload": 2.1, "near": 9, "far": 32, "low": .5, "spread": .013, "move": .012, "kick": .8, "speed": 1.06, "zoom": 1.1},
+    "galil": {"name": "Galil AR", "kind": "Rifle", "slot": 0, "price": 1800, "pay": 300, "dmg": 30, "head": 4, "leg": .75, "pen": .75, "rate": 11, "auto": True, "mag": 35, "res": 90, "reload": 2.6, "near": 26, "far": 65, "low": .8, "spread": .0066, "move": .05, "kick": 1.05, "speed": .95, "zoom": 1.25},
+    "ssg":   {"name": "SSG 08", "kind": "Sniper", "slot": 0, "price": 1700, "pay": 300, "dmg": 88, "head": 4, "leg": .8, "pen": .85, "rate": .85, "auto": False, "mag": 10, "res": 40, "reload": 3.1, "near": 99, "far": 199, "low": 1, "spread": .035, "aimed": .0007, "move": .045, "kick": 2.6, "speed": 1.02, "zoom": 4, "scope": 1, "bolt": 1},
+    "lmg":   {"name": "M249", "kind": "Machine gun", "slot": 0, "price": 4400, "pay": 300, "dmg": 32, "head": 4, "leg": .75, "pen": .8, "rate": 12.5, "auto": True, "mag": 100, "res": 200, "reload": 5.0, "near": 35, "far": 75, "low": .85, "spread": .0085, "move": .07, "kick": .95, "speed": .82, "zoom": 1.2},
+    "awp":   {"name": "AWP", "kind": "Sniper", "slot": 0, "price": 4750, "pay": 100, "dmg": 115, "head": 4, "leg": .75, "pen": .975, "rate": .7, "auto": False, "mag": 5, "res": 20, "reload": 3.4, "near": 99, "far": 199, "low": 1, "spread": .05, "aimed": .0006, "move": .08, "kick": 4.0, "speed": .84, "zoom": 4, "scope": 1, "bolt": 1},
     "glock": {"name": "Glock 17", "kind": "Pistol", "slot": 1, "price": 200, "pay": 300, "dmg": 28, "head": 4, "leg": .8, "pen": .5, "rate": 6.2, "auto": False, "mag": 17, "res": 85, "reload": 1.9, "near": 16, "far": 45, "low": .6, "spread": .0065, "move": .018, "kick": 1.0, "speed": 1.07, "zoom": 1.15},
+    "usp":   {"name": "USP-S", "kind": "Pistol", "slot": 1, "price": 300, "pay": 300, "dmg": 34, "head": 4, "leg": .8, "pen": .52, "rate": 5.6, "auto": False, "mag": 12, "res": 48, "reload": 2.0, "near": 20, "far": 50, "low": .7, "spread": .004, "move": .02, "kick": 1.1, "speed": 1.07, "zoom": 1.15, "quiet": 1},
     "deagle": {"name": "Desert Eagle", "kind": "Pistol", "slot": 1, "price": 700, "pay": 300, "dmg": 54, "head": 4, "leg": .8, "pen": .9, "rate": 3.6, "auto": False, "mag": 7, "res": 35, "reload": 2.1, "near": 20, "far": 55, "low": .65, "spread": .0055, "move": .05, "kick": 2.9, "speed": 1.03, "zoom": 1.2},
     "knife": {"name": "Knife", "kind": "Knife", "slot": 2, "price": 0, "pay": 1500, "dmg": 50, "head": 1, "leg": 1, "pen": .85, "rate": 1.8, "auto": True, "mag": 0, "res": 0, "reload": 0, "near": 9, "far": 9, "low": 1, "spread": 0, "move": 0, "kick": 0, "speed": 1.15, "reach": 2.1, "zoom": 1},
 }
@@ -31,9 +39,10 @@ GEAR = {"vest": {"name": "Vest", "price": 650}, "helmet": {"name": "Vest and hel
         "frag": {"name": "Grenade", "price": 300}, "smoke": {"name": "Smoke", "price": 300}}
 HELMET_ONLY = 350        # the helmet alone, when your vest is still whole
 SHOP = [k for k in WK if WEAPONS[k]["price"]] + list(GEAR)
-MONEY = {"start": 800, "extra": 10000, "win": 3250, "bomb": 3500, "loss": 1400, "more": 500, "most": 3400, "plant": 300, "defuse": 300, "planted": 800, "cap": 16000}
+MONEY = {"start": 800, "extra": 10000, "win": 3250, "bomb": 3500, "loss": 1900, "more": 500, "most": 3400, "plant": 300, "defuse": 300, "planted": 800, "cap": 16000}
 BUY_LIVE, BUY_NEAR = 15, 6.0   # you can still buy this long into a round, this close to where your team starts
 RUN, HIGH, LOW, EYE, EYE_LOW = 5.3, 1.8, 1.25, 1.62, 1.08
+LEAN = .48   # how far your head moves to the side when you peek
 T = {"freeze": 10, "first": 15, "live": 100, "fuse": 38, "end": 5.5, "half": 7.5, "plant": 3.2, "defuse": 7.5, "kit": 4.5, "swap": .5}
 BLAST_R, BLAST_DMG = 7.0, 115
 SMOKE_R, SMOKE_SEC = 3.6, 15
@@ -41,9 +50,20 @@ NADE_G, NADE_V = 12.0, 15.0
 MAX_REWIND = .45
 # how each kind of bot plays: seconds to react, aim error (radians), how fast it turns, how often it checks around
 SKILL = {"easy": (.75, .075, 3.2, .3), "normal": (.45, .042, 5.0, .22), "hard": (.27, .022, 7.5, .16)}
-HOLD_EDGE = {"town": .68, "docks": .7, "shibuya": .52, "walls": .61, "shrine": .69, "hangar": .72, "cove": .63}   # how much quicker and steadier a bot is while it holds its spot (keeps bots even on each map)
-NAMES = ["Kaito", "Rin", "Sora", "Yuki", "Haru", "Aki", "Ren", "Mika", "Jin", "Nao", "Taro", "Emi", "Ryo", "Kenji", "Hana"]
+HOLD_EDGE = {"town": .70, "docks": .64, "shibuya": .56, "walls": .61, "shrine": .69, "hangar": .72, "cove": .60}   # how much quicker and steadier a bot is while it holds its spot (keeps bots even on each map)
+NAMES = ["Kaito", "Rin", "Sora", "Yuki", "Haru", "Aki", "Ren", "Mika", "Jin", "Nao", "Taro", "Emi", "Ryo", "Kenji", "Hana", "Yuto", "Mei", "Kei", "Nori"]
 LENGTHS = {"short": 3, "normal": 5, "long": 7}   # rounds needed to win
+
+# The modes. guns: what you may pick ("" = everything) · goals: kills to win, by length (teams, then everyone for themselves)
+MODES = {
+    "bomb":  {"name": "Bomb", "guns": ""},
+    "dm":    {"name": "Deathmatch", "guns": "", "goals": ((40, 75, 110), (15, 25, 40)), "start": ("ak47", "deagle"), "nades": 1},
+    "snipe": {"name": "Snipers only", "guns": ("awp", "ssg", "usp", "deagle"), "goals": ((25, 45, 70), (10, 18, 30)), "start": ("awp", "usp"), "nades": 0},
+    "shot":  {"name": "Shotguns only", "guns": ("nova", "xm"), "goals": ((40, 75, 110), (15, 25, 40)), "start": ("nova", None), "nades": 0},
+    "race":  {"name": "Gun race", "guns": (), "solo": 1, "nades": 0},
+}
+RACE = ["mp5", "ak47", "xm", "m4a1", "mac10", "lmg", "nova", "galil", "ssg", "awp", "deagle", "usp", "glock"]   # one kill each, then the knife
+OPEN = {"freeze": 5, "back": 3.0, "shield": 1.6, "heal": 4.5, "time": (300, 480, 720), "swap": 6.0}   # the modes where you come back
 
 
 def clamp(v, a, b):
@@ -80,7 +100,10 @@ class Fighter:
         self.use, self.prog, self.hurt = False, 0.0, {}
         self.fix, self.ack, self.lag, self.last = 0, 0, 0.0, None
         self.bot = None
-        self.vx = self.vz = 0.0
+        self.vx = self.vz = self.lean = 0.0
+        self.lv, self.streak, self.back, self.shield, self.hitT, self.born, self.slide = 0, 0, 0.0, 0.0, -9.0, 0.0, False
+        self.rest, self.markT = {}, 0.0
+        self.want = [None, None]   # the guns you asked to come back with
 
     @property
     def weapon(self):
@@ -89,16 +112,35 @@ class Fighter:
     def eye(self):
         return self.y + (EYE_LOW if self.crouch else EYE)
 
+    def tip(self, k=1.0):
+        """Where the head is (k = 1) or the chest (k = .6), seen from above: to one side while peeking."""
+        return self.x + math.cos(self.yaw) * self.lean * LEAN * k, self.z + math.sin(self.yaw) * self.lean * LEAN * k
+
+
+def shape(f):
+    """Position, height, and how far the head is off to the side."""
+    if not f.lean:
+        return f.x, f.y, f.z, LOW if f.crouch else HIGH, 0.0, 0.0
+    x, z = f.tip()
+    return f.x, f.y, f.z, LOW if f.crouch else HIGH, x - f.x, z - f.z
+
 
 class Game:
     pass
 
 
-def new_game(gid, map_id, length, skill, humans, size):
+def new_game(gid, map_id, length, skill, humans, size, mode="bomb", solo=False):
     """humans: [{"pid", "name", "team": 0/1}]; bots fill both teams up to `size`."""
     g = Game()
     g.id, g.map, g.world, g.skill = gid, map_id, fuse_maps.world(map_id), skill
     g.need = LENGTHS[length]
+    g.mode, n = mode if mode in MODES else "bomb", list(LENGTHS).index(length)
+    g.solo = g.mode != "bomb" and (solo or bool(MODES[g.mode].get("solo")))
+    g.ladder = [w for w in RACE[:(9, 13, 13)[n]] for _ in range(1 + (n == 2))] + ["knife"] if g.mode == "race" else []   # long: two kills with each
+    if g.mode != "bomb":
+        g.need, g.time = len(g.ladder) or MODES[g.mode]["goals"][g.solo][n], OPEN["time"][n]
+        if not g.solo:   # smaller teams, fewer kills to win
+            g.need = max(10, 5 * round(g.need * (.4 + .12 * size) / 5))
     g.fighters, g.t, g.dt, g.sv = [], 0.0, .05, 0
     g.names = random.sample(NAMES, len(NAMES))
     for team in (0, 1):
@@ -116,7 +158,13 @@ def new_game(gid, map_id, length, skill, humans, size):
     g.joins = []
     g.loss = [0, 0]          # rounds lost in a row: the losing team gets more each time
     g.loot, g.lootN, g.lootT = [], 0, 0.0
-    start_round(g)
+    if g.solo:   # everyone for themselves: a team each, so "is it an enemy?" stays one simple question
+        for i, f in enumerate(g.fighters):
+            f.team = i
+    if g.mode == "bomb":
+        start_round(g)
+    else:
+        start_open(g)
     return g
 
 
@@ -138,10 +186,9 @@ def attackers(g, n):
     return (n - reg) % 2
 
 
-def start_round(g):
-    g.round += 1
-    g.att = attackers(g, g.round)
-    for pid, name in g.joins:   # friends who arrived mid-match take over a bot
+def seat_joins(g):
+    """Friends who arrived mid-match take over a bot."""
+    for pid, name in g.joins:
         bots = [f for f in g.fighters if not f.pid]
         if not bots:
             break
@@ -150,6 +197,12 @@ def start_round(g):
         f.pid, f.name, f.bot = pid, name, None
         g.sv += 1
     g.joins = []
+
+
+def start_round(g):
+    g.round += 1
+    g.att = attackers(g, g.round)
+    seat_joins(g)
     g.phase, g.clock = "freeze", T["first"] if g.round == 1 else T["freeze"]
     g.nades, g.smokes, g.last = [], [], None
     g.hist.clear()
@@ -169,7 +222,7 @@ def start_round(g):
             if w:
                 fill(f, w)
         side = "att" if f.team == g.att else "def"
-        x, z = g.world.m["spawn"][side][seats[f.team] % 5]
+        x, z = g.world.m["spawn"][side][seats[f.team] % len(g.world.m["spawn"][side])]
         seats[f.team] += 1
         f.x, f.y, f.z, f.yaw, f.pitch = x, 0.0, z, 0.0 if side == "att" else math.pi, 0.0
         f.hp, f.alive, f.crouch, f.use, f.prog, f.hurt = 100, True, False, False, 0.0, {}
@@ -187,6 +240,149 @@ def start_round(g):
     say(g, "round", g.round, g.att)
 
 
+# ---------- the modes where you come back ----------
+
+def start_open(g):
+    g.round, g.att, g.phase, g.clock, g.last = 1, -1, "freeze", OPEN["freeze"], None
+    g.nades, g.smokes, g.plan = [], [], None
+    g.bomb = {"s": "gone", "by": 0, "x": 0.0, "y": 0.0, "z": 0.0, "site": "", "no": 0, "noT": 0.0}
+    for f in g.fighters:
+        f.alive = False
+    for f in g.fighters:
+        come_back(g, f)
+    say(g, "round", 1, -1)
+
+
+def allowed(g, w):
+    return w in WEAPONS and WEAPONS[w]["price"] and (not MODES[g.mode]["guns"] or w in MODES[g.mode]["guns"])
+
+
+def arm(g, f):
+    """What you hold when you come back."""
+    M = MODES[g.mode]
+    f.frag, f.smoke, f.kit, f.bought = M["nades"], 0, False, {}
+    f.armor, f.helmet = (50, False) if g.mode == "dm" else (0, False)
+    if g.ladder:
+        w = g.ladder[min(f.lv, len(g.ladder) - 1)]
+        f.prim, f.side = (w, None) if WEAPONS[w]["slot"] == 0 else (None, w if w != "knife" else None)
+    else:
+        if f.bot is not None and not f.pid:
+            f.want = {"dm": [random.choice(("ak47", "ak47", "m4a1", "m4a1", "galil", "mp5", "mac10", "xm", "ssg", "lmg")), "deagle"],
+                      "snipe": [random.choice(("awp", "ssg")), "usp"], "shot": [random.choice(("nova", "xm")), None]}[g.mode]
+        f.prim, f.side = (f.want[i] or M["start"][i] for i in (0, 1))
+    for w in (f.prim, f.side):
+        if w:
+            fill(f, w)
+    f.reload = f.cool = f.draw = 0.0
+    f.cur = 0 if f.prim else 1 if f.side else 2
+
+
+def come_back(g, f):
+    """Puts someone back in the match, away from enemies and out of their sight."""
+    foes = [o for o in g.fighters if o.alive and o.team != f.team]
+    mates = [o for o in g.fighters if o.alive and o.team == f.team and o is not f]
+    best, top = None, -1e9
+    for x, z in g.world.spots():
+        d = min((math.hypot(o.x - x, o.z - z) for o in foes), default=40)
+        s = min(d, 34) + random.uniform(0, 7)
+        if d < 14:
+            s -= 40
+        if any(math.hypot(o.x - x, o.z - z) < 1.5 for o in mates):
+            s -= 60
+        if mates:
+            s -= .30 * min(math.hypot(o.x - x, o.z - z) for o in mates)
+        if s > top - 22 and any(g.world.clear(o.x, o.eye(), o.z, x, 1.5, z) for o in foes):
+            s -= 22
+        if s > top:
+            best, top = (x, z), s
+    f.x, f.z = best
+    f.y = g.world.floor[g.world.at(*best)] or 0.0
+    far = max(range(8), key=lambda a: min(16, g.world.ray(f.x, f.y + 1.5, f.z, math.sin(a * .7854), 0, -math.cos(a * .7854), 16)) - .5 * abs((a * .7854 - math.atan2(-f.x, f.z) + math.pi) % (2 * math.pi) - math.pi))
+    f.yaw, f.pitch = far * .7854, 0.0
+    f.hp, f.alive, f.crouch, f.use, f.prog, f.hurt, f.slide = 100, True, False, False, 0.0, {}, False
+    f.vx = f.vz = 0.0
+    f.fix, f.last, f.born, f.shield, f.streak = f.fix + 1, None, g.t, g.t + OPEN["shield"], 0
+    if f.bot is not None:
+        f.bot = {}
+    arm(g, f)
+    say(g, "back", f.id)
+
+
+def open_kill(g, by, o, w):
+    """Someone was knocked out: count it, and move the gun race along."""
+    o.back = g.t + OPEN["back"]
+    if not by or by is o or by.team == o.team or g.phase == "end":
+        return
+    by.streak += 1
+    if g.ladder:
+        now = g.ladder[min(by.lv, len(g.ladder) - 1)]
+        if w == "knife" and now != "knife" and o.lv:   # caught with a knife: they drop back a gun
+            o.lv -= 1
+        if w in (now, "knife"):
+            by.lv += 1
+            if by.lv < len(g.ladder) and by.alive and g.ladder[by.lv] != by.weapon:
+                arm(g, by)
+                by.draw = T["swap"]
+                say(g, "level", by.id, by.lv)
+    elif not g.solo:
+        g.score[by.team] += 1
+    lead = by.lv if g.ladder else by.k if g.solo else g.score[by.team]
+    if lead >= g.need:
+        end_open(g, by.team, "goal")
+
+
+def end_open(g, winner, why):
+    if g.phase == "end":
+        return
+    g.phase, g.clock = "end", T["half"]
+    g.over, g.winner, g.overT = True, winner, g.clock
+    g.last = {"win": winner, "why": why}
+    say(g, "end", -1 if winner is None else winner, why, 0)
+
+
+def open_step(g, dt):
+    if g.joins:
+        seat_joins(g)
+    for f in g.fighters:
+        if not f.alive:
+            if g.t >= f.back and g.phase == "live":
+                come_back(g, f)
+        else:
+            for w in (f.prim, f.side):   # spare bullets never run out here
+                if w:
+                    f.res[w] = WEAPONS[w]["res"]
+            if f.hp < 100 and g.t - f.hitT > OPEN["heal"]:
+                f.hp = min(100, f.hp + (2 if int(g.t * 20) % 2 else 1))
+    if g.solo:
+        lead = sorted(((f.lv if g.ladder else f.k) for f in g.fighters), reverse=True)
+        g.score = [lead[0], lead[1] if len(lead) > 1 else 0]
+    g.clock -= dt
+    if g.phase == "freeze" and g.clock <= 0:
+        g.phase, g.clock = "live", g.time
+        for f in g.fighters:
+            f.shield, f.born = g.t + OPEN["shield"], g.t
+        say(g, "go")
+    elif g.phase == "live" and g.clock <= 0:
+        a, b = g.score
+        end_open(g, None if a == b else max(g.fighters, key=lambda f: f.lv if g.ladder else f.k).team if g.solo else 0 if a > b else 1, "time")
+
+
+def pick_gun(g, f, item):
+    """Choosing a gun where nothing costs money: you get it now if you've just come back, or next time."""
+    if g.ladder or not allowed(g, item):
+        return
+    f.want[WEAPONS[item]["slot"]] = item
+    if f.alive and (g.phase == "freeze" or g.t - f.born < OPEN["swap"]):
+        slot = WEAPONS[item]["slot"]
+        if (f.prim, f.side)[slot] != item:
+            if slot == 0:
+                f.prim = item
+            else:
+                f.side = item
+            fill(f, item)
+            f.cur, f.reload, f.draw = slot, 0.0, T["swap"]
+
+
 def fill(f, gun):
     f.mag[gun], f.res[gun] = WEAPONS[gun]["mag"], WEAPONS[gun]["res"]
 
@@ -199,7 +395,7 @@ def earn(f, n):
 
 def can_buy(g, f):
     """In the countdown, or early in the round while still at your own start."""
-    if not f.alive:
+    if not f.alive or g.mode != "bomb":
         return False
     if g.phase == "freeze":
         return True
@@ -307,9 +503,11 @@ def drop_gun(g, f, gun, toss=0):
 
 def take(g, f, it):
     """Picks something up, putting down what was in its place."""
+    g.loot.remove(it)
     k = it["k"]
     if k == "kit":
         if f.kit or f.team == g.att:
+            g.loot.append(it)
             return
         f.kit = True
     else:
@@ -325,7 +523,6 @@ def take(g, f, it):
         f.bought.pop(k, None)
         if slot == 0 or f.cur == 2 and not f.prim:   # a better gun goes straight into your hands
             f.cur, f.reload, f.draw = slot, 0.0, T["swap"]
-    g.loot.remove(it)
     g.lootT = g.t
     say(g, "take", f.id, k)
 
@@ -342,7 +539,8 @@ def loot_step(g):
                 have = (f.prim, f.side)[WEAPONS[it["k"]]["slot"]]
                 if have and not (f.bot is not None and not f.bot.get("foe") and f.prog <= 0 and WEAPONS[it["k"]]["price"] > WEAPONS[have]["price"] + 300):
                     continue
-            take(g, f, it)
+            if it in g.loot:
+                take(g, f, it)
             break
 
 
@@ -360,13 +558,15 @@ def quick_buy(g, f, force=True):
     if not f.prim:
         m = f.money
         if not f.pid and m >= 5800 and random.random() < .22:
-            buy(g, f, "awp")
+            buy(g, f, "awp" if random.random() < .8 else "lmg")
         elif m >= 3550:
             buy(g, f, "m4a1" if m >= 3900 and random.random() < (.35 if side else .65) else "ak47")
+        elif m >= 2450:
+            buy(g, f, "galil" if f.pid or random.random() < .7 else random.choice(("ssg", "mp5", "xm")))
         elif m >= 2150 or f.pid and m >= 1500:
             buy(g, f, "mp5" if f.pid or random.random() < .7 else "nova")
-        elif m >= 1750:
-            buy(g, f, "nova")
+        elif m >= 1600:
+            buy(g, f, random.choice(("nova", "mac10")))
     if f.armor < 100 or not f.helmet:
         if not buy(g, f, "helmet") and f.armor < 60:
             buy(g, f, "vest")
@@ -393,7 +593,7 @@ def end_round(g, winner, why):
     g.score[winner] += 1
     g.last = {"win": winner, "why": why}
     g.phase = "end"
-    g.loss[winner], g.loss[1 - winner] = 0, g.loss[1 - winner] + 1
+    g.loss[winner], g.loss[1 - winner] = max(0, g.loss[winner] - 1), min(4, g.loss[1 - winner] + 1)   # one win doesn't wipe out a bad run
     lost = min(MONEY["most"], MONEY["loss"] + MONEY["more"] * (g.loss[1 - winner] - 1))
     if winner != g.att and g.bomb["s"] in ("planted", "defused"):
         lost += MONEY["planted"]
@@ -414,7 +614,7 @@ def end_round(g, winner, why):
 # ---------- shooting ----------
 
 def past(g, f, lag):
-    """Where f stood `lag` seconds ago: (x, y, z, height)."""
+    """Where f stood `lag` seconds ago, as shape() gives it."""
     n = len(g.hist)
     if lag > .01 and n:
         back = min(lag, MAX_REWIND) / g.dt
@@ -423,22 +623,25 @@ def past(g, f, lag):
         new = g.hist[-k].get(f.id) if 0 < k <= n else None
         old = g.hist[-min(k + 1, n)].get(f.id)
         if new is None:
-            new = (f.x, f.y, f.z, LOW if f.crouch else HIGH)
+            new = shape(f)
         if old:
             return tuple(a + (b - a) * mix for a, b in zip(new, old))
-    return f.x, f.y, f.z, LOW if f.crouch else HIGH
+    return shape(f)
 
 
 def strike(ox, oy, oz, dx, dy, dz, p, far):
     """Does this shot touch a body at p? (distance, part) or None. Heads are a little generous, for phones."""
-    px, py, pz, h = p
+    px, py, pz, h, lx, lz = p
     a = dx * dx + dz * dz
     if a < 1e-6:
         return None
     rx, rz = ox - px, oz - pz
     b = rx * dx + rz * dz
     c = rx * rx + rz * rz
-    for r, lo, hi, part in ((.2, h - .34, h + .05, "head"), (.36, h * .47, h - .33, "body"), (.3, -.02, h * .47, "leg")):
+    for r, lo, hi, part, k in ((.2, h - .34, h + .05, "head", 1), (.36, h * .47, h - .33, "body", .6), (.3, -.02, h * .47, "leg", 0)):
+        if lx or lz:   # peeking: the head and chest are off to one side
+            rx, rz = ox - px - lx * k, oz - pz - lz * k
+            b, c = rx * dx + rz * dz, rx * rx + rz * rz
         q = b * b - a * (c - r * r)
         if q < 0:
             continue
@@ -480,6 +683,7 @@ def fire(g, f, w, origin, dirs, lag):
             total[o.id] = (was[0] + amt, was[1] or part == "head")
             far = t
         ends += [round(ox + dx * far, 2), round(oy + dy * far, 2), round(oz + dz * far, 2), 1 if best else 0]
+    f.shield = 0.0
     say(g, "shot", f.id, WK.index(w), round(ox, 2), round(oy, 2), round(oz, 2), ends)
     for i, n in worn.items():
         g.by[i].armor = max(0, int(g.by[i].armor - max(1, n)))
@@ -487,13 +691,14 @@ def fire(g, f, w, origin, dirs, lag):
         hurt(g, g.by[i], amt, f, w, head)
     f.bot is None or f.bot.update(shot=g.t)
     for o in g.fighters:  # bots hear it
-        if o.bot is not None and o.team != f.team and o.alive and not o.bot.get("foe") and w != "knife" and (o.x - f.x) ** 2 + (o.z - f.z) ** 2 < 24 ** 2:
+        if o.bot is not None and o.team != f.team and o.alive and not o.bot.get("foe") and w != "knife" and (o.x - f.x) ** 2 + (o.z - f.z) ** 2 < (9 if W.get("quiet") else 24) ** 2:
             o.bot["heard"] = (f.x, f.z, g.t)
 
 
 def hurt(g, o, amt, by, w, head=False):
-    if not o.alive or g.phase == "freeze":
+    if not o.alive or g.phase == "freeze" or g.t < o.shield:
         return
+    o.hitT = g.t
     amt = min(int(round(amt)), o.hp)
     o.hp -= amt
     if by and by is not o and by.team != o.team:
@@ -517,6 +722,10 @@ def hurt(g, o, amt, by, w, head=False):
     say(g, "kill", by.id if by else 0, o.id, w, 1 if head else 0, helper)
     if g.bomb["s"] == "carried" and g.bomb["by"] == o.id:
         drop_bomb(g, o)
+    if g.mode != "bomb":
+        open_kill(g, by, o, w)
+        if g.mode != "dm":
+            return
     gun = o.prim or (o.side if o.side != START_GUN else None)
     if gun:
         drop_gun(g, o, gun, .5)
@@ -613,7 +822,7 @@ def control(g, f, inp, now):
     if inp["fix"] == f.fix and f.alive:
         x, y, z = inp["x"], inp["y"], inp["z"]
         gap = clamp(now - f.last, 0, 1.0) if f.last else .3
-        limit = RUN * 1.3 * gap + .8
+        limit = RUN * 1.7 * gap + .8   # a slide is faster than a run
         if g.phase == "freeze":
             limit = .6
         if math.hypot(x - f.x, z - f.z) > limit or not -.2 < y < 9 or g.world.solid(x, y + .7, z):
@@ -622,15 +831,27 @@ def control(g, f, inp, now):
             f.x, f.y, f.z = x, y, z
         f.last = now
     f.yaw, f.pitch, f.crouch = inp["yaw"], inp["pitch"], bool(inp["cr"])
-    f.use = bool(inp["use"])
+    f.use, f.slide = bool(inp["use"]), bool(inp.get("sl"))
+    f.lean = inp.get("ln", 0.0) if f.alive and not f.slide and abs(inp.get("ln", 0.0)) > .04 else 0.0
     if inp["cur"] != f.cur and f.alive:
+        f.rest[f.weapon] = g.t + f.cool   # each gun keeps its own time between shots, so a knife or pistol is ready at once
         f.cur, f.reload, f.draw = inp["cur"], 0.0, T["swap"]
+        f.cool = max(0.0, f.rest.get(f.weapon, 0.0) - g.t)
     f.lag = clamp(g.t - inp["vt"], 0, MAX_REWIND) if inp["vt"] else 0.0
 
 
 def order(g, f, e):
     """One thing a person did, in order: a shot, a reload, a throw, something bought, dropped or picked up."""
     k = e[0]
+    if k == "mark":   # pointing at a spot for your team
+        if f.alive and not g.solo and g.t >= f.markT:
+            f.markT = g.t + .8
+            say(g, "mark", f.id, *(round(v, 2) for v in e[1]), e[2])
+        return
+    if g.mode != "bomb" and k in ("buy", "sell", "auto", "drop", "dropb"):
+        if k == "buy":
+            pick_gun(g, f, e[1])
+        return
     if k == "buy":
         buy(g, f, e[1])
     elif k == "sell":
@@ -693,6 +914,10 @@ def bomb_step(g, dt):
         b["x"], b["y"], b["z"] = c.x, c.y, c.z
         s = in_site(g, c.x, c.z)
         if g.phase == "live" and c.use and s and c.y < 1.2:
+            if not c.prog:
+                say(g, "planting", c.id)
+            if int(c.prog * 8) != int((c.prog + dt / T["plant"]) * 8):
+                overhear(g, c, 17)
             c.prog += dt / T["plant"]
             if c.prog >= 1:
                 c.prog, c.use, c.plants = 0.0, False, c.plants + 1
@@ -721,6 +946,7 @@ def bomb_step(g, dt):
         if busy:
             if busy.prog == 0:
                 say(g, "defusing", busy.id)
+                overhear(g, busy, 20)
             busy.prog += dt / T["kit" if busy.kit else "defuse"]
             if busy.prog >= 1:
                 busy.prog, busy.use, busy.defuses = 0.0, False, busy.defuses + 1
@@ -728,6 +954,13 @@ def bomb_step(g, dt):
                 earn(busy, MONEY["defuse"])
                 say(g, "defused", busy.id)
                 end_round(g, 1 - g.att, "defused")
+
+
+def overhear(g, f, far):
+    """Planting and defusing make a noise. Bots on the other side who are close enough turn toward it."""
+    for o in g.fighters:
+        if o.bot is not None and o.alive and o.team != f.team and not o.bot.get("foe") and (o.x - f.x) ** 2 + (o.z - f.z) ** 2 < far * far:
+            o.bot["heard"] = (f.x, f.z, g.t)
 
 
 def explode_bomb(g):
@@ -760,7 +993,7 @@ def plan_round(g):
     random.shuffle(dfn)
     people = [f for f in g.fighters if f.bot is None and f.team != g.att]
     n = len(dfn)
-    posts = (sites * 3)[:n] if n + len(people) < 5 or random.random() < .3 else (sites * 2)[:n - 1] + ["mid"] if n else []
+    posts = (sites * 4)[:n] if n + len(people) < 5 or random.random() < .3 else (sites * 4)[:n - 1] + ["mid"] if n else []
     for f, s in zip(dfn, posts):
         guard(g, f, s)
 
@@ -793,17 +1026,18 @@ def look_around(g, f, B, react):
         if d > 62 or d >= bd or (d > 2.5 and o.id != foe and (dx * fx + dz * fz) / d < .35):
             continue
         top = o.y + (LOW if o.crouch else HIGH) - .15
-        if not g.world.clear(ex, ey, ez, o.x, top, o.z) or g.smokes and smoked(g, ex, ey, ez, o.x, top, o.z):
+        hx, hz = o.tip() if o.lean else (o.x, o.z)
+        if not g.world.clear(ex, ey, ez, o.x, top, o.z) and not (o.lean and g.world.clear(ex, ey, ez, hx, top, hz)) or g.smokes and smoked(g, ex, ey, ez, hx, top, hz):
             continue
         best, bd = o, d
     if best:
         if foe != best.id:
             B["foe"], B["seenT"] = best.id, g.t
             B["react"] = react * random.uniform(.7, 1.35) * (.6 if g.t - B.get("lostT", -9) < 2.5 else 1)
-            if f.team != g.att and g.phase == "live" and math.hypot(f.vx, f.vz) < .6:   # holding a spot, already watching it
-                B["react"] *= HOLD_EDGE[g.map]
+            if g.mode == "bomb" and f.team != g.att and g.phase == "live" and math.hypot(f.vx, f.vz) < .6:   # holding a spot, already watching it
+                B["react"] *= HOLD_EDGE.get(g.map, .7)
         B["foeAt"], B["foeT"] = (best.x, best.z), g.t
-        if g.phase == "live" and f.team != g.att:   # tell the team
+        if g.mode == "bomb" and g.phase == "live" and f.team != g.att:   # tell the team
             for s, (x0, z0, x1, z1) in g.world.m["sites"].items():
                 if x0 - 9 < best.x < x1 + 9 and z0 - 6 < best.z < z1 + 14:
                     g.plan["seen"][s][best.id] = g.t
@@ -909,6 +1143,8 @@ def think(g, f, dt):
     left = g.clock
     if foe and foe.alive:
         duel(g, f, B, foe, dt, err, turn)
+        if W_close(f) and math.dist((f.x, f.z), (foe.x, foe.z)) > 11:   # a shotgun has to get close first
+            walk(g, f, B, near_spot(g, foe.x, foe.z), dt, RUN * WEAPONS[w]["speed"] * .97, False)
         hurry = g.phase == "planted" and f.team != g.att and left < 9
         if not hurry:
             return
@@ -922,6 +1158,8 @@ def think(g, f, dt):
         f.vx = f.vz = 0
     elif grab:
         walk(g, f, B, (grab["x"], grab["z"]), dt, run)
+    elif g.mode != "bomb":
+        roam(g, f, B, run, dt)
     elif f.team == g.att:
         attack(g, f, B, b, left, run, dt)
     else:
@@ -940,9 +1178,41 @@ def think(g, f, dt):
         f.pitch *= .85
 
 
+def W_close(f):
+    return WEAPONS[f.weapon]["kind"] in ("Shotgun", "Knife")
+
+
+def near_spot(g, x, z):
+    return min(g.world.spots(), key=lambda s: (s[0] - x) ** 2 + (s[1] - z) ** 2)
+
+
+def roam(g, f, B, run, dt):
+    """Where there's no bomb: head for noise and enemies, by way of places all over the map."""
+    if g.t < B.get("rest", 0):   # snipers wait and watch a while
+        f.vx = f.vz = 0
+        f.crouch, B["look"] = True, B["watch"]
+        return
+    if "go" not in B or g.t > B["goEnd"]:
+        foes, spots = [o for o in g.fighters if o.alive and o.team != f.team], g.world.spots()
+        heard = B.get("heard")
+        if heard and g.t - heard[2] < 5:
+            B["go"] = near_spot(g, heard[0], heard[1])
+        elif foes and random.random() < .65:
+            o = min(foes, key=lambda o: (o.x - f.x) ** 2 + (o.z - f.z) ** 2 + random.uniform(0, 500))
+            B["go"] = near_spot(g, o.x + random.uniform(-6, 6), o.z + random.uniform(-6, 6))
+        else:
+            B["go"] = random.choice(spots)
+        B["goEnd"] = g.t + 14
+    if walk(g, f, B, B["go"], dt, run) < 1.6:
+        B.pop("go")
+        if WEAPONS[f.weapon].get("scope") and random.random() < .7:
+            a = max((random.uniform(0, 6.28) for _ in range(9)), key=lambda a: g.world.ray(f.x, f.eye(), f.z, math.sin(a), 0, -math.cos(a), 50))
+            B["rest"], B["watch"] = g.t + random.uniform(1.5, 4), (f.x + math.sin(a) * 20, f.z - math.cos(a) * 20)
+
+
 def better_gun(g, f, B):
     """A clearly better gun lying close by, worth a short detour."""
-    if not g.loot or g.phase != "live" or g.bomb["by"] == f.id or g.t < B.get("grabT", 0):
+    if g.mode != "bomb" or not g.loot or g.phase != "live" or g.bomb["by"] == f.id or g.t < B.get("grabT", 0):
         return None
     it = next((q for q in g.loot if q["id"] == B.get("grab")), None)
     if it:
@@ -967,13 +1237,14 @@ def duel(g, f, B, foe, dt, err, turn):
         B["errT"] = g.t + random.uniform(.22, .42)
         moving = math.hypot(foe.vx, foe.vz) if foe.bot is not None else 2.5
         settle = clamp(1.7 - (g.t - B["seenT"]) * .75, .6, 1.7)
-        s = err * settle * (1 + moving * .09) * (.55 if f.weapon == "awp" else 1)
-        if f.team != g.att and g.phase == "live" and B.get("hold") and math.dist((f.x, f.z), B["hold"][:2]) < 1.5:   # settled in
+        s = err * settle * (1 + moving * .09) * (.55 if W.get("scope") else 1)
+        if g.mode == "bomb" and f.team != g.att and g.phase == "live" and B.get("hold") and math.dist((f.x, f.z), B["hold"][:2]) < 1.5:   # settled in
             s *= HOLD_EDGE[g.map]
         B["err"] = (random.gauss(0, s), random.gauss(0, s * .55))
         B["head"] = random.random() < (.32 if g.skill == "hard" else .16)
     h = LOW if foe.crouch else HIGH
-    yaw, pitch = aim_at(f.x, f.eye(), f.z, foe.x, foe.y + h * (.9 if B["head"] else .66), foe.z)
+    tx, tz = foe.tip(1 if B["head"] else .7) if foe.lean else (foe.x, foe.z)
+    yaw, pitch = aim_at(f.x, f.eye(), f.z, tx, foe.y + h * (.9 if B["head"] else .66), tz)
     yaw, pitch = yaw + B["err"][0], pitch + B["err"][1]
     f.yaw = turn_to(f.yaw, yaw, turn * dt)
     f.pitch += clamp(pitch - f.pitch, -turn * dt, turn * dt)
@@ -983,8 +1254,9 @@ def duel(g, f, B, foe, dt, err, turn):
         B["stepT"] = g.t + random.uniform(.35, .8)
         B["step"] = random.choice((-1, 0, 1)) if d > 6 else random.choice((-1, 1))
         f.crouch = d > 16 and random.random() < .3
-    far = f.weapon in ("nova", "mp5") and d > (9 if f.weapon == "nova" else 22)
-    side, fwd = B["step"] * 2.6, 3.4 if far else 0
+    close = W["kind"] in ("Shotgun", "Knife")
+    far = (close or W["kind"] == "SMG") and d > (1.4 if f.weapon == "knife" else 8 if close else 22)
+    side, fwd = B["step"] * 2.6, (5.4 if f.weapon == "knife" else 3.4) if far else 0
     if f.reload > 0:
         fwd, side = -2.5, B["step"] * 3.5
     if f.crouch:
@@ -994,16 +1266,17 @@ def duel(g, f, B, foe, dt, err, turn):
     f.vz += (s * side - c * fwd - f.vz) * min(1, dt * 8)
     slide(g, f, dt)
     # trigger
-    if g.t - B["seenT"] < B["react"] or f.reload > 0 or f.cool > 0 or f.draw > 0 or off > max(.05, .5 / max(d, 1)) or f.mag.get(f.weapon, 0) <= 0:
+    if g.t - B["seenT"] < B["react"] or f.reload > 0 or f.cool > 0 or f.draw > 0 or off > max(.05, .5 / max(d, 1)) or f.weapon != "knife" and f.mag.get(f.weapon, 0) <= 0 or f.weapon == "knife" and d > 1.9 or f.weapon in ("nova", "xm") and d > 24:
         return
     if g.t < B.get("restT", 0):
         return
-    f.mag[f.weapon] -= 1
+    if f.weapon != "knife":
+        f.mag[f.weapon] -= 1
     f.cool = 1 / W["rate"] * (1 if W["auto"] else 1.25)
     B["burst"] = B.get("burst", 0) + 1
     if W["auto"] and B["burst"] >= (12 if d < 10 else 6 if d < 24 else 3):
         B["burst"], B["restT"] = 0, g.t + random.uniform(.18, .45)
-    s = W.get("aimed", W["spread"]) + (.004 if f.weapon != "awp" else 0) + W["move"] * min(1, math.hypot(f.vx, f.vz) / RUN) ** 2
+    s = W.get("aimed", W["spread"]) + (0 if W.get("scope") else .004) + W["move"] * min(1, math.hypot(f.vx, f.vz) / RUN) ** 2
     dirs = [direction(f.yaw + random.gauss(0, s), f.pitch + random.gauss(0, s)) for _ in range(W.get("pellets", 1))]
     fire(g, f, f.weapon, (f.x, f.eye(), f.z), dirs, 0)
 
@@ -1145,7 +1418,7 @@ def update(g, dt):
                     f.res[w] -= n
         if f.bot is not None and f.alive and g.phase != "freeze":
             think(g, f, dt)
-    g.hist.append({f.id: (f.x, f.y, f.z, LOW if f.crouch else HIGH) for f in g.fighters if f.alive})
+    g.hist.append({f.id: shape(f) for f in g.fighters if f.alive})
     if g.nades:
         g.nades = [n for n in g.nades if fly(g, n, dt)]
     if g.smokes:
@@ -1156,6 +1429,9 @@ def update(g, dt):
     if g.loot:
         loot_step(g)
     if g.over:
+        return
+    if g.mode != "bomb":
+        open_step(g, dt)
         return
     g.clock -= dt
     if g.phase == "freeze":
@@ -1184,7 +1460,7 @@ def gid(g):
 
 
 def pack_static(g):
-    return {"gid": gid(g), "map": g.map, "need": g.need, "half": regular(g) // 2,
+    return {"gid": gid(g), "map": g.map, "need": g.need, "half": regular(g) // 2, "mode": g.mode, "solo": g.solo, "ladder": g.ladder,
             "roster": [[f.id, f.pid or "", f.name, f.team] for f in g.fighters]}
 
 
@@ -1198,7 +1474,7 @@ def pack_snap(g):
     return {
         "gid": gid(g), "t": r(g.t, 3), "ph": PH.index(g.phase), "c": r(max(0, g.clock), 1), "rd": g.round, "sc": g.score, "att": g.att,
         "f": [[f.id, r(f.x, 2), r(f.y, 2), r(f.z, 2), r(f.yaw % (2 * math.pi), 3), r(f.pitch, 3), max(0, f.hp),
-               (1 if f.alive else 0) | (2 if f.crouch else 0) | (4 if f.reload > 0 else 0), WK.index(f.weapon),
+               (1 if f.alive else 0) | (2 if f.crouch else 0) | (4 if f.reload > 0 else 0) | (8 if f.slide else 0) | (16 if g.t < f.shield else 0) | (int(round(f.lean * 7)) + 7) << 5, WK.index(f.weapon),
                f.mag.get(f.weapon, 0), f.res.get(f.weapon, 0), r(f.reload, 2), WK.index(f.prim) if f.prim else -1, f.frag, f.smoke,
                f.k, f.d, f.a, r(f.prog, 2), f.fix, f.ack, WK.index(f.side) if f.side else -1, f.money, f.armor, (1 if f.helmet else 0) | (2 if f.kit else 0),
                *([[f.mag.get(f.prim, 0), f.res.get(f.prim, 0), f.mag.get(f.side, 0), f.res.get(f.side, 0)], sum(1 << SHOP.index(k) for k in f.bought)] if f.pid else [])] for f in g.fighters],
@@ -1208,5 +1484,6 @@ def pack_snap(g):
         **({"w": [[q["id"], WK.index(q["k"]) if q["k"] in WEAPONS else -1, r(q["x"], 2), r(q["y"], 2), r(q["z"], 2), r(q["r"], 1)] for q in g.loot]}
            if g.t - g.lootT < .8 or int(g.t * 20) % 10 == 0 else {}),   # guns on the floor: when they change, and now and then
         "e": [e for _, e in g.ev],
+        **({"ls": g.loss} if g.mode == "bomb" else {}), **({"lv": [f.lv for f in g.fighters]} if g.ladder else {}),
         "l": g.last, "ov": 0 if not g.over else [1, g.winner],
     }

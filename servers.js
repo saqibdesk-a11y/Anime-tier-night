@@ -6,7 +6,7 @@ const tr = s => window.I18n ? I18n.t(s) : s, esc = s => String(s ?? "").replace(
 const CITY = {singapore:"Singapore", frankfurt:"Frankfurt", virginia:"Virginia", ohio:"Ohio", oregon:"Oregon"};
 const css = document.createElement("style");
 css.textContent = `.srv-l{display:block;font-weight:700;font-size:14px;margin-bottom:6px}.srv-g{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
-.srv-g button{min-height:64px;border:1px solid var(--line);background:var(--night-3);color:var(--fg);border-radius:var(--srv-r,0);padding:9px 12px;display:grid;gap:4px;align-content:center;text-align:start;font:700 15px/1.25 var(--body);cursor:pointer}
+.srv-g button{min-height:64px;border:1px solid var(--line);background:var(--srv-bg,var(--night-3));color:var(--fg);border-radius:var(--srv-r,0);padding:9px 12px;display:grid;gap:4px;align-content:center;text-align:start;font:700 15px/1.25 var(--body);cursor:pointer}
 .srv-g button:disabled{cursor:default;opacity:1}.srv-g button.on{border-color:var(--gold,var(--lantern));box-shadow:inset 0 0 0 1px var(--gold,var(--lantern))}
 .srv-g button:focus-visible{outline:3px solid var(--fg);outline-offset:2px}.srv-g .r{display:flex;justify-content:space-between;gap:8px;align-items:center}.srv-g small{color:var(--muted);font:500 13px/1.35 var(--body)}.srv-g .best{color:var(--fg);font-weight:800}.srv-g .png-n{color:inherit}`;
 document.head.append(css);

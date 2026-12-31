@@ -98,6 +98,8 @@ const GRIPS = {
   ak47:{r:[RG(-.30),[0,-.052,.020]], l:[LF(),[0,.028,-.36]], mag:[0,-.105,-.150], bolt:[.034,.056,-.152], top:false}, m4a1:{r:[RG(-.34),[0,-.050,.020]], l:[LF(),[0,.045,-.335]], mag:[0,-.095,-.130], bolt:[-.02,.052,-.09], top:false}, mp5:{r:[RG(-.28),[0,-.056,.016]], l:[LF(),[0,.020,-.285]], mag:[0,-.095,-.145], bolt:[-.020,.072,-.30], top:false},
   nova:{r:[RG(-.44),[0,-.050,.026]], l:[LF(),[0,.022,-.385]], mag:[0,-.012,-.10], bolt:null}, awp:{r:[RG(-.22),[0,-.050,.022]], l:[LF(),[0,.010,-.32]], mag:[0,-.075,-.150], bolt:[.062,.024,.028]},
   glock:{r:[RG(-.30),[0,-.045,.018]], l:[LP,[.002,-.050,.012]], mag:[0,-.115,.040], bolt:[0,.050,.004], small:true}, deagle:{r:[RG(-.26),[0,-.046,.020]], l:[LP,[.002,-.050,.014]], mag:[0,-.122,.040], bolt:[0,.056,.010], small:true}, knife:{},
+  xm:{r:[RG(-.36),[0,-.050,.024]], l:[LF(),[0,.012,-.350]], mag:[0,-.012,-.10], bolt:null}, mac10:{r:[RG(-.12),[0,-.046,.014]], l:[LM,[0,-.012,-.150]], mag:[0,-.165,.014], bolt:[0,.074,-.070], small:true}, galil:{r:[RG(-.32),[0,-.052,.022]], l:[LF(),[0,.024,-.350]], mag:[0,-.105,-.150], bolt:[.034,.062,-.152]},
+  ssg:{r:[RG(-.34),[0,-.046,.022]], l:[LF(),[0,.010,-.32]], mag:[0,-.062,-.150], bolt:[.062,.024,.028]}, lmg:{r:[RG(-.32),[0,-.052,.020]], l:[LF(),[0,.014,-.370]], mag:[-.018,-.115,-.125], bolt:[-.040,.050,-.128]}, usp:{r:[RG(-.28),[0,-.045,.019]], l:[LP,[.002,-.050,.013]], mag:[0,-.118,.040], bolt:[0,.052,.004], small:true},
 };
 for(const k in GRIPS){ const g = GRIPS[k]; if(!g.r){ g.R = KNIFE_H; g.L = null; continue; } g.R = grab(...g.r, HC); g.L = grab(...g.l, g.small ? HW : HC); g.R0 = {p:org(g.R), q:quat(g.R), f:POSE.grip}; g.L0 = {p:org(g.L), q:quat(g.L), f:g.small ? POSE.cup : POSE.fore}; }
 const hold = (R, c, f, h = HC) => { const m = grab(R, c, h); return {p:org(m), q:quat(m), f}; };
@@ -109,25 +111,26 @@ function trip(keys, t){ let i = 0; while(i < keys.length-2 && keys[i+1][0] <= t)
    RELOADS. t = seconds in, d = how long it takes. The same moves drive your hands, other soldiers and the sounds.
    Returns: tilt [x, y, z, pitch, yaw, roll] of the gun · L: left hand · mag: where the magazine is · bolt: how far it's pulled
    ====================================================================== */
-const TIMES = w => { const s = GRIPS[w] && GRIPS[w].small; return s ? {out:.20, inn:.60, bolt:.82} : w === "awp" ? {out:.22, inn:.52, bolt:.74} : {out:.23, inn:.58, bolt:.80}; };
+const kin = w => GUNS[w]?.like || w;   // new guns move like the old one they resemble
+const TIMES = w => { const s = GRIPS[w] && GRIPS[w].small; return s ? {out:.20, inn:.60, bolt:.82} : kin(w) === "awp" ? {out:.22, inn:.52, bolt:.74} : {out:.23, inn:.58, bolt:.80}; };
 const shells = d => max(1, min(6, floor((d-.7)/.38)));
 const MAGS = {};
 function reloadAt(w, t, d){
   const g = GRIPS[w], u = t/d; if(!g || !g.r) return null;
-  if(w === "nova"){   // one shell at a time, then rack it
-    const n = shells(d), S = .38, i = clamp(floor((t-.08)/S), 0, n-1), q = (t-.08-i*S)/S, on = t > .08 && t < .08+n*S, under = hold(LM, [0,-.045,-.085], POSE.pinch), feed = hold(LM, [0,-.004,-.120], POSE.pinch), low = hold(LM, [-.10,-.24,.02], POSE.pinch), end = .08+n*S, k = smooth(t/.2)*(1-smooth((t-end)/.22)), pump = kf([[d-.52,0],[d-.40,1],[d-.33,1],[d-.20,0]], t)[0];
+  if(kin(w) === "nova"){   // one shell at a time, then rack it
+    const n = shells(d), S = .38, i = clamp(floor((t-.08)/S), 0, n-1), q = (t-.08-i*S)/S, on = t > .08 && t < .08+n*S, under = hold(LM, [0,-.045,-.085], POSE.pinch), feed = hold(LM, [0,-.004,-.120], POSE.pinch), low = hold(LM, [-.10,-.24,.02], POSE.pinch), end = .08+n*S, k = smooth(t/.2)*(1-smooth((t-end)/.22)), pump = w !== "nova" ? 0 : kf([[d-.52,0],[d-.40,1],[d-.33,1],[d-.20,0]], t)[0];
     let L; if(t < .08) L = trip([[0, g.L0],[.08, mixHand(g.L0, low, .5)]], t); else if(on) L = trip([[0, low],[.36, under],[.56, feed],[.66, feed],[1, low]], i === 0 ? max(q, 0) : q); else L = trip([[end, low],[end+.2, g.L0],[d, g.L0]], t);
     if(pump > 0) L = {...L, p:add(L.p, [0,0,.095*pump])}; return {tilt:[-.02*k,.045*k,.03*k,.30*k,.10*k,-.62*k], L, mag:null, bolt:pump*.095, shell:on && q > .02 && q < .6};
   }
   const T = TIMES(w), o = T.out, a = T.inn, b = T.bolt, s = g.small, c = g.mag, R = s ? LM : LM, at = hold(R, c, POSE.mag), pull = hold(R, [c[0]-.03, c[1]-.10, c[2]+.03], POSE.mag), pouch = hold(R, [-.17,-.42,.12], POSE.mag), below = hold(R, [c[0]-.012, c[1]-.085, c[2]+.018], POSE.mag), seat = hold(R, [c[0], c[1]+.006, c[2]], POSE.mag);
-  const B = g.bolt, rack = w === "ak47" ? hold(LB, [B[0]+.004, B[1]-.004, B[2]], POSE.hook) : s ? hold(LT, [B[0], B[1]+.004, B[2]], POSE.hook, [0,-.030,-.100]) : hold(LT, [B[0]-.01, B[1]+.01, B[2]], POSE.hook, [0,-.030,-.100]), far = s ? .040 : w === "m4a1" ? .05 : .075, back = {...rack, p:add(rack.p, [0,0,far])};
+  const B = g.bolt, rack = kin(w) === "ak47" ? hold(LB, [B[0]+.004, B[1]-.004, B[2]], POSE.hook) : s ? hold(LT, [B[0], B[1]+.004, B[2]], POSE.hook, [0,-.030,-.100]) : hold(LT, [B[0]-.01, B[1]+.01, B[2]], POSE.hook, [0,-.030,-.100]), far = s ? .040 : kin(w) === "m4a1" ? .05 : .075, back = {...rack, p:add(rack.p, [0,0,far])};
   let bolt = 0, L, Rr = null;
-  if(w === "awp"){ L = trip([[0, g.L0],[o-.05, at],[o, at],[o+.08, pull],[(o+a)/2-.02, pouch],[a-.07, below],[a, seat],[a+.05, at],[a+.18, g.L0],[1, g.L0]], u); const z = boltAt((u-(b-.06))*d, .56); bolt = z.back; Rr = z.k ? z : null; }
+  if(kin(w) === "awp"){ L = trip([[0, g.L0],[o-.05, at],[o, at],[o+.08, pull],[(o+a)/2-.02, pouch],[a-.07, below],[a, seat],[a+.05, at],[a+.18, g.L0],[1, g.L0]], u); const z = boltAt((u-(b-.06))*d, .56); bolt = z.back; Rr = z.k ? z : null; }
   else{ bolt = kf([[b-.03,0],[b+.015,far],[b+.03,far],[b+.05,0]], u)[0]; L = trip([[0, g.L0],[o-.06, at],[o, at],[o+.07, pull],[(o+a)/2-.02, pouch],[a-.08, below],[a, seat],[a+.045, at],[b-.05, rack],[b-.03, rack],[b+.015, back],[b+.05, {...back, p:add(back.p, [-.01,.02,.02])}],[.97, g.L0],[1, g.L0]], u); }
   /* the magazine is in the hand from the moment it's pulled until it clicks in */
   const inHand = u > o && u < a, base = MAGS[w] || (MAGS[w] = M4.inv(place(at.p, at.q))), mag = inHand ? M4.mul(place(L.p, L.q), base) : null, gone = u > (o+a)/2-.045 && u < (o+a)/2+.0;
   const tilt = s ? kf([[0,0,0,0,0,0,0],[o-.06,-.035,.035,.03,.22,.10,-.34],[o+.02,-.035,.045,.03,.28,.12,-.40],[(o+a)/2,-.045,.030,.04,.22,.16,-.30],[a-.03,-.040,.035,.04,.26,.14,-.36],[a+.015,-.040,.052,.04,.32,.14,-.33],[a+.07,-.03,.03,.03,.16,.10,-.18],[b-.02,-.03,.02,.04,.10,.16,.22],[b+.02,-.03,.02,.065,.13,.16,.24],[b+.07,-.02,.01,.0,.04,.08,.08],[1,0,0,0,0,0,0]], u)
-    : kf([[0,0,0,0,0,0,0],[o-.05,-.03,.030,.02,.20,.08,-.36],[o+.03,-.03,.018,.02,.17,.10,-.44],[(o+a)/2,-.04,.012,.03,.13,.12,-.34],[a-.04,-.035,.022,.03,.18,.10,-.40],[a+.012,-.035,.044,.03,.24,.10,-.36],[a+.07,-.025,.025,.03,.15,.08,-.12],[b-.03,-.02,.02,.03,.10,.06,w === "ak47" ? .42 : .20],[b+.02,-.02,.018,.06,.13,.05,w === "ak47" ? .46 : .22],[b+.07,-.01,.004,-.01,.03,.02,.08],[1,0,0,0,0,0,0]], u);
+    : kf([[0,0,0,0,0,0,0],[o-.05,-.03,.030,.02,.20,.08,-.36],[o+.03,-.03,.018,.02,.17,.10,-.44],[(o+a)/2,-.04,.012,.03,.13,.12,-.34],[a-.04,-.035,.022,.03,.18,.10,-.40],[a+.012,-.035,.044,.03,.24,.10,-.36],[a+.07,-.025,.025,.03,.15,.08,-.12],[b-.03,-.02,.02,.03,.10,.06,kin(w) === "ak47" ? .42 : .20],[b+.02,-.02,.018,.06,.13,.05,kin(w) === "ak47" ? .46 : .22],[b+.07,-.01,.004,-.01,.03,.02,.08],[1,0,0,0,0,0,0]], u);
   return {tilt, L, mag, hideMag:gone, bolt, R:Rr};
 }
 const mixHand = (a, b, k) => ({p:mix3(a.p, b.p, k), q:qmix(a.q, b.q, k), f:fmix(a.f, b.f, k)});
@@ -138,8 +141,10 @@ const boltHand = z => hold(M4.all(M4.ry(-.25), M4.rx(-.15), M4.rz(-PI/2+.55+z.up
 /* ======================================================================
    YOUR OWN VIEW: gun and hands on screen
    ====================================================================== */
-const V0 = () => ({gun:"", t:0, shot:9, phase:0, mv:0, side:0, crouch:0, air:0, pull:0, n:0, slash:1, kt:9, plant:0, rz:new Spring(260, 24), rp:new Spring(210, 20), rr:new Spring(190, 17), ry:new Spring(200, 19), sx:new Spring(95, 13), sy:new Spring(95, 13), dip:new Spring(120, 13), wasKick:0, wasStab:0, wasAir:false});
-const AT = {glock:-.40, deagle:-.40, ak47:-.31, mp5:-.29};
+const V0 = () => ({gun:"", t:0, sl:0, shot:9, phase:0, mv:0, side:0, crouch:0, air:0, pull:0, n:0, slash:1, kt:9, plant:0, rz:new Spring(260, 24), rp:new Spring(210, 20), rr:new Spring(190, 17), ry:new Spring(200, 19), sx:new Spring(95, 13), sy:new Spring(95, 13), dip:new Spring(120, 13), wasKick:0, wasStab:0, wasAir:false});
+/* turning the gun over in your hands to look at it. k = 0 to 1 */
+const LOOK = [[0,0,0,0,0,0,0],[.16,-.05,.035,.05,.12,.62,-.34],[.40,-.055,.040,.05,.16,.72,-.42],[.56,-.015,.055,.03,.22,-.42,.62],[.80,-.010,.060,.03,.26,-.52,.72],[.92,-.005,.01,.0,.04,-.06,.08],[1,0,0,0,0,0,0]];
+const AT = {glock:-.40, deagle:-.40, usp:-.40, mac10:-.38, ak47:-.31, galil:-.31, mp5:-.29};
 const DRAW = {long:[[0,.10,-.30,.10,-1.05,.55,.75],[.40,.03,-.055,.035,-.26,.16,.22],[.68,-.004,.006,-.008,.045,-.02,-.05],[1,0,0,0,0,0,0]], small:[[0,.05,-.26,.12,-1.1,.15,-.35],[.45,.005,.012,-.02,.16,.02,.10],[.72,0,-.004,.004,-.03,0,-.02],[1,0,0,0,0,0,0]]};
 /* knife: x, y, z of the fist, then where the blade points (yaw, pitch, roll) */
 const KIDLE = [.150,-.165,-.400,-.62,.70,.16];
@@ -158,13 +163,13 @@ function viewmodel(st, v, dt, asp){
   if(st.gun !== gun || st.who !== v.who){ st.gun = gun; if(st.who !== v.who) Object.assign(st, V0(), {gun, who:v.who}); st.t = 0; st.kt = 9; st.shot = 9; st.n = 0; }
   st.t += dt; st.shot += dt; st.kt += dt;
   /* a shot kicks the springs; what follows is their own swing back */
-  if(!knife && v.kick > st.wasKick+.2){ const p = {ak47:1, m4a1:.75, mp5:.55, nova:2.5, awp:2.7, glock:1.1, deagle:2.3}[gun], q = mix(1, .5, v.aim); st.shot = 0; st.n++; st.rz.hit(p*1.05*mix(1, .8, v.aim)); st.rp.hit(p*(small ? 3.0 : 1.35)*q); st.rr.hit(p*(Math.random()-.42)*2.3*q); st.ry.hit(p*(Math.random()-.5)*.9*q); } st.wasKick = v.kick;
+  if(!knife && v.kick > st.wasKick+.2){ const p = {ak47:1, m4a1:.75, mp5:.55, nova:2.5, awp:2.7, glock:1.1, deagle:2.3, xm:1.9, mac10:.42, galil:.9, ssg:2.1, lmg:.85, usp:.95}[gun] || 1, q = mix(1, .5, v.aim); st.shot = 0; st.n++; st.rz.hit(p*1.05*mix(1, .8, v.aim)); st.rp.hit(p*(small ? 3.0 : 1.35)*q); st.rr.hit(p*(Math.random()-.42)*2.3*q); st.ry.hit(p*(Math.random()-.5)*.9*q); } st.wasKick = v.kick;
   if(knife && v.stab > st.wasStab+.2){ st.kt = 0; st.slash ^= 1; } st.wasStab = v.stab;
   if(v.air && !st.wasAir) st.dip.hit(v.vy > 1 ? -.55 : 0); if(!v.air && st.wasAir) st.dip.hit(-.95-min(6, abs(st.vy||0))*.13); st.wasAir = v.air; if(v.air) st.vy = v.vy;
-  st.mv += (v.move-st.mv)*ease(9, dt); st.side += ((v.side||0)-st.side)*ease(7, dt); st.crouch += ((v.crouch||0)-st.crouch)*ease(9, dt); st.air += ((v.air ? clamp((v.vy||0)*.16, -1, 1) : 0)-st.air)*ease(8, dt); st.phase += dt; st.pull += ((st.shot < .09 ? 1 : 0)-st.pull)*ease(38, dt);
+  st.mv += (v.move-st.mv)*ease(9, dt); st.side += ((v.side||0)-st.side)*ease(7, dt); st.crouch += ((v.crouch||0)-st.crouch)*ease(9, dt); st.air += ((v.air ? clamp((v.vy||0)*.16, -1, 1) : 0)-st.air)*ease(8, dt); st.sl += ((v.slide ? 1 : 0)-st.sl)*ease(v.slide ? 14 : 8, dt); st.phase += dt; st.pull += ((st.shot < .09 ? 1 : 0)-st.pull)*ease(38, dt);
   const ads = smooth(v.aim), e = 1-ads*.88, sx = st.sx.step(dt, clamp(v.swayX, -.05, .05)), sy = st.sy.step(dt, clamp(v.swayY, -.05, .05)), kz = st.rz.step(dt), kp = st.rp.step(dt), kr = st.rr.step(dt), ky = st.ry.step(dt), dip = st.dip.step(dt), W = v.walk, mv = st.mv, br = st.phase;
   /* steps: a lazy figure of eight; breathing when still */
-  const bx = sin(W)*.0105*mv, by = (cos(2*W)-1)*.0052*mv + sin(br*1.7)*.0014*(1-mv), roll = sin(W+.5)*.016*mv, base = M4.all(M4.move(bx*e + sx*.75*e - st.side*.010*e, by*e + sy*.75*e + dip*.055*e - st.air*.016*e - st.crouch*.004*e, mv*.006*e), M4.rx(sy*1.5*e + dip*.20*e + st.air*.05*e + sin(br*1.7+.6)*.0022*e), M4.ry(sx*1.7*e + bx*.5*e), M4.rz(-sx*2.0*e - roll*e - st.side*.045*e + st.crouch*.03*e));
+  const bx = sin(W)*.0105*mv, by = (cos(2*W)-1)*.0052*mv + sin(br*1.7)*.0014*(1-mv), roll = sin(W+.5)*.016*mv, base = M4.all(M4.move(bx*e + sx*.75*e - st.side*.010*e - st.sl*.030*e, by*e - st.sl*.022*e + sy*.75*e + dip*.055*e - st.air*.016*e - st.crouch*.004*e, mv*.006*e), M4.rx(sy*1.5*e + dip*.20*e + st.air*.05*e + sin(br*1.7+.6)*.0022*e), M4.ry(sx*1.7*e + bx*.5*e), M4.rz(-sx*2.0*e - roll*e - st.side*.045*e + st.crouch*.03*e + st.sl*.24*e));
   const near = asp < 1.4 ? .85 : 1, arm = (H, s, f, team = true) => { const B = blank(); handAt(B, s, H); handBones(f, s, B, 0); out.push({kind:s > 0 ? "handR" : "handL", m:H, B, team}); };
 
   /* ---------- planting and defusing: both hands on the job ---------- */
@@ -183,7 +188,7 @@ function viewmodel(st, v, dt, asp){
   /* ---------- the knife ---------- */
   if(knife){
     const cut = st.kt < .50, dr = clamp(st.t/.5, 0, 1), k = cut ? kf(KCUT[st.slash], st.kt/.50) : dr < 1 ? kf(KDRAW, dr) : KIDLE, low = (1-st.crouch*.1), idle = cut ? .25 : 1;
-    const m = M4.all(base, M4.move(k[0]*near + sin(br*1.3)*.002*idle, (k[1]+sin(br*1.7)*.003*idle)*low, k[2]), M4.ry(-k[3]), M4.rx(k[4]), M4.rz(k[5])), H = M4.mul(m, KNIFE_H), fast = cut ? max(0, 1-abs(st.kt/.5-.36)/.16) : 0;
+    const m = M4.all(base, M4.move(k[0]*near + sin(br*1.3)*.002*idle, (k[1]+sin(br*1.7)*.003*idle)*low, k[2]), M4.ry(-k[3]), M4.rx(k[4]), M4.rz(k[5]+(v.look > 0 && !cut ? smooth(clamp((v.look-.1)/.55, 0, 1))*2*PI : 0))), H = M4.mul(m, KNIFE_H), fast = cut ? max(0, 1-abs(st.kt/.5-.36)/.16) : 0;
     out.push({kind:"gun", gun, m, B:blank()}); arm(H, 1, POSE.knife);
     /* the free hand is up as a guard, and swings against the cut */
     const s = cut ? sin(clamp(st.kt/.5, 0, 1)*PI)*(st.slash ? -1 : 1) : 0, up = smooth((st.t-.05)/.4); arm(M4.all(base, M4.move((-.185-s*.045)*near, -.215-(1-up)*.25+sin(br*1.7+1)*.003-abs(s)*.03+throwDip(v)*-.3, -.355+s*.05), M4.ry(-.55-s*.25), M4.rx(.55), M4.rz(-.55)), -1, POSE.guard); toss(); return {out, g:m, e, swipe:fast};
@@ -193,12 +198,13 @@ function viewmodel(st, v, dt, asp){
   const a = G.at, d = v.rd || 2, rl = v.reload > 0 ? reloadAt(gun, clamp(v.reload, 0, 1)*d, d) : null, dr = clamp(st.t/.5, 0, 1), dk = dr < 1 ? kf(small ? DRAW.small : DRAW.long, dr) : null, r = rl ? rl.tilt : [0,0,0,0,0,0], arc = sin(ads*PI);
   let hx = 0, hy = 0, hz = 0, hp = 0, hr = 0, bolt = rl ? rl.bolt : 0, L = rl ? rl.L : g.L0, R = {...g.R0, f:fmix(POSE.grip, POSE.pull, st.pull)}, bz = {k:0, back:0, up:0};
   if(gun === "nova" && !rl && st.shot < .75){ const t = st.shot, p = kf([[.27,0],[.36,1],[.42,1],[.54,0]], t)[0], w = kf([[.18,0],[.34,1],[.46,.7],[.66,0]], t)[0]; bolt = .095*p; L = {...L, p:add(L.p, [0,0,bolt])}; hp = .10*w; hr = -.10*w; hz = .018*p; hy = -.010*w; }
-  if(gun === "awp"){ if(rl) bz = rl.R || bz; else if(st.shot < 1.35 && st.n) bz = boltAt(st.shot-.33, .72); if(bz.k){ bolt = bz.back; hr = -.20*bz.k; hp = .05*bz.k+bz.back*.5; hx = -.01*bz.k; hz = bz.back*.25; R = mixHand({...g.R0}, boltHand(bz), bz.k); } }
-  if(!bolt && st.shot < .075 && gun !== "nova" && gun !== "awp") bolt = sin(st.shot/.075*PI)*(small ? .036 : .055); if(small && v.empty && !rl) bolt = .034; if(small && rl && v.empty0 && v.reload < TIMES(gun).bolt) bolt = max(bolt, .034);
+  if(kin(gun) === "awp"){ if(rl) bz = rl.R || bz; else if(st.shot < 1.35 && st.n) bz = boltAt(st.shot-.33, .72); if(bz.k){ bolt = bz.back; hr = -.20*bz.k; hp = .05*bz.k+bz.back*.5; hx = -.01*bz.k; hz = bz.back*.25; R = mixHand({...g.R0}, boltHand(bz), bz.k); } }
+  if(!bolt && st.shot < .075 && gun !== "nova" && kin(gun) !== "awp") bolt = sin(st.shot/.075*PI)*(small ? .036 : .055); if(small && v.empty && !rl) bolt = .034; if(small && rl && v.empty0 && v.reload < TIMES(gun).bolt) bolt = max(bolt, .034);
+  if(v.look > 0 && !rl){ const k = kf(LOOK, v.look), n = 1-ads; for(let i = 0; i < 6; i++) r[i] = k[i]*n; }
   const td = throwDip(v), D = dk || [0,0,0,0,0,0], q = 1-ads*.55;
   const m = M4.all(base, M4.move(mix(a[0]*near, 0, ads) + r[0] + D[0] + hx + ky*.02*e - td*.03, mix(a[1], -G.s, ads) + r[1] + D[1] + hy - arc*.012 + kp*.012*(small ? 1 : .6)*q - td*.13, mix(a[2], AT[gun] ?? -.30, ads) + r[2] + D[2] + hz + kz*.62*q), M4.rx(r[3] + D[3] + hp + kp*(small ? .78 : .52)*q - td*.5), M4.ry(-(r[4] + D[4]) + ky*.55*q), M4.rz(r[5] + D[5] + hr + kr*.34*q + arc*.07 - td*.25));
   /* the gun's own moving parts */
-  const B = blank(); if(rl && rl.mag) B.set(rl.hideMag ? M4.move(0, -9, 0) : rl.mag, 16); if(bolt || bz.up){ B.set(gun === "awp" ? M4.all(M4.move(.022, .053, bolt), M4.rz(bz.up*1.05), M4.move(-.022, -.053, 0)) : M4.move(0, 0, bolt), 32); }
+  const B = blank(); if(rl && rl.mag) B.set(rl.hideMag ? M4.move(0, -9, 0) : rl.mag, 16); if(bolt || bz.up){ B.set(kin(gun) === "awp" ? M4.all(M4.move(.022, .053, bolt), M4.rz(bz.up*1.05), M4.move(-.022, -.053, 0)) : M4.move(0, 0, bolt), 32); }
   out.push({kind:"gun", gun, m, B}); arm(M4.mul(m, place(R.p, R.q)), 1, R.f);
   if(td < .02) arm(M4.mul(m, place(L.p, L.q)), -1, L.f); if(rl && rl.shell) out.push({kind:"shell", m:M4.all(m, place(L.p, L.q), M4.move(-.020, -.045, -.150)), B:blank()}); toss(); return {out, g:m, e};
 
@@ -253,16 +259,17 @@ const stepLen = sp => .44 + sp*.128;                 // metres per step: longer 
 const REST = J.map(p => M4.move(-p[0], -p[1], -p[2]));
 
 /* ---------- what a soldier remembers from frame to frame, so nothing snaps ---------- */
-const A0 = () => ({leg:0, turn:0, turning:0, ph:Math.random(), go:0, vx:0, vz:0, dx:0, dz:-1, cr:0, sp:0, lean:0, side:0, gun:"", drawT:9, slashT:9, slash:0, throwT:9, wasKick:0, wasAir:false, air:0, dip:new Spring(150, 16), kick:new Spring(230, 20), flinch:new Spring(170, 15), work:0, ready:0, br:Math.random()*9, on:false});
+const A0 = () => ({leg:0, turn:0, turning:0, ph:Math.random(), go:0, vx:0, vz:0, dx:0, dz:-1, cr:0, sp:0, lean:0, side:0, gun:"", drawT:9, slashT:9, slash:0, throwT:9, wasKick:0, wasAir:false, air:0, dip:new Spring(150, 16), kick:new Spring(230, 20), flinch:new Spring(170, 15), work:0, ready:0, sl:0, br:Math.random()*9, on:false});
 function track(f, dt){
   const a = f.an || (f.an = A0()); if(!a.on){ a.on = true; a.leg = f.yaw; }
   const sp = f.alive ? f.speed||0 : 0, s = sin(f.yaw), c = cos(f.yaw), vr = c*(f.vx||0)+s*(f.vz||0), vf = s*(f.vx||0)-c*(f.vz||0), k = ease(11, dt); a.vx += (vr-a.vx)*k; a.vz += (-vf-a.vz)*k; a.sp += (sp-a.sp)*k; a.cr += ((f.crouch || f.prog > 0 ? 1 : 0)-a.cr)*ease(11, dt); a.br += dt;
-  const moving = a.sp > .35; a.go += ((moving ? 1 : 0)-a.go)*ease(moving ? 13 : 9, dt); if(moving){ const L = hypot(a.vx, a.vz) || 1; a.dx = a.vx/L; a.dz = a.vz/L; }
+  a.sl += ((f.slide && f.alive ? 1 : 0)-a.sl)*ease(f.slide ? 13 : 9, dt); if(f.slide && a.sp > .35){ const L = hypot(a.vx, a.vz) || 1; a.dx = a.vx/L; a.dz = a.vz/L; a.leg += wrap(f.yaw+Math.atan2(a.dx, -a.dz)-a.leg)*ease(14, dt); }
+  const moving = a.sp > .35 && !f.slide; a.go += ((moving ? 1 : 0)-a.go)*ease(moving ? 13 : 9, dt); if(moving){ const L = hypot(a.vx, a.vz) || 1; a.dx = a.vx/L; a.dz = a.vz/L; }
   /* hips turn toward where the legs are going; standing still, the feet stay planted until you've turned far enough */
   if(moving){ let th = Math.atan2(a.dx, -a.dz); a.rev = abs(th) > (a.rev ? 1.45 : 1.75); if(a.rev) th = wrap(th+PI); a.turn += wrap(f.yaw+clamp(th*.72, -1.05, 1.05)-a.leg)*0; a.leg += wrap(f.yaw+clamp(th*.72, -1.05, 1.05)-a.leg)*ease(10, dt); a.turning = 0; a.ph = (a.ph + dt*a.sp/(2*stepLen(a.sp)*(a.cr > .5 ? .8 : 1))) % 1; }
-  else{ const off = wrap(f.yaw+.30-a.leg); if(abs(off) > .85) a.turning = 1; if(a.turning){ a.leg += off*ease(7, dt); a.ph = (a.ph+dt*1.7) % 1; if(abs(off) < .06) a.turning = 0; } } a.shuf = (a.shuf||0)+((a.turning ? 1 : 0)-(a.shuf||0))*ease(12, dt);
+  else if(!f.slide){ const off = wrap(f.yaw+.30-a.leg); if(abs(off) > .85) a.turning = 1; if(a.turning){ a.leg += off*ease(7, dt); a.ph = (a.ph+dt*1.7) % 1; if(abs(off) < .06) a.turning = 0; } } a.shuf = (a.shuf||0)+((a.turning ? 1 : 0)-(a.shuf||0))*ease(12, dt);
   const ax = clamp((a.vx-(a.ox??a.vx))/max(dt, .004), -30, 30), az = clamp((a.vz-(a.oz??a.vz))/max(dt, .004), -30, 30); a.ox = a.vx; a.oz = a.vz; a.lean += (clamp(-az*.010, -.2, .2)-a.lean)*ease(6, dt); a.side += (clamp(ax*.008, -.16, .16)-a.side)*ease(6, dt);
-  if(a.gun !== f.gun){ if(a.gun) a.drawT = 0; a.gun = f.gun; } a.drawT += dt; a.slashT += dt; a.throwT += dt; if(f.kick > a.wasKick+.2){ if(f.gun === "knife"){ a.slashT = 0; a.slash ^= 1; } else a.kick.hit({nova:3, awp:3.2, deagle:2.4}[f.gun] || 1.1); a.ready = 1; } a.wasKick = f.kick; a.kick.step(dt); if(f.flinch){ a.flinch.hit(2.6*(Math.random() < .5 ? -1 : 1)); f.flinch = 0; } a.flinch.step(dt); a.ready = max(0, a.ready-dt*.35);
+  if(a.gun !== f.gun){ if(a.gun) a.drawT = 0; a.gun = f.gun; } a.drawT += dt; a.slashT += dt; a.throwT += dt; if(f.kick > a.wasKick+.2){ if(f.gun === "knife"){ a.slashT = 0; a.slash ^= 1; } else a.kick.hit({nova:3, awp:3.2, deagle:2.4, xm:2.4, ssg:2.6, mac10:.8}[f.gun] || 1.1); a.ready = 1; } a.wasKick = f.kick; a.kick.step(dt); if(f.flinch){ a.flinch.hit(2.6*(Math.random() < .5 ? -1 : 1)); f.flinch = 0; } a.flinch.step(dt); a.ready = max(0, a.ready-dt*.35);
   if(a.wasAir && !f.air) a.dip.hit(-1.7); a.wasAir = f.air; a.air += ((f.air && f.alive ? 1 : 0)-a.air)*ease(f.air ? 12 : 16, dt); a.dip.step(dt); a.work += ((f.prog > 0 ? 1 : 0)-a.work)*ease(8, dt); return a;
 }
 /* one foot through a step: on the ground it moves back exactly as fast as the body goes forward, so it never slides */
@@ -275,20 +282,20 @@ function foot(ph, sp, cr){
 function soldier(p){
   if(p.rag) return ragPose(p);
   const a = p.an || STILL(p), B = new Float32Array(16*NB), cr = smooth(a.cr), go = a.go, sp = a.sp, run = smooth((sp-2.2)/2.6)*go, ph = a.ph, W2 = cos(4*PI*(ph+.06)), r = -wrap(a.leg-p.yaw), knife = p.gun === "knife", g = GRIPS[p.gun] || GRIPS.glock, small = !!g.small, G = GUNS[p.gun], wk = a.work, pit = clamp(p.pitch, -1.1, 1.1);
-  const sway = sin(2*PI*ph)*go, hipY = mix(.942, .50, cr) - .014*run + W2*mix(.012, .024, run)*go*(1-cr*.5) + a.dip.x*.055 - a.air*.0 + sin(a.br*1.6)*.0025, lean = .05 + run*.13*(-a.dz > 0 ? 1 : -.4) + cr*.30 + a.lean + wk*.25;
-  const hips = M4.all(M4.move(sway*.012 + a.side*.10, hipY, cr*.06 + wk*.02), M4.ry(r), M4.rz(-sway*.045*(1-cr*.5) - a.side*.4), M4.rx(-lean*.42)); B.set(hips, 0);
-  const bl = small || knife ? .16 : .42, waistP = M4.at(hips, 0, .11, 0), waist = M4.all(M4.move(...waistP), M4.ry(r*.52 - bl*.4 - sin(2*PI*ph)*.05*go), M4.rz(-a.side*.6), M4.rx(-lean*.8 + pit*.18)); B.set(waist, 16);
-  const chP = M4.at(waist, 0, .14, 0), chest = M4.all(M4.move(...chP), M4.ry(-bl + a.flinch.x*.10 + sin(2*PI*ph)*.035*go), M4.rz(a.flinch.x*.06), M4.rx(-lean + pit*.42 - .03 + sin(a.br*1.6)*.008 + a.kick.x*.05)); B.set(chest, 32);
-  const nk = M4.at(chest, 0, .305, 0), head = M4.all(M4.move(...nk), M4.ry(small || knife ? 0 : -.10), M4.rz(small || knife ? 0 : -.13*(1-wk)), M4.rx(pit*.86 - .02 - wk*.35 - a.dip.x*.04)); B.set(head, 48);
+  const sway = sin(2*PI*ph)*go, sl = a.sl||0, hipY = mix(mix(.942, .50, cr), .30, sl) - .014*run + W2*mix(.012, .024, run)*go*(1-cr*.5) + a.dip.x*.055 - a.air*.0 + sin(a.br*1.6)*.0025, lean = mix(.05 + run*.13*(-a.dz > 0 ? 1 : -.4) + cr*.30 + a.lean + wk*.25, -.30, sl);
+  const ln = p.ln||0, hips = M4.all(M4.move(sway*.012 + a.side*.10 + ln*.20, hipY, cr*.06 + wk*.02), M4.ry(r), M4.rz(-sway*.045*(1-cr*.5) - a.side*.4), M4.rx(-lean*.42)); B.set(hips, 0);
+  const bl = small || knife ? .16 : .42, waistP = M4.at(hips, 0, .11, 0), waist = M4.all(M4.move(...waistP), M4.ry(r*.52 - bl*.4 - sin(2*PI*ph)*.05*go), M4.rz(-a.side*.6 - ln*.35), M4.rx(-lean*.8 + pit*.18)); B.set(waist, 16);
+  const chP = M4.at(waist, 0, .14, 0), chest = M4.all(M4.move(...chP), M4.ry(-bl + a.flinch.x*.10 + sin(2*PI*ph)*.035*go), M4.rz(a.flinch.x*.06 - ln*.60), M4.rx(-lean + pit*.42 - .03 + sin(a.br*1.6)*.008 + a.kick.x*.05)); B.set(chest, 32);
+  const nk = M4.at(chest, 0, .305, 0), head = M4.all(M4.move(...nk), M4.ry(small || knife ? 0 : -.10), M4.rz((small || knife ? 0 : -.13*(1-wk)) - ln*.30), M4.rx(pit*.86 - .02 - wk*.35 - a.dip.x*.04)); B.set(head, 48);
 
   /* ---------- the gun, held to the shoulder and aimed from there ---------- */
   const t = p.reload > 0 ? reloadAt(p.gun, p.reload*(p.rd||2), p.rd||2) : null, dr = a.drawT < .5 ? kf(small ? DRAW.small : DRAW.long, a.drawT/.5) : [0,0,0,0,0,0], tl = t ? t.tilt : [0,0,0,0,0,0], eye = nk[1]+.135, th = a.throwT < .62 ? a.throwT/.62 : -1, td = th >= 0 ? sin(min(1, th*1.1)*PI) : 0;
   let gun, HR, HL, magM = null, bolt = 0;
   if(knife){
-    const k = a.slashT < .5 ? kf(KCUT[a.slash], a.slashT/.5) : KIDLE; gun = M4.all(M4.move(.03, eye-.14, .0), M4.rx(pit*.7), M4.move(k[0]*1.15, k[1]*.95-.03+sway*.02, k[2]*1.02), M4.ry(-k[3]), M4.rx(k[4]), M4.rz(k[5])); HR = M4.mul(gun, KNIFE_H); HL = M4.all(M4.move(-.20, hipY+.33-sway*.03, -.30), M4.ry(-.5), M4.rx(.5), M4.rz(.8));
+    const k = a.slashT < .5 ? kf(KCUT[a.slash], a.slashT/.5) : KIDLE; gun = M4.all(M4.move(.03+ln*.42, eye-.14, .0), M4.rx(pit*.7), M4.move(k[0]*1.15, k[1]*.95-.03+sway*.02, k[2]*1.02), M4.ry(-k[3]), M4.rx(k[4]), M4.rz(k[5])); HR = M4.mul(gun, KNIFE_H); HL = M4.all(M4.move(-.20, hipY+.33-sway*.03, -.30), M4.ry(-.5), M4.rx(.5), M4.rz(.8));
   }else{
-    const pv = [small ? .02 : .085, eye-(small ? .11 : .125)-run*.01, small ? -.02 : -.02], off = small ? [0,0,-.455] : [0,-.02,-.315], low = (1-a.ready)*run*.12;
-    gun = M4.all(M4.move(...pv), M4.rx(pit - low), M4.move(off[0]+tl[0]*1.2+dr[0]*.6+W2*0, off[1]+tl[1]+dr[1]*.6-a.dip.x*-.012+W2*.006*go-wk*.18-td*.06, off[2]+tl[2]*.5+dr[2]*.4+a.kick.x*.10+wk*.05), M4.rx(tl[3]*.8+dr[3]*.6+a.kick.x*(small ? .30 : .10)-wk*.7-td*.35), M4.ry(-tl[4]-dr[4]*.5), M4.rz(tl[5]*.8+dr[5]*.5+sin(2*PI*ph)*.02*go));
+    const pv = [(small ? .02 : .085) + ln*.42, eye-(small ? .11 : .125)-run*.01, small ? -.02 : -.02], off = small ? [0,0,-.455] : [0,-.02,-.315], low = (1-a.ready)*run*.12;
+    gun = M4.all(M4.move(...pv), M4.rz(-ln*.25), M4.rx(pit - low), M4.move(off[0]+tl[0]*1.2+dr[0]*.6+W2*0, off[1]+tl[1]+dr[1]*.6-a.dip.x*-.012+W2*.006*go-wk*.18-td*.06, off[2]+tl[2]*.5+dr[2]*.4+a.kick.x*.10+wk*.05), M4.rx(tl[3]*.8+dr[3]*.6+a.kick.x*(small ? .30 : .10)-wk*.7-td*.35), M4.ry(-tl[4]-dr[4]*.5), M4.rz(tl[5]*.8+dr[5]*.5+sin(2*PI*ph)*.02*go));
     const L = t ? t.L : g.L0; HR = M4.mul(gun, g.R); HL = M4.mul(gun, place(L.p, L.q)); if(t){ magM = t.hideMag ? M4.move(0, -9, 0) : t.mag; bolt = t.bolt; }
   }
   if(wk > .02){ const q = a.br*2.6; HL = blend(HL, M4.all(M4.move(-.10+sin(q)*.02, .30, -.46+cos(q*.8)*.02), M4.ry(-.2), M4.rx(-.75), M4.rz(.3)), smooth(wk)); HR = blend(HR, M4.all(M4.move(.11+cos(q*1.2)*.015, .31+max(0, sin(q*2))*.03, -.45), M4.ry(.2), M4.rx(-.75), M4.rz(-.3)), smooth(wk)); }
@@ -303,6 +310,7 @@ function soldier(p){
     const q = foot(ph + (s > 0 ? 0 : .5), sp, a.cr), hp = M4.at(hips, .098*s, -.025, 0), stance = M4.at(legM, (.105+cr*.035)*s, 0, (s > 0 ? .085 : -.095)*(1+cr*.9)), width = M4.at(legM, (.075+cr*.05)*s, 0, 0), sh = a.shuf*(1-go), sq = foot(ph+(s > 0 ? 0 : .5), 1, 0);
     let x = mix(stance[0], width[0]+dir[0]*q.z, go), z = mix(stance[2], width[2]+dir[2]*q.z + .02, go), y = .085 + mix(sh*max(0, sq.y)*.8 + (s > 0 ? kneel*.055 : 0), q.y, go), pt = mix(s > 0 ? -kneel*.65 : 0, a.rev ? -q.p*.5 : q.p, go);
     if(a.air > .01){ const k = a.air, up = M4.at(legM, .10*s, 0, s > 0 ? .16 : -.06); x = mix(x, up[0], k); z = mix(z, up[2], k); y = mix(y, hipY-(s > 0 ? .60 : .52), k); pt = mix(pt, -.45, k); }
+    if(sl > .01){ const e = M4.at(legM, (s > 0 ? .10 : .13)*s, 0, s > 0 ? -.80 : -.36); x = mix(x, e[0], sl); z = mix(z, e[2], sl); y = mix(y, s > 0 ? .11 : .085, sl); pt = mix(pt, s > 0 ? .75 : .05, sl); }   // sliding: one leg out in front, the other tucked
     const ank = [x, y+max(0, -pt)*.05, z], kn = bend(hp, ank, TH, SHN, norm(add(fwd, [legM[0]*s, 0, legM[2]*s], .16+cr*.35))), d = hypot(...sub(ank, kn)), at = d > SHN*1.02 ? add(kn, norm(sub(ank, kn)), SHN) : ank;
     B.set(limb(hp, sub(kn, hp), fwd), i*16); B.set(limb(kn, sub(at, kn), fwd), i*16+16); B.set(M4.all(M4.move(...at), M4.ry(r - .12*s), M4.rx(pt)), i*16+32);
   }
@@ -311,7 +319,7 @@ function soldier(p){
 }
 const blend = (a, b, k) => place(mix3(org(a), org(b), k), qmix(quat(a), quat(b), k));
 const skin = B => { const o = new Float32Array(16*NB); for(let i = 0; i < 16; i++) o.set(M4.mul(B.subarray(i*16, i*16+16), REST[i]), i*16); return o; };
-const STILL = p => Object.assign(A0(), {leg:p.yaw+.30, cr:p.crouch||0, br:0, ph:(p.walk||0)/(2*PI), sp:p.speed||0, go:p.speed ? 1 : 0, vz:-1, dz:-1, work:p.work||0, slashT:p.slashT ?? 9, slash:p.slash||0, throwT:p.throwT ?? 9, air:p.air ? 1 : 0});
+const STILL = p => Object.assign(A0(), {leg:p.yaw+.30, cr:p.crouch||0, br:0, ph:(p.walk||0)/(2*PI), sp:p.speed||0, go:p.speed ? 1 : 0, vz:-1, dz:-1, work:p.work||0, slashT:p.slashT ?? 9, slash:p.slash||0, throwT:p.throwT ?? 9, air:p.air ? 1 : 0, sl:p.slide ? 1 : 0});
 
 /* ======================================================================
    FALLING: when someone's out, their body goes loose. Points joined by sticks, starting from the pose they were in.
@@ -326,16 +334,18 @@ function fall(p, vel, push, world){
 }
 function ragStep(r, dt){
   if(r.still > .35 || r.t > 4) return; r.t += dt; r.acc = min(.05, r.acc+dt); const H = 1/120, P = r.P, Q = r.Q, w = r.world;
-  if(!r.floorAt || r.t-r.floorAt > .06){ r.floorAt = r.t; r.fl = P.map(q => { const d = w ? w.ray(q[0], q[1]+.25, q[2], 0, -1, 0, 6) : q[1]+.25; return d < 6 ? q[1]+.25-d : 0; }); }
+  if(!r.floorAt || r.t-r.floorAt > .06){ r.floorAt = r.t; /* the floor under every part. A part that slipped into a wall or crate has no floor of its own: it uses the hips' one. The floor is never above the part, or it would be thrown into the air */
+    const under = (q, up) => { const y = q[1]+up; if(!w) return 0; if(w.solid(q[0], y, q[2])) return null; const d = w.ray(q[0], y, q[2], 0, -1, 0, 8); return d < 8 ? y-d : 0; };
+    r.base = under(P[0], .05) ?? r.base ?? r.p.y; r.fl = P.map((q, i) => min(under(q, .05) ?? r.base, max(r.base, q[1]-RAD[i]))); }
   let moved = 0; while(r.acc >= H){ r.acc -= H;
-    for(let i = 0; i < 15; i++){ const p = P[i], q = Q[i], v = sub(p, q), g = p[1]-RAD[i] < r.fl[i]+.012, f = g ? .80 : .994; Q[i] = p; const n = [p[0]+v[0]*f, p[1]+v[1]*.996-13*H*H, p[2]+v[2]*f];
+    for(let i = 0; i < 15; i++){ const p = P[i], q = Q[i], v = sub(p, q), hv = hypot(v[0], v[2]), top = 7*H; if(hv > top){ v[0] *= top/hv; v[2] *= top/hv; } v[1] = min(v[1], 1.6*H); const g = p[1]-RAD[i] < r.fl[i]+.012, f = g ? .80 : .994; Q[i] = p; const n = [p[0]+v[0]*f, p[1]+v[1]*.996-13*H*H, p[2]+v[2]*f];
       if(w && hypot(v[0], v[2]) > .0004 && w.touching(n[0], max(n[1]-.04, r.fl[i]+.10), n[2], RAD[i]*.7, .08).length){ n[0] = p[0]; n[2] = p[2]; Q[i] = [p[0], Q[i][1], p[2]]; } P[i] = n; moved = max(moved, hypot(...v)/H); }
     for(let it = 0; it < 7; it++){
       for(const [a, b, L] of r.sticks){ const d = sub(P[b], P[a]), l = hypot(...d) || .001, k = (l-L)/l*.5; P[a] = add(P[a], d, k); P[b] = add(P[b], d, -k); }
       const apart = (a, b, m, s = .5) => { const d = sub(P[b], P[a]), l = hypot(...d) || .001; if(l < m){ const k = (l-m)/l*.5*s; P[a] = add(P[a], d, k); P[b] = add(P[b], d, -k); } }; apart(11, 12, .17); apart(13, 14, .16); apart(9, 13, .42); apart(10, 14, .42); apart(3, 7, .26); apart(4, 8, .26); apart(2, 0, .60); apart(2, 3, .235, 1); apart(2, 4, .235, 1); apart(7, 0, .20); apart(8, 0, .20); apart(11, 1, .42); apart(12, 1, .42);
       /* knees only bend forward, elbows only back */
       const x = norm(sub(P[9], P[10])), up = norm(sub(P[1], P[0])), front = norm(cross(up, x)); for(const [a, b, c, s] of [[9, 11, 13, 1], [10, 12, 14, 1], [3, 5, 7, -1], [4, 6, 8, -1]]){ const mid = mix3(P[a], P[c], .5), k = dot(sub(P[b], mid), front)*s; if(k < .015){ const m = (.015-k)*s*.4; P[b] = add(P[b], front, m); P[a] = add(P[a], front, -m*.4); P[c] = add(P[c], front, -m*.4); } }
-      for(let i = 0; i < 15; i++) if(P[i][1] < r.fl[i]+RAD[i]) P[i] = [P[i][0], r.fl[i]+RAD[i], P[i][2]];
+      for(let i = 0; i < 15; i++) if(P[i][1] < r.fl[i]+RAD[i]){ P[i] = [P[i][0], r.fl[i]+RAD[i], P[i][2]]; Q[i] = [Q[i][0], P[i][1], Q[i][2]]; }   // landing takes the speed out of it
     } }
   if(moved < .28 && r.t > .5) r.still += dt; else r.still = 0; r.cache = null;
 }
