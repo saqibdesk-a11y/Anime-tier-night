@@ -134,6 +134,28 @@
     "Drop in as a round badge with your anime avatar or any country's flag. Loot weapons, stay inside the shrinking zone, and be the last circle standing.": "ادخل كدائرة بصورتك الأنمي أو علم أي بلد. اجمع الأسلحة، ابقَ داخل المنطقة التي تضيق، وكن آخر دائرة صامدة.",
     "Your circle": "دائرتك",
     /* Last Fuse */
+    "How good the bots are": "مستوى البوتات",
+    "Bots are off, so you need at least two players.": "البوتات متوقفة، لذا تحتاج إلى لاعبين اثنين على الأقل.",
+    "Bots are off, so each team needs at least one player.": "البوتات متوقفة، لذا يحتاج كل فريق إلى لاعب واحد على الأقل.",
+    "Everyone on the other team left": "غادر كل لاعبي الفريق الآخر",
+    "Everyone else left": "غادر الجميع",
+    "Join the match": "انضم إلى المباراة",
+    "On": "تشغيل",
+    "Your fighter": "مقاتلك",
+    "Someone new each match": "مقاتل جديد في كل مباراة",
+    "Surprise me": "فاجئني",
+    "Storm fighter": "مقاتل العاصفة",
+    "Calm chemist": "كيميائية هادئة",
+    "Thief of the night": "لصة الليل",
+    "Quiet swordsman": "سيّاف صامت",
+    "Kind student": "طالب لطيف",
+    "Sleepy mage": "ساحرة نعسانة",
+    "Trooper": "جندي",
+    "Classic soldier": "الجندي المعتاد",
+    "How you like to play": "كيف تحب أن تلعب",
+    "Relaxed": "مريح",
+    "Steadier gun, a bit more health, and aim help on phones and controllers.": "سلاح أثبت وصحة أكثر قليلاً ومساعدة في التصويب على الهاتف ويد التحكم.",
+    "Full recoil. Stop moving before you shoot.": "ارتداد كامل. توقف عن الحركة قبل أن تطلق.",
     "3D sound for headphones": "صوت ثلاثي الأبعاد لسماعات الرأس",
     "A 3D shooter for you and up to 13 friends. Five ways to play, nine maps, and bots fill the empty spots.": "لعبة تصويب ثلاثية الأبعاد لك ولما يصل إلى 13 صديقاً. خمس طرق للعب وتسع خرائط، والبوتات تملأ الأماكن الفارغة.",
     "Reset all": "إعادة الكل",
@@ -2567,14 +2589,16 @@
   }
 
   /* ---------- Site Version, Silent Auto-Update & Major-Release "What's New" Popup ---------- */
-  const APP_VERSION = window.__AGN_VER__ || "3.5.0";
-  const CHANGELOG_VER = "3.5"; // Only bump for major feature drops — silent hotfixes never spam What's New!
+  const APP_VERSION = window.__AGN_VER__ || "3.6.0";
+  const CHANGELOG_VER = "3.6"; // Only bump for major feature drops — silent hotfixes never spam What's New!
   const CHANGELOG = {
     version: APP_VERSION,
     en: {
       title: "What's New in Game Night",
       cta: "Let's play",
       items: [
+        ["🧑‍🎤", "Six anime fighters", "Raiko, Mio, Vesper, Genta, Toma and Liora join Last Fuse. Pick yours in the lobby, or let the game surprise you."],
+        ["⚖️", "Relaxed or Classic", "Choose how you like to play. Relaxed has a steadier gun, a bit more health and aim help. Classic has stronger recoil, and you need to stop before you shoot."],
         ["🎯", "Four new ways to play Last Fuse", "Deathmatch, snipers only, shotguns only and a gun race. Knocked out? You're back in 3 seconds. Play in teams or everyone for themselves."],
         ["🔫", "Six new guns, two new maps", "Frost Peak is made for long shots, Night Bathhouse for close ones. The shop is new too, and the money is fairer after a lost round."],
         ["🎧", "Hear the bomb, don't read about it", "Planting and defusing now have their own sounds, so listen for where they come from. Every gun, step and hit sounds new."],
@@ -2600,6 +2624,8 @@
       title: "جديد ليلة ألعاب الأنمي",
       cta: "لنلعب",
       items: [
+        ["🧑‍🎤", "ستة مقاتلين بأسلوب الأنمي", "ينضم Raiko وMio وVesper وGenta وToma وLiora إلى Last Fuse. اختر مقاتلك في غرفة الانتظار أو دع اللعبة تفاجئك."],
+        ["⚖️", "مريح أو كلاسيكي", "اختر كيف تحب أن تلعب. المريح: سلاح أثبت وصحة أكثر قليلاً ومساعدة في التصويب. الكلاسيكي: ارتداد أقوى، وعليك أن تتوقف قبل أن تطلق."],
         ["🎯", "أربع طرق جديدة للعب Last Fuse", "قتال مفتوح، وقنّاصات فقط، وبنادق خرطوش فقط، وسباق أسلحة. إن خرجت تعود بعد 3 ثوانٍ. العبوا فرقاً أو كل لاعب لنفسه."],
         ["🔫", "ستة أسلحة جديدة وخريطتان", "قمة الصقيع للطلقات البعيدة، وحمّام الليل للقتال القريب. المتجر جديد أيضاً، والمال أكثر عدلاً بعد خسارة الجولة."],
         ["🎧", "اسمع القنبلة ولا تقرأ عنها", "للزرع والتفكيك الآن أصوات خاصة، فأنصت لتعرف مصدرها. وكل سلاح وخطوة وإصابة بصوت جديد."],

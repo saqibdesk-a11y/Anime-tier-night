@@ -25,6 +25,7 @@ HOST_ACTIONS = {"settings", "start", "playagain", "tolobby", "kick", "shuffle"}
 STEP = 1 / 20
 MAX_LIVE = 40         # live connections per match
 AWAY_SEC = 6          # no word from a player this long: a bot plays for them until they're back
+GONE_SEC = 15         # the same with bots off: they leave the field until they're back
 IDLE_END_SEC = 45     # nobody sent anything this long: the match ends
 SIZES = (1, 2, 3, 4, 5, 6, 7)   # fighters per team
 MAPS = (*fuse_maps.MAPS, "mix")
@@ -48,6 +49,7 @@ def create(room, b):
         "mode": "bomb",       # one of fuse_sim.MODES
         "solo": False,        # everyone for themselves, where the mode allows it
         "length": "normal",   # short | normal | long
+        "bots": True,         # bots fill the empty spots
         "skill": "normal",    # how good the bots are
         "teams": {},          # pid -> 0 (Blue) | 1 (Orange)
         "wins": {},
@@ -77,17 +79,30 @@ def player_action(room, action, b, pid):
                 raise Refuse("That team is full.", 409)
             room["teams"][pid] = t
         return True
+    if action == "me":     # how you like to play, and who you play as. Counts from your next match
+        p = room["players"][pid]
+        if isinstance(b.get("easy"), bool):
+            p["easy"] = b["easy"]
+        if b.get("who") in ("", "trooper", *S.WHO):
+            p["who"] = b["who"]
+        return True
     if action == "hopin":   # arrived mid-match: take over a bot when the next round starts
         rt, m = RT.get(room["code"]), room.get("match")
         if room.get("phase") != "playing" or not (rt or room.get("remote")) or not m or pid in m["humans"]:
             raise Refuse("There's no match to join right now.", 409)
-        if len(m["humans"]) >= (sum(1 for f in rt["g"].fighters) if rt else room["remote"]["spec"]["size"] * 2):
+        if len(m["humans"]) >= (2 * SIZES[-1] if m.get("bots") is False else sum(1 for f in rt["g"].fighters) if rt else room["remote"]["spec"]["size"] * 2):
             raise Refuse("Every spot is taken. You can watch until the next match.", 409)
         m["humans"].append(pid)
         if rt:
-            rt["g"].joins.append((pid, room["players"][pid]["name"]))
+            rt["g"].joins.append(_joiner(room, pid))
+            rt["heard"][pid] = time.time() + 150   # their page only starts sending once they have a place
         return True
     raise Refuse("Unknown action.")
+
+
+def _joiner(room, pid):
+    p = room["players"][pid]
+    return pid, p["name"], bool(p.get("easy")), p.get("who") if p.get("who") in ("trooper", *S.WHO) else ""
 
 
 def _dump(obj):
@@ -115,7 +130,14 @@ def _start(room):
             t = 1 - t
         teams[t].append(pid)
         room["teams"][pid] = t
-    size = max(int(room.get("size") or 5), len(teams[0]), len(teams[1]))
+    bots = room.get("bots") is not False
+    if not bots:
+        if room.get("mode") == "race" or room.get("solo") and room.get("mode") not in (None, "bomb"):
+            if len(people) < 2:
+                raise Refuse("Bots are off, so you need at least two players.", 409)
+        elif not teams[0] or not teams[1]:
+            raise Refuse("Bots are off, so each team needs at least one player.", 409)
+    size = max(int(room.get("size") or 5) if bots else 1, len(teams[0]), len(teams[1]))
     room["round"] = room.get("round", 0) + 1
     pick = room.get("map")
     mode = room.get("mode") if room.get("mode") in S.MODES else "bomb"
@@ -123,9 +145,9 @@ def _start(room):
     if pick not in fuse_maps.MAPS or mode == "bomb" and not fuse_maps.MAPS[pick]["sites"]:
         pick = fit[(room["round"] - 1) % len(fit)]
     mid = rid(6)
-    spec = {"map": pick, "length": room.get("length") or "normal", "skill": room.get("skill") or "normal", "size": size, "mode": mode, "solo": bool(room.get("solo")),
-            "people": [{"pid": p, "name": room["players"][p]["name"], "team": t} for t in (0, 1) for p in teams[t]]}
-    room["match"] = {"id": mid, "map": pick, "mode": mode, "humans": teams[0] + teams[1], "started": time.time()}
+    spec = {"map": pick, "length": room.get("length") or "normal", "skill": room.get("skill") or "normal", "size": size, "mode": mode, "solo": bool(room.get("solo")), "bots": bots,
+            "people": [{"pid": p, "name": room["players"][p]["name"], "team": t, "easy": bool(room["players"][p].get("easy")), "who": room["players"][p].get("who") or ""} for t in (0, 1) for p in teams[t]]}
+    room["match"] = {"id": mid, "map": pick, "mode": mode, "bots": bots, "humans": teams[0] + teams[1], "started": time.time()}
     room["phase"], room["last"] = "playing", None
     _stop(room["code"])
     if not regions.send(room, spec):
@@ -135,7 +157,7 @@ def _start(room):
 def begin(room, spec):
     """Starts the match on this server. The room already says which match it is."""
     mid, people = room["match"]["id"], [p["pid"] for p in spec["people"]]
-    g = S.new_game(mid, spec["map"], spec["length"], spec["skill"], spec["people"], spec["size"], spec.get("mode") or "bomb", bool(spec.get("solo")))
+    g = S.new_game(mid, spec["map"], spec["length"], spec["skill"], spec["people"], spec["size"], spec.get("mode") or "bomb", bool(spec.get("solo")), spec.get("bots") is not False)
     _stop(room["code"])
     now = time.time()
     rt = {"m": mid, "g": g, "stop": False, "inputs": {}, "orders": {}, "heard": {p: now + 12 for p in people}, "lastIn": now,
@@ -154,7 +176,8 @@ def sync(room, rt, players, humans):
     for p in humans:
         if p not in room["match"]["humans"] and p in room["players"]:
             room["match"]["humans"].append(p)
-            rt["g"].joins.append((p, room["players"][p]["name"]))
+            rt["g"].joins.append(_joiner(room, p))
+            rt["heard"][p] = time.time() + 150   # their page only starts sending once they have a place
 
 
 def _pack(rt):
@@ -201,8 +224,14 @@ def _apply_inputs(rt):
     for f in g.fighters:
         if not f.pid:
             continue
-        away = now - rt["heard"].get(f.pid, 0) > AWAY_SEC
-        if away != (f.bot is not None):   # lost their connection (or closed the page): a bot fills in
+        away = now - rt["heard"].get(f.pid, 0) > (AWAY_SEC if g.bots else GONE_SEC)
+        if not g.bots and away != f.away:
+            f.away = away
+            if away:
+                S.step_out(g, f)
+            else:
+                f.back, f.fix = g.t, f.fix + 1
+        if g.bots and away != (f.bot is not None):   # lost their connection (or closed the page): a bot fills in
             f.bot = {} if away else None
             f.away = away
             if away and g.mode == "bomb" and g.phase != "freeze" and f.team != g.att:
@@ -283,8 +312,9 @@ def host_action(room, action, b):
         for key, allowed in (("map", MAPS), ("length", tuple(S.LENGTHS)), ("skill", tuple(S.SKILL)), ("size", SIZES), ("mode", tuple(S.MODES))):
             if b.get(key) in allowed:
                 room[key] = b[key]
-        if isinstance(b.get("solo"), bool):
-            room["solo"] = b["solo"]
+        for key in ("solo", "bots"):
+            if isinstance(b.get(key), bool):
+                room[key] = b[key]
         if room.get("mode", "bomb") == "bomb" and room["map"] in fuse_maps.MAPS and not fuse_maps.MAPS[room["map"]]["sites"]:
             room["map"] = "mix"   # a map without bomb sites
         regions.choose(room, b)

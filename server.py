@@ -51,7 +51,7 @@ GAMES = {
 }  # every game module has the same hooks
 
 PORT = int(os.environ.get("PORT", "8000"))
-APP_VERSION = "3.5.0"
+APP_VERSION = "3.6.0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(HERE, "rooms.json")
 TIERS = ["S", "A", "B", "C", "D", "F"]
@@ -2021,6 +2021,7 @@ STATIC = {  # files the pages load: cached with ETag + gzip for instant zero-rel
     "/flags.js": ("text/javascript; charset=utf-8", "no-cache"),
     "/fuse3d.js": ("text/javascript; charset=utf-8", "no-cache"),
     "/fuseanim.js": ("text/javascript; charset=utf-8", "no-cache"),
+    "/fusechars.js": ("text/javascript; charset=utf-8", "no-cache"),
     "/fuseinput.js": ("text/javascript; charset=utf-8", "no-cache"),
     "/fusesound.js": ("text/javascript; charset=utf-8", "no-cache"),
     "/ping.js": ("text/javascript; charset=utf-8", "no-cache"),

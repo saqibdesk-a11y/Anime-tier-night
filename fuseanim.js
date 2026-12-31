@@ -64,12 +64,12 @@ function digit(b, r, l, k, glove, tip){
   for(let i = 0; i < 3; i++){ const a = r*(1-i*.085), c = r*(1-(i+1)*.085), L = l[i], p = i === 2 && tip ? glove : glove; b.bone = 0;
     loft(b, i < 2 ? [[0,0,a*.7,a*.62,a*.6,k+i,null,0,p],[0,0,a*.25,a*.96,a*.93,k+i],[0,0,-L*.3,a*.97,a*.95,k+i],[0,.0006,-L*.72,c*.96,c*.95,k+i],[0,0,-L,c*1.0,c*.97,k+i],[0,0,-L-c*.55,c*.72,c*.7,k+i]] : [[0,0,a*.7,a*.62,a*.6,k+i,null,0,p],[0,0,a*.25,a*.97,a*.94,k+i],[0,-.0004,-L*.45,a*.95,a*.9,k+i],[0,-.0008,-L*.78,a*.82,a*.74,k+i],[0,-.0012,-L*.95,a*.52,a*.46,k+i],[0,-.0014,-L,a*.2,a*.18,k+i]], {axis:"z", n:10, sq:2.2}); }
 }
-function handShape(b, s, k0, glove = GLOVE){   // palm and fingers; k0 = where bone 2 sits in this mesh
+function handShape(b, s, k0, glove = GLOVE, bare = false){   // palm and fingers; k0 = where bone 2 sits in this mesh
   const g = glove; b.bone = k0;
   loft(b, [[0,-.001,.014,.0255,.0185,k0,null,0,g],[0,-.001,-.004,.0290,.0180,k0],[-.001*s,-.002,-.028,.0365,.0175,k0],[-.001*s,-.0015,-.058,.0415,.0160,k0],[0,.0,-.084,.0418,.0140,k0],[0,.0,-.0985,.0370,.0110,k0],[0,-.001,-.1045,.0280,.0070,k0]], {axis:"z", n:18, sq:3.0});
   b.on(k0); b.look = g; b.ball(-.0215*s,-.0115,-.036,.0165,.0115,.0270).ball(.021*s,-.0105,-.034,.0135,.0095,.0290);
   /* knuckle guard, back plate and strap */
-  b.look = PAD; FING.forEach(q => b.ball(q.x*s, .0085, q.z+.002, .0092, .0068, .0098)); b.box(.001*s,.0148,-.052,.050,.0055,.034,.0026); b.look = WEB; b.box(0,-.001,-.002,.0610,.0400,.020,.0085); b.look = INK; b.box(.006*s,.0185,-.002,.022,.0045,.017,.0015);
+  if(!bare) b.look = PAD; FING.forEach(q => b.ball(q.x*s, .0085, q.z+.002, .0092, .0068, .0098)); b.box(.001*s,.0148,-.052,.050,.0055,.034,.0026); b.look = WEB; b.box(0,-.001,-.002,.0610,.0400,.020,.0085); b.look = INK; b.box(.006*s,.0185,-.002,.022,.0045,.017,.0015);
   FING.forEach((q, i) => digit(b, q.r, q.l, k0+1+i*3, g, PAD)); digit(b, THUMB.r, THUMB.l, k0+13, g, PAD);
 }
 /* your own arm: a sleeve that bends at the elbow, a cuff and a hand */
@@ -262,7 +262,7 @@ const REST = J.map(p => M4.move(-p[0], -p[1], -p[2]));
 const A0 = () => ({leg:0, turn:0, turning:0, ph:Math.random(), go:0, vx:0, vz:0, dx:0, dz:-1, cr:0, sp:0, lean:0, side:0, gun:"", drawT:9, slashT:9, slash:0, throwT:9, wasKick:0, wasAir:false, air:0, dip:new Spring(150, 16), kick:new Spring(230, 20), flinch:new Spring(170, 15), work:0, ready:0, sl:0, br:Math.random()*9, on:false});
 function track(f, dt){
   const a = f.an || (f.an = A0()); if(!a.on){ a.on = true; a.leg = f.yaw; }
-  const sp = f.alive ? f.speed||0 : 0, s = sin(f.yaw), c = cos(f.yaw), vr = c*(f.vx||0)+s*(f.vz||0), vf = s*(f.vx||0)-c*(f.vz||0), k = ease(11, dt); a.vx += (vr-a.vx)*k; a.vz += (-vf-a.vz)*k; a.sp += (sp-a.sp)*k; a.cr += ((f.crouch || f.prog > 0 ? 1 : 0)-a.cr)*ease(11, dt); a.br += dt;
+  const sp = f.alive ? f.speed||0 : 0, s = sin(f.yaw), c = cos(f.yaw), vr = c*(f.vx||0)+s*(f.vz||0), vf = s*(f.vx||0)-c*(f.vz||0), k = ease(11, dt); a.vx += (vr-a.vx)*k; a.vz += (-vf-a.vz)*k; a.sp += (sp-a.sp)*k; if(!a.sc) a.sc = [[0,0],[0,0],[0,0]]; for(let i = 0; i < 3; i++){ const q = ease(9-i*2.6, dt), v = i ? a.sc[i-1] : [a.vx, a.vz]; a.sc[i][0] += (v[0]-a.sc[i][0])*q; a.sc[i][1] += (v[1]-a.sc[i][1])*q; } a.cr += ((f.crouch || f.prog > 0 ? 1 : 0)-a.cr)*ease(11, dt); a.br += dt;
   a.sl += ((f.slide && f.alive ? 1 : 0)-a.sl)*ease(f.slide ? 13 : 9, dt); if(f.slide && a.sp > .35){ const L = hypot(a.vx, a.vz) || 1; a.dx = a.vx/L; a.dz = a.vz/L; a.leg += wrap(f.yaw+Math.atan2(a.dx, -a.dz)-a.leg)*ease(14, dt); }
   const moving = a.sp > .35 && !f.slide; a.go += ((moving ? 1 : 0)-a.go)*ease(moving ? 13 : 9, dt); if(moving){ const L = hypot(a.vx, a.vz) || 1; a.dx = a.vx/L; a.dz = a.vz/L; }
   /* hips turn toward where the legs are going; standing still, the feet stay planted until you've turned far enough */
@@ -277,6 +277,13 @@ function foot(ph, sp, cr){
   const Lc = 2*stepLen(sp)*(cr > .5 ? .8 : 1), run = smooth((sp-2.2)/2.6), duty = mix(.60, .36, run), reachA = duty*Lc/2; ph -= floor(ph);
   if(ph < duty){ const s = ph/duty; return {z:reachA*(1-2*s), y:smooth((s-.72)/.28)*.045*mix(1, 1.4, run), p:mix(.26, 0, smooth(s/.22)) - smooth((s-.62)/.38)*mix(.55, .75, run)}; }
   const s = (ph-duty)/(1-duty), h = sin(PI*s**.82); return {z:mix(-reachA, reachA, smooth(s)*.8+s*.2), y:h*mix(.10, .24, run)+.045*(1-s)*mix(1, 1.4, run), p:mix(-mix(.55, .75, run), .26, smooth(s*1.1)) - h*.25*run};
+}
+/* a scarf blown back by moving: three pieces, each a little later than the one before. Bones 16-18 */
+const TAILP = [[0,1.47,.10],[0,1.32,.125],[0,1.14,.13]], TAIL = TAILP.map(p => M4.move(-p[0], -p[1], -p[2]));
+function scarf(B, a, p, chest){
+  let o = M4.at(chest, 0, .27, .10); const cz = norm([chest[8], 0, chest[10]]), W = a.sc || [[0,0],[0,0],[0,0]];
+  for(let i = 0; i < 3; i++){ const w = sin(a.br*(2.1+a.sp*.9)-i*1.25), v = W[i], d = [-v[0]*.20 + w*(.05+a.sp*.030)*(i+1)*.6, -1+a.air*.5, -v[1]*.20 + .10 + cos(a.br*1.7-i)*.03], back = dot(d, cz), need = .14+a.cr*.25+(a.sl||0)*2; if(back < need){ d[0] += cz[0]*(need-back); d[2] += cz[2]*(need-back); }
+    const n = norm(d); B.set(limb(o, n, [-chest[8], -chest[9], -chest[10]]), (16+i)*16); o = add(o, n, i ? .18 : .15); }
 }
 /* p: {x,y,z,yaw,pitch,gun,reload 0-1,rd,crouch,an}. Returns bone matrices, the gun's frame, and everything measured from the soldier's feet */
 function soldier(p){
@@ -300,6 +307,7 @@ function soldier(p){
   }
   if(wk > .02){ const q = a.br*2.6; HL = blend(HL, M4.all(M4.move(-.10+sin(q)*.02, .30, -.46+cos(q*.8)*.02), M4.ry(-.2), M4.rx(-.75), M4.rz(.3)), smooth(wk)); HR = blend(HR, M4.all(M4.move(.11+cos(q*1.2)*.015, .31+max(0, sin(q*2))*.03, -.45), M4.ry(.2), M4.rx(-.75), M4.rz(-.3)), smooth(wk)); }
   if(th >= 0){ const k = kf([[0,-.18,-.30,-.26],[.25,-.24,-.02,-.10],[.42,-.30,.20,.10],[.56,-.14,.24,-.34],[.72,-.02,-.02,-.44],[1,-.10,-.16,-.40]], th), H = M4.all(M4.move(k[0], eye-.08+k[1], k[2]), M4.ry(-.1), M4.rx(kf([[0,.2],[.42,1.5],[.6,-.2],[1,-.5]], th)[0]), M4.rz(.5)); HL = blend(HL, H, smooth(th/.18)*(1-smooth((th-.8)/.2))); }
+  scarf(B, a, p, chest);
   const F = [chest[8]*-1, chest[9]*-1, chest[10]*-1], back = [0,-1,0];
   const arm = (s, i, H, hint) => { const sh = M4.at(chest, .188*s, .215, .005); let w = org(H); const far = hypot(...sub(w, sh)); if(far > (UP+FA)*.995){ const k = (UP+FA)*.995/far; w = mix3(sh, w, k); H = new Float32Array(H); H.set(w, 12); } const e = bend(sh, w, UP, FA, hint); B.set(limb(sh, sub(e, sh), F), i*16); B.set(limb(e, sub(w, e), F), i*16+16); B.set(H, i*16+32); };
   arm(1, 4, HR, norm([.62, -1, .42])); arm(-1, 7, HL, norm([-.58, -1, .12])); void back;
@@ -318,7 +326,7 @@ function soldier(p){
   return {B:skin(B), J:B, root:M4.mul(M4.move(p.x, p.y, p.z), M4.ry(-p.yaw)), gun, gunB:gb, held:p.held && th >= 0 && th < .52 ? M4.mul(HL, M4.move(0, -.05, -.09)) : null, noGun:wk > .5};
 }
 const blend = (a, b, k) => place(mix3(org(a), org(b), k), qmix(quat(a), quat(b), k));
-const skin = B => { const o = new Float32Array(16*NB); for(let i = 0; i < 16; i++) o.set(M4.mul(B.subarray(i*16, i*16+16), REST[i]), i*16); return o; };
+const skin = B => { const o = new Float32Array(16*NB); for(let i = 0; i < 16; i++) o.set(M4.mul(B.subarray(i*16, i*16+16), REST[i]), i*16); for(let i = 16; i < 19; i++) o.set(B[i*16+15] ? M4.mul(B.subarray(i*16, i*16+16), TAIL[i-16]) : o.subarray(32, 48), i*16); return o; };
 const STILL = p => Object.assign(A0(), {leg:p.yaw+.30, cr:p.crouch||0, br:0, ph:(p.walk||0)/(2*PI), sp:p.speed||0, go:p.speed ? 1 : 0, vz:-1, dz:-1, work:p.work||0, slashT:p.slashT ?? 9, slash:p.slash||0, throwT:p.throwT ?? 9, air:p.air ? 1 : 0, sl:p.slide ? 1 : 0});
 
 /* ======================================================================
@@ -362,5 +370,5 @@ const TOOLS = {
   pliers(b){ for(const s of [1, -1]){ b.on(s > 0 ? 1 : 2); b.look = paint([.62,.07,.04], .45); b.box(.011*s,0,.075,.010,.012,.120,.0045,{ry:-.06*s}); b.look = STEELP; b.box(.005*s,0,-.022,.010,.011,.050,.003,{ry:.10*s}); } b.on(0); b.look = STEELP; b.tube(0,0,-.008,.008,.009,.009,12,{up:1}); },
   shell(b){ b.look = paint([.62,.05,.03], .5); b.tube(0,0,-.040,.016,.0100,.0100,12); b.look = paint([.72,.52,.18], .3, 1); b.tube(0,0,.016,.030,.0105,.0105,12); },
 };
-window.FAnim = {makeHand, makeSoldier, TOOLS, viewmodel, V0, track, soldier, fall, ragStep, stepLen, TIMES, shells, NB, GRIPS, POSE};
+window.FAnim = {kit:{loft, paint, handBones, handShape, blank, POSE, kf}, makeHand, makeSoldier, TOOLS, viewmodel, V0, track, soldier, fall, ragStep, stepLen, TIMES, shells, NB, GRIPS, POSE};
 })();

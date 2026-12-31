@@ -390,12 +390,17 @@ void main(){ int lay=int(vUV.z+.5); vec3 tc=vUV; if(lay==L_WATER) tc.xy+=vec2(uT
   body: [`#version 300 es
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec4 aC; layout(location=3) in vec3 aR;
 uniform mat4 uVP,uM; uniform mat4 uB[20];
-${BONES}out vec3 vP,vN,vC,vO; out vec2 vR; uniform vec3 uTeam;
-void main(){ mat4 m=uM*bone(aR.z); vec4 p=m*vec4(aP,1.); vP=p.xyz; vN=mat3(m)*aN; vC=mix(aC.rgb,uTeam*(aC.g*2.),aC.a); vR=aR.xy; vO=aP; gl_Position=uVP*p; }`,
+${BONES}out vec3 vP,vN,vC,vO; out vec2 vR; uniform vec3 uTeam,uFrom; uniform float uInk;
+void main(){ mat4 m=uM*bone(aR.z); vec4 p=m*vec4(aP,1.); vN=mat3(m)*aN; if(uInk>0.) p.xyz+=normalize(vN)*uInk*clamp(distance(p.xyz,uFrom)*.42,.8,4.); vP=p.xyz; vC=mix(aC.rgb,uTeam*(aC.g*2.),aC.a); vR=aR.xy; vO=aP; gl_Position=uVP*p; }`,
   GLSL_COMMON + GLSL_SHADOW + `
-in vec3 vP,vN,vC,vO; in vec2 vR; out vec4 o; uniform vec4 uAmb; uniform float uSelf,uFade,uRim;
+in vec3 vP,vN,vC,vO; in vec2 vR; out vec4 o; uniform vec4 uAmb; uniform float uSelf,uFade,uRim,uToon,uInk;
 void main(){ if(uFade<1.&&fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5)>uFade) discard;
  vec3 n=normalize(vN),V=normalize(uEye-vP); float nl=max(dot(n,uSun),0.), s=uSelf<0.?(nl>0.?shade(vP,n):0.):uSelf; float r=vR.x,m=vR.y;
+ if(uToon>0.){ /* anime people: two tones with a crisp edge, and an ink line round them */
+  float d=dot(n,uSun), lit=smoothstep(.02,.10,d)*(d>0.?shade(vP+n*.035+uSun*.03,n):0.); vec3 a=mix(uGround,uSkyHi*.5+uSkyLo*.5,.62+.18*n.y)*(uAmb.a*uAmb.a*1.3+.14)+uAmb.rgb*1.45, L=a+glow(vP,n), k=uSunCol*.62;
+  if(uInk>0.){ o=vec4(finish(fog(vC*.10*(L+k*.3),vP)),1.); return; }
+  vec3 t=vR.y>1.5 ? vC*(L*.95+k*max(lit,.45)) : vC*(L*mix(vec3(.86,.84,1.02),vec3(1.),lit)+k*lit);
+  float e=1.-max(dot(n,V),0.); if(vR.y<1.5) t+=(k*.5+L*.35)*mix(vC,vec3(.6),.25)*smoothstep(.66,.74,e)*step(.0,d+.35)*.55; o=vec4(finish(fog(t+vec3(pow(e,5.))*uRim,vP)),1.); return; }
  vec3 q=vO*330.; float far=max(max(fwidth(q.x),fwidth(q.y)),fwidth(q.z)), wv=fract(sin(dot(floor(q),vec3(12.98,78.23,37.72)))*4375.85), big=sin(vO.x*31.+sin(vO.z*23.)*1.7)*sin(vO.y*27.+vO.z*19.);
  vec3 col=vC*(1.+smoothstep(.6,.85,r)*((wv-.5)*.42*clamp(1.4-far,0.,1.)+big*.10));
  vec3 amb=mix(uGround,uSkyHi*.55+uSkyLo*.45,n.y*.5+.5)*(uAmb.a*uAmb.a*1.4+.12)+uAmb.rgb*1.5; vec3 H=normalize(V+uSun); float g=mix(180.,6.,sqrt(r)), sp=pow(max(dot(n,H),0.),g)*mix(2.4,.12,r); vec3 f0=mix(vec3(.05),col*1.5+.08,m);
@@ -576,6 +581,8 @@ function create(canvas, opts = {}){
   const meshOf = m => buffer(new Float32Array(m.v), [3, 3, 4, 3], 13, new Uint32Array(m.i));
   const make = f => { const b = new Mesher(); f(b); return meshOf(b); };
   const GM = Object.fromEntries(Object.entries(GUNS).map(([k, g]) => [k, make(b => g.make(b))])), PM = Object.fromEntries(Object.entries(PROPS).map(([k, f]) => [k, make(f)])), HANDS = {handR:meshOf(FAnim.makeHand(1)), handL:meshOf(FAnim.makeHand(-1))}, BODY = meshOf(FAnim.makeSoldier()); for(const k in FAnim.TOOLS) PM[k] = make(FAnim.TOOLS[k]);
+  /* anime fighters, built the first time one is seen */
+  const WHO = {}, bodyOf = q => { const c = q.who && window.FChars && FChars[q.who]; return c ? WHO[q.who] || (WHO[q.who] = meshOf(c.make())) : BODY; };
 
   /* smoke, sparks, marks: up to 5000 flat pictures rebuilt every frame */
   const QMAX = 5000, qv = new Float32Array(QMAX*4*9), qi = new Uint32Array(QMAX*6); for(let i = 0; i < QMAX; i++) qi.set([i*4, i*4+1, i*4+2, i*4, i*4+2, i*4+3], i*6);
@@ -610,7 +617,7 @@ function create(canvas, opts = {}){
   function lightAt(x, z){ const a = W.amb, u = clamp(x-map.x0-.5, 0, map.w-1.01), v = clamp(z-map.z0-.5, 0, map.h-1.01), i = floor(u), j = floor(v), fx = u-i, fz = v-j, o = [0,0,0,0]; for(const [di, dj, k] of [[0,0,(1-fx)*(1-fz)],[1,0,fx*(1-fz)],[0,1,(1-fx)*fz],[1,1,fx*fz]]){ const q = ((j+dj)*map.w+i+di)*4; for(let c = 0; c < 4; c++) o[c] += a[q+c]*k; } return o; }
 
   const I11 = new Float32Array(16*20); for(let i = 0; i < 20; i++) I11.set(M4.id(), i*16);
-  function drawBody(u, m, mats, root, amb, team, o = {}){ gl.uniformMatrix4fv(u.uB, false, mats); gl.uniformMatrix4fv(u.uM, false, root); if(u.uAmb){ gl.uniform4fv(u.uAmb, amb); gl.uniform3fv(u.uTeam, team || [.5,.5,.5]); gl.uniform1f(u.uSelf, o.self ?? -1); gl.uniform1f(u.uFade, o.fade ?? 1); gl.uniform1f(u.uRim, o.rim || 0); } gl.bindVertexArray(m.a); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0); }
+  function drawBody(u, m, mats, root, amb, team, o = {}){ gl.uniformMatrix4fv(u.uB, false, mats); gl.uniformMatrix4fv(u.uM, false, root); if(u.uAmb){ gl.uniform4fv(u.uAmb, amb); gl.uniform3fv(u.uTeam, team || [.5,.5,.5]); gl.uniform1f(u.uSelf, o.self ?? -1); gl.uniform1f(u.uFade, o.fade ?? 1); gl.uniform1f(u.uRim, o.rim || 0); gl.uniform1f(u.uToon, o.toon ? 1 : 0); gl.uniform1f(u.uInk, o.ink || 0); gl.uniform3fv(u.uFrom, eye); } gl.bindVertexArray(m.a); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0); }
 
   /* ---------- little things that fly, glow and fade ---------- */
   const fx = {
@@ -675,11 +682,11 @@ function create(canvas, opts = {}){
     const men = s.people.map(q => ({q, ...FAnim.soldier(q), amb:T.night ? lightAt(q.x, q.z).map((v, i) => i < 3 ? v+.10 : max(v, .85)) : lightAt(q.x, q.z)})); R.muzzles = {}; for(const m of men) if(!m.noGun && m.q.id != null) R.muzzles[m.q.id] = M4.at(M4.mul(m.root, m.gun), ...GUNS[m.q.gun].m);
     /* shadows of the players */
     gl.bindFramebuffer(gl.FRAMEBUFFER, shB.f); gl.viewport(0, 0, shB.S, shB.S); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); let u = use("depthB", shadM);
-    for(const m of men){ drawBody(u, BODY, m.B, m.root); if(!m.noGun) drawBody(u, GM[m.q.gun], m.gunB, M4.mul(m.root, m.gun)); } if(s.bomb) drawBody(u, PM.bomb, I11, M4.mul(M4.move(...s.bomb.p), M4.ry(s.bomb.r || 0)));
+    for(const m of men){ drawBody(u, bodyOf(m.q), m.B, m.root); if(!m.noGun) drawBody(u, GM[m.q.gun], m.gunB, M4.mul(m.root, m.gun)); } if(s.bomb) drawBody(u, PM.bomb, I11, M4.mul(M4.move(...s.bomb.p), M4.ry(s.bomb.r || 0)));
     if(level >= 0 && (!post || post.w !== size[0] || post.h !== size[1])){ freePost(); makePost(); } const off = level >= 0 && !!post; gl.bindFramebuffer(gl.FRAMEBUFFER, off ? post.f : null); gl.viewport(0, 0, size[0], size[1]); gl.depthMask(true); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); gl.clear(gl.DEPTH_BUFFER_BIT);
     /* walls, then people, then the sky behind them */
     use("world", VP); gl.bindVertexArray(W.a); gl.drawElements(gl.TRIANGLES, W.n, gl.UNSIGNED_INT, 0);
-    u = use("body", VP); for(const m of men){ if(!seen(m.q)) continue; const col = TEAM[m.q.team], o = {fade:m.q.fade ?? 1, rim:(m.q.rim || 0) + (T.night ? .30 : 0)}; drawBody(u, BODY, m.B, m.root, m.amb, col, o); if(!m.noGun) drawBody(u, GM[m.q.gun], m.gunB, M4.mul(m.root, m.gun), m.amb, col, o); if(m.held) drawBody(u, PM[m.q.nade || "frag"], I11, M4.mul(m.root, m.held), m.amb, col, o); }
+    u = use("body", VP); for(const m of men){ if(!seen(m.q)) continue; const col = TEAM[m.q.team], o = {fade:m.q.fade ?? 1, rim:(m.q.rim || 0) + (T.night ? .30 : 0)}; const bm = bodyOf(m.q); if(bm === BODY) drawBody(u, BODY, m.B, m.root, m.amb, col, o); else{ drawBody(u, bm, m.B, m.root, m.amb, col, {...o, toon:1}); gl.cullFace(gl.FRONT); drawBody(u, bm, m.B, m.root, m.amb, col, {...o, toon:1, ink:.0017}); gl.cullFace(gl.BACK); } if(!m.noGun) drawBody(u, GM[m.q.gun], m.gunB, M4.mul(m.root, m.gun), m.amb, col, o); if(m.held) drawBody(u, PM[m.q.nade || "frag"], I11, M4.mul(m.root, m.held), m.amb, col, o); }
     for(const n of s.loot || []) if(hypot(n.p[0]-c.x, n.p[2]-c.z) < 48) drawBody(u, n.k === "kit" ? PM.kit : GM[n.k], I11, n.k === "kit" ? M4.mul(M4.move(...n.p), M4.ry(n.r)) : M4.all(M4.move(n.p[0], n.p[1]+.028, n.p[2]), M4.ry(n.r), M4.rz(PI/2)), lightAt(n.p[0], n.p[2]), null, {rim:n.lit ? 1.1 : .28});
     stepCases(dt); eject = {r:right, u:up, f:fwd}; for(const q of cases) if(hypot(q.p[0]-c.x, q.p[2]-c.z) < 14) drawBody(u, CASE[q.k], I11, M4.all(M4.move(...q.p), M4.ry(-q.y), q.lie ? M4.ry(q.r) : M4.rx(q.r), M4.rz(q.a)), lightAt(q.p[0], q.p[2]), null, {rim:.2});
     if(s.bomb) drawBody(u, PM.bomb, I11, M4.mul(M4.move(...s.bomb.p), M4.ry(s.bomb.r || 0)), lightAt(s.bomb.p[0], s.bomb.p[2])); for(const n of s.nades || []) drawBody(u, PM[n.k], I11, M4.all(M4.move(...n.p), M4.rx(time*9), M4.ry(time*5)), lightAt(n.p[0], n.p[2]));

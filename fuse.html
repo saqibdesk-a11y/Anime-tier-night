@@ -55,6 +55,7 @@
 <script src="/fuseworlds.js"></script>
 <script src="/fuse3d.js"></script>
 <script src="/fuseanim.js"></script>
+<script src="/fusechars.js"></script>
 <script src="/fuseinput.js"></script>
 <script src="/ping.js"></script>
 <script src="/servers.js"></script>
@@ -158,14 +159,26 @@ const MODES = {
 const modeOf = () => MODES[room.mode] ? room.mode : "bomb", soloOn = () => modeOf() === "race" || modeOf() !== "bomb" && !!room.solo, T9 = s => window.I18n ? I18n.t(s) : s;
 /* what each length means in this mode */
 function lengths(){ const m = modeOf(), R = Match.rules; return [["short","Short",0],["normal","Normal",1],["long","Long",2]].map(([v, n, i]) => [v, n, m === "bomb" ? `${T9("First to")} ${[3, 5, 7][i]}` : m === "race" ? i < 2 ? `${[10, 14][i]} ${T9("guns")}` : T9("Two kills each") : R ? `${goalOf(R.modes[m].goals[soloOn() ? 1 : 0][i])} ${T9("kills")}` : ""]); }
-const goalOf = n => soloOn() ? n : Math.max(10, 5*Math.round(n*(.4+.12*room.size)/5));   // the same sum as in fuse_sim.py
+const botsOn = () => room.bots !== false, sizeOf = () => Math.max(botsOn() ? room.size : 1, ...[0, 1].map(t => Object.entries(room.players).filter(([k, p]) => !p.wantSitout && (room.teams[k] === 1 ? 1 : 0) === t).length));
+const goalOf = n => soloOn() ? n : Math.max(10, 5*Math.round(n*(.4+.12*sizeOf())/5));   // the same sum as in fuse_sim.py
+/* who you play as, and how: remembered on this device and sent to every room you join */
+const WHO3 = [["raiko","Raiko","Storm fighter"],["mio","Mio","Calm chemist"],["vesper","Vesper","Thief of the night"],["genta","Genta","Quiet swordsman"],["toma","Toma","Kind student"],["liora","Liora","Sleepy mage"],["trooper","Trooper","Classic soldier"]];
+const STYLE3 = [[true, "Relaxed", "Steadier gun, a bit more health, and aim help on phones and controllers."], [false, "Classic", "Full recoil. Stop moving before you shoot."]];
+let sentMe = "";
+function shareMe(){ const p = room.players[me.pid], mine = {easy:Match.easy(), who:store("fuse:who") || ""}, k = code+me.pid+JSON.stringify(mine); if(!p || p.easy === mine.easy && (p.who || "") === mine.who || sentMe === k) return; sentMe = k; act("me", mine).catch(() => { sentMe = ""; }); }
+function youCard(){
+  const who = store("fuse:who") || "", easy = Match.easy(), helps = navigator.maxTouchPoints > 0 || Match.padOn();
+  return `<section class="you3"><h2>Your fighter</h2><div class="who3">${[["", "Surprise me", "Someone new each match"], ...WHO3].map(([k, n, d]) => `<button type="button" data-who="${k}" class="${who === k ? "on" : ""}" aria-pressed="${who === k}">${k ? `<img src="/img/scenes/fuse-who-${k}.webp" alt="" loading="lazy">` : `<i aria-hidden="true">?</i>`}<b${k && k !== "trooper" ? ' data-no-i18n="1"' : ""}>${n}</b><small>${d}</small></button>`).join("")}</div>
+    <h2>How you like to play</h2><div class="sty3">${STYLE3.map(([v, n, d]) => `<button type="button" data-easy="${v}" class="${easy === v ? "on" : ""}" aria-pressed="${easy === v}"><b>${n}</b><small>${d}</small></button>`).join("")}</div>
+    ${helps ? `<label class="help3"><input type="checkbox" id="aimh" ${Match.help() ? "checked" : ""}><span>Aim help</span></label>` : ""}</section>`;
+}
 function lobby(isHost){
-  const enter = view !== "lobby"; view = "lobby"; const teams = [[], []], mode = modeOf(), solo = soloOn(), fits = Match.rules ? Match.rules.fits[mode] : Object.keys(MAPN), pick = fits.includes(room.map) ? room.map : "mix";
+  const enter = view !== "lobby"; view = "lobby"; const row = $(".who3") ? $(".who3").scrollLeft : 0, teams = [[], []], mode = modeOf(), solo = soloOn(), fits = Match.rules ? Match.rules.fits[mode] : Object.keys(MAPN), pick = fits.includes(room.map) ? room.map : "mix";
   for(const [pid, p] of Object.entries(room.players)) teams[room.teams[pid] === 1 ? 1 : 0].push([pid, p]);
-  const mine = room.teams[me.pid] === 1 ? 1 : 0, size = Math.max(room.size, ...teams.map(t => t.filter(([,p]) => !p.wantSitout).length)), dis = isHost ? "" : "disabled";
-  const seg = (k, list) => `<div class="seg3">${list.map(([v, a, b]) => `<button type="button" data-set="${k}" data-v="${v}" class="${String(k === "solo" ? solo : room[k]) === String(v) ? "on" : ""}" aria-pressed="${String(k === "solo" ? solo : room[k]) === String(v)}" ${dis}>${a}${b ? `<small data-no-i18n="1">${b}</small>` : ""}</button>`).join("")}</div>`;
+  const mine = room.teams[me.pid] === 1 ? 1 : 0, size = sizeOf(), dis = isHost ? "" : "disabled";
+  const seg = (k, list) => `<div class="seg3">${list.map(([v, a, b]) => `<button type="button" data-set="${k}" data-v="${v}" class="${String(k === "solo" ? solo : k === "bots" ? botsOn() : room[k]) === String(v) ? "on" : ""}" aria-pressed="${String(k === "solo" ? solo : k === "bots" ? botsOn() : room[k]) === String(v)}" ${dis}>${a}${b ? `<small data-no-i18n="1">${b}</small>` : ""}</button>`).join("")}</div>`;
   const man = ([pid, p]) => `<div class="man3" data-seat="${esc(pid)}">${faceHTML(pid)}<span class="nm" data-no-i18n="1">${esc(p.name)}</span>${p.wantSitout ? "<small>Sitting out</small>" : pid === room.roomMeta?.hostPid ? "<small>Host</small>" : room.wins?.[pid] ? `<small>${room.wins[pid]} ${room.wins[pid] === 1 ? "win" : "wins"}</small>` : ""}${isHost && pid !== me.pid ? `<button type="button" class="kick" data-kick="${esc(pid)}">Kick</button>` : ""}</div>`;
-  const bots = n => n > 0 ? `<div class="man3 bot"><span class="face" data-no-i18n="1">+${n}</span><span class="lbl">${n === 1 ? "bot" : "bots"}</span></div>` : "", live = t => teams[t].filter(([,p]) => !p.wantSitout).length;
+  const bots = n => n > 0 && botsOn() ? `<div class="man3 bot"><span class="face" data-no-i18n="1">+${n}</span><span class="lbl">${n === 1 ? "bot" : "bots"}</span></div>` : "", live = t => teams[t].filter(([,p]) => !p.wantSitout).length;
   const y = scrollY, mapBtn = (k, a, b) => `<button type="button" data-set="map" data-v="${k}" class="${pick === k ? "on" : ""}" aria-pressed="${pick === k}" ${dis}>${k === "mix" ? `<span class="pic four">${fits.slice(0, 4).map(n => `<img src="/img/scenes/fuse-map-${n}.webp" alt="">`).join("")}</span>` : `<img class="pic" src="/img/scenes/fuse-map-${k}.webp" alt="" loading="lazy">`}<b>${a}</b><small>${b}</small></button>`;
   backdrop(pick === "mix" ? fits[0] : pick);
   $("#stage").innerHTML = `<div class="lob3">
@@ -174,23 +187,25 @@ function lobby(isHost){
       <div class="go3">${isHost ? `<button type="button" class="b3 main" id="start">Start the match</button>` : `<p class="hint">Waiting for the host to start the match.</p>`}<div class="row3"><button type="button" class="b3" id="inv">Invite</button>${isHost && !solo && Object.keys(room.players).length > 2 ? `<button type="button" class="b3" id="shuf">Shuffle</button>` : ""}<button type="button" class="b3" id="setb">Settings</button>${navigator.maxTouchPoints > 0 ? `<button type="button" class="b3" id="lay">Move the touch buttons</button>` : ""}${HowTo.button("fuse", "margin-top:0")}</div></div>
     </div>
     <div class="main3">
+      ${youCard()}
       <section><h2>Mode</h2><div class="modes3">${Object.entries(MODES).map(([k, [a, b, svg]]) => `<button type="button" data-set="mode" data-v="${k}" class="${mode === k ? "on" : ""}" aria-pressed="${mode === k}" ${dis}><svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true">${svg}</svg><b>${a}</b><small>${b}</small></button>`).join("")}</div></section>
       <section><h2>Map</h2><div class="maps3">${mapBtn("mix", "All maps", "A new one each match")}${fits.map(k => mapBtn(k, ...MAPN[k])).join("")}</div></section>
       <section class="opts3">
         ${mode === "bomb" || mode === "race" ? "" : `<div><h3>Sides</h3>${seg("solo", [[false, "Two teams"], [true, "Everyone for themselves"]])}</div>`}
-        <div><h3>${solo ? "Players" : "Players per team"}</h3>${seg("size", [1,2,3,4,5,6,7].map(n => [n, solo ? n*2 : n]))}</div>
+        <div><h3>Bots</h3>${seg("bots", [[true, "On"], [false, "Off"]])}</div>
+        ${botsOn() ? `<div><h3>${solo ? "Players" : "Players per team"}</h3>${seg("size", [1,2,3,4,5,6,7].map(n => [n, solo ? n*2 : n]))}</div>
+        <div><h3>How good the bots are</h3>${seg("skill", [["easy","Easy"],["normal","Normal"],["hard","Hard"]])}</div>` : ""}
         <div><h3>Length</h3>${seg("length", lengths())}</div>
-        <div><h3>Bots</h3>${seg("skill", [["easy","Easy"],["normal","Normal"],["hard","Hard"]])}</div>
       </section>
       <section><div id="srv"></div></section>
     </div>
   </div>`;
   const tryAct = (a, x) => act(a, x).catch(e => toast(e.message));
   Servers.mount($("#srv"), {code, me, host:isHost, pick:room.server || "main", names:Object.fromEntries(Object.entries(room.players).map(([k, p]) => [k, p.name])), choose:id => tryAct("settings", {server:id})});
-  if(!enter) scrollTo(0, y);
+  if(!enter) scrollTo(0, y); { const w = $(".who3"), on = w.querySelector(".on"); if(enter && on) w.scrollLeft = on.offsetLeft-w.clientWidth/2+on.offsetWidth/2; else w.scrollLeft = row; } shareMe(); if($("#aimh")) $("#aimh").onchange = e => Match.help(e.target.checked);
   $("#inv").onclick = () => $("#hCode").click(); if($("#shuf")) $("#shuf").onclick = () => tryAct("shuffle"); if($("#lay")) $("#lay").onclick = () => Match.editor(true); $("#setb").onclick = () => Match.settings();
   if($("#start")) $("#start").onclick = async e => { e.target.disabled = true; Match.wake(); try{ await act("start"); }catch(x){ toast(x.message); e.target.disabled = false; } };
-  $("#stage").onclick = e => { const b = e.target.closest("button"); if(!b) return; if(b.dataset.team) tryAct("team", {team:+b.dataset.team}); if(b.dataset.kick) tryAct("kick", {pid:b.dataset.kick}); if(b.dataset.set){ const v = b.dataset.v; tryAct("settings", {[b.dataset.set]: b.dataset.set === "size" ? +v : b.dataset.set === "solo" ? v === "true" : v}); } };
+  $("#stage").onclick = e => { const b = e.target.closest("button"); if(!b) return; if(b.dataset.who !== undefined){ store("fuse:who", b.dataset.who); lobby(isHost); if(window.I18n) I18n.apply($("#stage")); return; } if(b.dataset.easy){ Match.easy(b.dataset.easy === "true"); lobby(isHost); if(window.I18n) I18n.apply($("#stage")); return; } if(b.dataset.team) tryAct("team", {team:+b.dataset.team}); if(b.dataset.kick) tryAct("kick", {pid:b.dataset.kick}); if(b.dataset.set){ const v = b.dataset.v; tryAct("settings", {[b.dataset.set]: b.dataset.set === "size" ? +v : b.dataset.set === "solo" || b.dataset.set === "bots" ? v === "true" : v}); } };
 }
 /* the chosen map fills the page behind everything */
 function backdrop(k){ let b = $("#bg3"); if(!b){ b = document.createElement("div"); b.id = "bg3"; b.setAttribute("aria-hidden", "true"); document.body.prepend(b); } if(b.dataset.k === k) return; b.dataset.k = k; const i = document.createElement("i"); i.style.backgroundImage = `url(/img/scenes/fuse-bg-${k}.webp)`; b.append(i); setTimeout(() => { while(b.children.length > 1) b.firstChild.remove(); }, 700); }

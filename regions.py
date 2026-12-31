@@ -192,7 +192,7 @@ def from_match(room, b):
             media.chat_say(room, "The match stopped. Start a new one from the lobby.")
         changed(room)
         return {"ok": True}
-    out = {"players": {p: {"name": v["name"], "key": v["key"]} for p, v in room["players"].items()}, "humans": m["humans"]}
+    out = {"players": {p: {"name": v["name"], "key": v["key"], **{k: v[k] for k in ("easy", "who") if k in v}} for p, v in room["players"].items()}, "humans": m["humans"]}
     if b.get("hello"):
         out.update(game=room["game"], match={k: v for k, v in m.items() if k not in ("host", "place")}, spec=r["spec"], version=room["version"])
     return out

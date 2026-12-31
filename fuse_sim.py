@@ -85,10 +85,26 @@ def direction(yaw, pitch):
     return math.sin(yaw) * c, math.sin(pitch), -math.cos(yaw) * c
 
 
+EASY_HP = 125             # full health in the relaxed play style
+WHO = ["raiko", "mio", "vesper", "genta", "toma", "liora"]   # the characters in fusechars.js; "trooper" is the plain soldier
+
+
+def dress(fighters):
+    """Whoever didn't choose a character gets one, spread out so a team has as few doubles as possible."""
+    for team in {f.team for f in fighters}:
+        mates = [f for f in fighters if f.team == team]
+        for f in mates:
+            if not f.who:
+                worn = [o.who for o in mates]
+                low = min(worn.count(w) for w in WHO)
+                f.who = random.choice([w for w in WHO if worn.count(w) == low])
+
+
 class Fighter:
     def __init__(self, i, pid, name, team):
         self.id, self.pid, self.name, self.team = i, pid, name, team
         self.x = self.y = self.z = self.yaw = self.pitch = 0.0
+        self.easy, self.who, self.top = False, "", 100   # relaxed play: a bit more health · which character · full health
         self.hp, self.alive, self.crouch = 100, True, False
         self.prim, self.side, self.cur = None, START_GUN, 1
         self.money, self.armor, self.helmet, self.kit = 0, 0, False, False
@@ -100,6 +116,7 @@ class Fighter:
         self.use, self.prog, self.hurt = False, 0.0, {}
         self.fix, self.ack, self.lag, self.last = 0, 0, 0.0, None
         self.bot = None
+        self.away = False   # their connection is gone
         self.vx = self.vz = self.lean = 0.0
         self.lv, self.streak, self.back, self.shield, self.hitT, self.born, self.slide = 0, 0, 0.0, 0.0, -9.0, 0.0, False
         self.rest, self.markT = {}, 0.0
@@ -129,9 +146,10 @@ class Game:
     pass
 
 
-def new_game(gid, map_id, length, skill, humans, size, mode="bomb", solo=False):
-    """humans: [{"pid", "name", "team": 0/1}]; bots fill both teams up to `size`."""
+def new_game(gid, map_id, length, skill, humans, size, mode="bomb", solo=False, bots=True):
+    """humans: [{"pid", "name", "team": 0/1}]; bots fill both teams up to `size`, unless they are turned off."""
     g = Game()
+    g.bots = bots
     g.id, g.map, g.world, g.skill = gid, map_id, fuse_maps.world(map_id), skill
     g.need = LENGTHS[length]
     g.mode, n = mode if mode in MODES else "bomb", list(LENGTHS).index(length)
@@ -146,11 +164,13 @@ def new_game(gid, map_id, length, skill, humans, size, mode="bomb", solo=False):
     for team in (0, 1):
         for h in [h for h in humans if h["team"] == team]:
             f = Fighter(len(g.fighters) + 1, h["pid"], h["name"], team)
+            suit(f, h.get("easy"), h.get("who") or "")
             g.fighters.append(f)
-        while sum(f.team == team for f in g.fighters) < size:
+        while bots and sum(f.team == team for f in g.fighters) < size:
             f = Fighter(len(g.fighters) + 1, None, g.names.pop(), team)
             f.bot = {}
             g.fighters.append(f)
+    dress(g.fighters)
     g.by = {f.id: f for f in g.fighters}
     g.score, g.round, g.att, g.over, g.overT, g.winner = [0, 0], 0, 0, False, 7.0, None
     g.ev, g.evn = [], 0
@@ -186,15 +206,35 @@ def attackers(g, n):
     return (n - reg) % 2
 
 
+def suit(f, easy, who):
+    f.easy, f.who, f.top = bool(easy), who, EASY_HP if easy else 100
+
+
 def seat_joins(g):
-    """Friends who arrived mid-match take over a bot."""
-    for pid, name in g.joins:
+    """Friends who arrived mid-match take over a bot, or get a new place when bots are off."""
+    for pid, name, easy, who in g.joins:
+        if not g.bots:
+            here = [sum(1 for f in g.fighters if f.team == t and not f.away) for t in (0, 1)]
+            if not g.solo and min(here) >= 7 or len(g.fighters) >= 40:
+                break
+            f = Fighter(max(g.by) + 1, pid, name, max(o.team for o in g.fighters) + 1 if g.solo else 0 if here[0] <= here[1] else 1)
+            suit(f, easy, who)
+            f.alive, f.back, f.money = False, g.t, MONEY["start"]
+            g.fighters.append(f)
+            g.by[f.id] = f
+            if not f.who:
+                worn = [o.who for o in g.fighters]
+                f.who = min(random.sample(WHO, len(WHO)), key=worn.count)
+            g.sv += 1
+            continue
         bots = [f for f in g.fighters if not f.pid]
         if not bots:
             break
         people = [sum(1 for f in g.fighters if f.pid and f.team == t) for t in (0, 1)]
         f = min(bots, key=lambda b: people[b.team])
         f.pid, f.name, f.bot = pid, name, None
+        suit(f, easy, who or f.who)
+        f.hp = min(f.hp, f.top) if f.hp < 100 else f.top
         g.sv += 1
     g.joins = []
 
@@ -225,14 +265,16 @@ def start_round(g):
         x, z = g.world.m["spawn"][side][seats[f.team] % len(g.world.m["spawn"][side])]
         seats[f.team] += 1
         f.x, f.y, f.z, f.yaw, f.pitch = x, 0.0, z, 0.0 if side == "att" else math.pi, 0.0
-        f.hp, f.alive, f.crouch, f.use, f.prog, f.hurt = 100, True, False, False, 0.0, {}
+        f.hp, f.alive, f.crouch, f.use, f.prog, f.hurt = f.top, True, False, False, 0.0, {}
         f.reload = f.cool = f.draw = 0.0
         f.cur, f.fix, f.last = 0 if f.prim else 1, f.fix + 1, None
         f.vx = f.vz = 0.0
         if f.bot is not None:
             f.bot = {}
+        if f.away and not g.bots:
+            f.alive = False
     team = [f for f in g.fighters if f.team == g.att]
-    carrier = random.choice([f for f in team if f.pid and not getattr(f, "away", False)] or team)
+    carrier = random.choice([f for f in team if f.pid and not f.away] or team)
     g.bomb = {"s": "carried", "by": carrier.id, "x": 0.0, "y": 0.0, "z": 0.0, "site": "", "no": 0, "noT": 0.0}
     for t in (0, 1):
         shop_bots(g, t, g.round in (reg // 2, reg) or max(g.score) == g.need - 1)
@@ -299,7 +341,7 @@ def come_back(g, f):
     f.y = g.world.floor[g.world.at(*best)] or 0.0
     far = max(range(8), key=lambda a: min(16, g.world.ray(f.x, f.y + 1.5, f.z, math.sin(a * .7854), 0, -math.cos(a * .7854), 16)) - .5 * abs((a * .7854 - math.atan2(-f.x, f.z) + math.pi) % (2 * math.pi) - math.pi))
     f.yaw, f.pitch = far * .7854, 0.0
-    f.hp, f.alive, f.crouch, f.use, f.prog, f.hurt, f.slide = 100, True, False, False, 0.0, {}, False
+    f.hp, f.alive, f.crouch, f.use, f.prog, f.hurt, f.slide = f.top, True, False, False, 0.0, {}, False
     f.vx = f.vz = 0.0
     f.fix, f.last, f.born, f.shield, f.streak = f.fix + 1, None, g.t, g.t + OPEN["shield"], 0
     if f.bot is not None:
@@ -345,14 +387,14 @@ def open_step(g, dt):
         seat_joins(g)
     for f in g.fighters:
         if not f.alive:
-            if g.t >= f.back and g.phase == "live":
+            if g.t >= f.back and g.phase == "live" and (g.bots or not f.away):
                 come_back(g, f)
         else:
             for w in (f.prim, f.side):   # spare bullets never run out here
                 if w:
                     f.res[w] = WEAPONS[w]["res"]
-            if f.hp < 100 and g.t - f.hitT > OPEN["heal"]:
-                f.hp = min(100, f.hp + (2 if int(g.t * 20) % 2 else 1))
+            if f.hp < f.top and g.t - f.hitT > OPEN["heal"]:
+                f.hp = min(f.top, f.hp + (2 if int(g.t * 20) % 2 else 1))
     if g.solo:
         lead = sorted(((f.lv if g.ladder else f.k) for f in g.fighters), reverse=True)
         g.score = [lead[0], lead[1] if len(lead) > 1 else 0]
@@ -1396,6 +1438,27 @@ def defend(g, f, B, b, left, run, dt):
         f.crouch = (f.id + g.round) % 3 == 0
 
 
+# ---------- playing without bots ----------
+
+def step_out(g, f):
+    """Bots are off and this player's connection is gone: they leave the field until they're back."""
+    if f.alive:
+        f.alive, f.use, f.prog = False, False, 0.0
+        if g.bomb["s"] == "carried" and g.bomb["by"] == f.id:
+            drop_bomb(g, f)
+
+
+def left_alone(g):
+    """Bots are off: when nobody is left to play against, whoever is still here wins."""
+    here = {f.team for f in g.fighters if not f.away}
+    if len(here) != 1 or g.joins or g.phase == "end":
+        return
+    g.winner = here.pop()
+    g.phase, g.clock, g.last = "end", T["half"], {"win": g.winner, "why": "left"}
+    g.over, g.overT = True, g.clock
+    say(g, "end", g.winner, "left", 0)
+
+
 # ---------- one step ----------
 
 def update(g, dt):
@@ -1428,6 +1491,8 @@ def update(g, dt):
     bomb_step(g, dt)
     if g.loot:
         loot_step(g)
+    if not g.bots:
+        left_alone(g)
     if g.over:
         return
     if g.mode != "bomb":
@@ -1461,7 +1526,7 @@ def gid(g):
 
 def pack_static(g):
     return {"gid": gid(g), "map": g.map, "need": g.need, "half": regular(g) // 2, "mode": g.mode, "solo": g.solo, "ladder": g.ladder,
-            "roster": [[f.id, f.pid or "", f.name, f.team] for f in g.fighters]}
+            "roster": [[f.id, f.pid or "", f.name, f.team, f.who, 1 if f.easy else 0] for f in g.fighters]}
 
 
 PH = ["freeze", "live", "planted", "end"]
@@ -1473,7 +1538,7 @@ def pack_snap(g):
     b = g.bomb
     return {
         "gid": gid(g), "t": r(g.t, 3), "ph": PH.index(g.phase), "c": r(max(0, g.clock), 1), "rd": g.round, "sc": g.score, "att": g.att,
-        "f": [[f.id, r(f.x, 2), r(f.y, 2), r(f.z, 2), r(f.yaw % (2 * math.pi), 3), r(f.pitch, 3), max(0, f.hp),
+        "f": [[f.id, r(f.x, 2), r(f.y, 2), r(f.z, 2), r(f.yaw % (2 * math.pi), 3), r(f.pitch, 3), max(0, math.ceil(f.hp * 100 / f.top)),
                (1 if f.alive else 0) | (2 if f.crouch else 0) | (4 if f.reload > 0 else 0) | (8 if f.slide else 0) | (16 if g.t < f.shield else 0) | (int(round(f.lean * 7)) + 7) << 5, WK.index(f.weapon),
                f.mag.get(f.weapon, 0), f.res.get(f.weapon, 0), r(f.reload, 2), WK.index(f.prim) if f.prim else -1, f.frag, f.smoke,
                f.k, f.d, f.a, r(f.prog, 2), f.fix, f.ack, WK.index(f.side) if f.side else -1, f.money, f.armor, (1 if f.helmet else 0) | (2 if f.kit else 0),
