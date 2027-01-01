@@ -2624,6 +2624,7 @@ r:[
 ["has been offline for 20s+. Vote for a new host (need {#} vote(s) — old host gets kicked and can rejoin later):","已离线超过 20 秒。投票选新房主（需要 {1} 票，原房主会被踢出，之后可重新加入）："],
 ["Every card is about {}, so '{}' and words like it are useless as clues. Be more specific.","所有卡都和 {1} 有关，所以“{2}”这类词当线索没用。说得更具体些。"],
 ["The village has spoken. {} is cast out. Their role stays a secret until the game ends.","村民已做出决定，{1} 被投出。他们的身份保密到游戏结束。"],
+["Your phone took those touches. Turn off the three-finger screenshot in its settings","手机拦截了这些触摸。请在手机设置中关闭三指截屏"],
 ["{#} of {#} ready. Ranking starts by itself once everyone's picks are in. Ranking time: {}.","{1} / {2} 已准备。大家都选好后自动开始排名。排名时间：{3t}。"],
 ["The village points at {}... but a dark charm protects them. They survive the vote!","村民指向 {1}……但黑暗魅惑保护了他们，他们在投票中幸存！"],
 ["Uses the built-in AI: {}. Nothing to set up. If {}, open Use your own key below.","使用内置 AI：{1}。无需设置。如果 {2}，请打开下面的“使用你自己的密钥”。"],

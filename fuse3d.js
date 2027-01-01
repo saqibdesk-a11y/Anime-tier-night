@@ -59,7 +59,7 @@ class World{
   /* distance to the first wall along a direction of length 1; `hit` (if given) gets the surface facing and material */
   ray(ox, oy, oz, dx, dy, dz, far, hit){
     let x = ox - this.x0, z = oz - this.z0, cx = floor(x), cz = floor(z), best = far, ax = -1, who = null;
-    const sx = dx > 0 ? 1 : -1, sz = dz > 0 ? 1 : -1, ix = 1/(dx || 1e-12), iy = 1/(dy || 1e-12), iz = 1/(dz || 1e-12);
+    const sx = dx > 0 ? 1 : -1, sz = dz > 0 ? 1 : -1, ix = 1/(dx || -1e-12), iy = 1/(dy || 1e-12), iz = 1/(dz || -1e-12);
     let tx = (cx + (sx > 0 ? 1 : 0) - x) * ix, tz = (cz + (sz > 0 ? 1 : 0) - z) * iz; const ux = abs(ix), uz = abs(iz);
     if(dy < 0){ const t = -oy * iy; if(t >= 0 && t < best){ best = t; ax = 1; } }
     while(cx >= 0 && cz >= 0 && cx < this.w && cz < this.h){
@@ -583,6 +583,8 @@ function create(canvas, opts = {}){
   const GM = Object.fromEntries(Object.entries(GUNS).map(([k, g]) => [k, make(b => g.make(b))])), PM = Object.fromEntries(Object.entries(PROPS).map(([k, f]) => [k, make(f)])), HANDS = {handR:meshOf(FAnim.makeHand(1)), handL:meshOf(FAnim.makeHand(-1))}, BODY = meshOf(FAnim.makeSoldier()); for(const k in FAnim.TOOLS) PM[k] = make(FAnim.TOOLS[k]);
   /* anime fighters, built the first time one is seen */
   const WHO = {}, bodyOf = q => { const c = q.who && window.FChars && FChars[q.who]; return c ? WHO[q.who] || (WHO[q.who] = meshOf(c.make())) : BODY; };
+  /* ...or all of them while the map loads: building one in the middle of a fight makes a phone stop for a moment */
+  async function warm(){ if(window.FChars) for(const k of Object.keys(FChars)) if(FChars[k] && FChars[k].make && !WHO[k]){ bodyOf({who:k}); await pause(); } }
 
   /* smoke, sparks, marks: up to 5000 flat pictures rebuilt every frame */
   const QMAX = 5000, qv = new Float32Array(QMAX*4*9), qi = new Uint32Array(QMAX*6); for(let i = 0; i < QMAX; i++) qi.set([i*4, i*4+1, i*4+2, i*4, i*4+2, i*4+3], i*6);
@@ -727,7 +729,7 @@ function create(canvas, opts = {}){
   }
   /* a spot in the world -> a spot on the screen (0-1), or null if it's behind you */
   function project(x, y, z){ const m = R.VP; if(!m) return null; const w = m[3]*x+m[7]*y+m[11]*z+m[15]; if(w < .1) return null; return [(m[0]*x+m[4]*y+m[8]*z+m[12])/w*.5+.5, .5-(m[1]*x+m[5]*y+m[9]*z+m[13])/w*.5, w]; }
-  const R = {get level(){ return level; }, set level(v){ if(level >= 0) level = v; }, gl, load, frame, resize, fx, project, lightAt, get world(){ return world; }, get sun(){ return T && T.sun; }, get ready(){ return ready && !lost; }, get lost(){ return lost; }, muzzle:[0,0,0], muzzles:{}, VP:null, stats:() => ({parts:parts.length, marks:marks.length, tris:W ? W.n/3 : 0}), free(){ const e = gl.getExtension("WEBGL_lose_context"); if(e) e.loseContext(); }};
+  const R = {get level(){ return level; }, set level(v){ if(level >= 0) level = v; }, gl, load, warm, frame, resize, fx, project, lightAt, get world(){ return world; }, get sun(){ return T && T.sun; }, get ready(){ return ready && !lost; }, get lost(){ return lost; }, muzzle:[0,0,0], muzzles:{}, VP:null, stats:() => ({parts:parts.length, marks:marks.length, tris:W ? W.n/3 : 0}), free(){ const e = gl.getExtension("WEBGL_lose_context"); if(e) e.loseContext(); }};
   return R;
 }
 /* a gun seen from the side, for the small icons */

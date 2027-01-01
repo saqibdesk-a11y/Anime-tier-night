@@ -51,7 +51,7 @@ GAMES = {
 }  # every game module has the same hooks
 
 PORT = int(os.environ.get("PORT", "8000"))
-APP_VERSION = "3.6.0"
+APP_VERSION = "3.6.1"
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(HERE, "rooms.json")
 TIERS = ["S", "A", "B", "C", "D", "F"]
@@ -1264,6 +1264,7 @@ def ticker():
 
 class QuietServer(ThreadingHTTPServer):
     """A phone that closes the page mid-answer is normal; only real errors go to the log."""
+    request_queue_size = 128   # many phones opening the page at once: the usual 5 turned some of their files away
 
     def handle_error(self, request, client_address):
         import sys

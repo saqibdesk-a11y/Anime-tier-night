@@ -162,6 +162,8 @@ h1,h2,h3{font-family:var(--display);font-weight:800;letter-spacing:-.01em;text-w
   color:var(--fg);
   animation:pwaIn .32s cubic-bezier(.22,1,.36,1) both;
 }
+/* never on top of a match: it covered the fire, jump and menu buttons */
+:is(body.playing,body.editing) :is(.pwa-pop,.pwa-ios-scrim,.upd-bar,.pk-back){display:none!important}
 body.has-hostbar .pwa-pop{bottom:calc(78px + env(safe-area-inset-bottom,0px))}
 @keyframes pwaIn{from{opacity:0;transform:translate(-50%,26px) scale(.96)}}
 .pwa-pop img{width:46px;height:46px;border-radius:0;flex:none;box-shadow:0 6px 16px rgba(0,0,0,.5)}

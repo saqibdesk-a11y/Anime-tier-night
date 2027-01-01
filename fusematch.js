@@ -57,7 +57,7 @@ function takeStatic(st){
 /* the bomb sites are only drawn when there is a bomb */
 async function loadMap(id, open){
   const key = id + open, m = open ? {...D.maps[id], sites:{}} : D.maps[id]; mapOn = key; world = null; miniBase = null; setMsg(D.maps[id].name, "Building the map…");
-  try{ if(!R || R.lost) R = F3D.create($("#fv"), {fast:lowGfx(), onLost:() => { mapErr = "The graphics stopped. Reload the page to come back."; }}); if(!R){ mapErr = "This browser can't show 3D (WebGL 2). Update it, or try Chrome."; return; } if(S.gfx === "auto") R.level = min(R.level, fxTop); resize(); const w = await R.load(m, k => { const b = $("#loadBar i"); if(b) b.style.width = Math.round(k*100) + "%"; }); if(mapOn === key){ world = w; slow = performance.now()+4000; avg = 16; hot = 0; paintMini(m); setMsg(""); } }
+  try{ if(!R || R.lost) R = F3D.create($("#fv"), {fast:lowGfx(), onLost:() => { mapErr = "The graphics stopped. Reload the page to come back."; }}); if(!R){ mapErr = "This browser can't show 3D (WebGL 2). Update it, or try Chrome."; return; } if(S.gfx === "auto") R.level = min(R.level, fxTop); resize(); const w = await R.load(m, k => { const b = $("#loadBar i"); if(b) b.style.width = Math.round(k*100) + "%"; }); if(R.warm) await R.warm(); if(mapOn === key){ world = w; slow = performance.now()+4000; avg = 16; hot = 0; paintMini(m); setMsg(""); } }
   catch(e){ console.error(e); mapErr = "The 3D view couldn't start on this device."; }
 }
 const lowGfx = () => S.gfx === "low" || S.gfx === "auto" && (isTouch || (navigator.hardwareConcurrency || 8) < 4);
@@ -219,7 +219,7 @@ function toss(kind){ if((kind === "frag" ? P.frag : P.smoke) <= 0 || P.toss > 0 
 function letGo(){ P.tossed = true; order("throw", P.tossK, eyeOf().map(r2), aimDir(P.yaw, P.pitch).map(r4)); Snd.play("throw"); send(true); }
 let fireWas = false, aimOn = false, peekOn = 0, mustLift = false, upAt = 0;
 /* knocked out or just back: let go of the trigger. Nothing fires again until you press it again */
-function letUp(){ held.fire = held.aim = false; touch.fire = touch.aimb = null; aimOn = fireWas = false; P.tap = Help.held = 0; mustLift = true; upAt = performance.now(); for(const b of document.querySelectorAll("#t-fire,#t-fire2,#t-aim")) b.classList.remove("on"); }
+function letUp(){ held.fire = held.aim = false; touch.fire = touch.fire2 = touch.aimb = null; aimOn = fireWas = false; P.tap = Help.held = 0; mustLift = true; upAt = performance.now(); for(const b of document.querySelectorAll("#t-fire,#t-fire2,#t-aim")) b.classList.remove("on"); }
 function gunplay(dt, c){
   const w = weapon(), W = D.guns[w]; P.cool = max(-.1, P.cool-dt); P.draw = max(0, P.draw-dt); if(P.rel > 0) P.rel = max(0, P.rel-dt); if(P.toss > 0){ P.toss = max(0, P.toss-dt/.62); if(!P.tossed && P.toss < .5) letGo(); } P.stab = max(0, P.stab-dt*3); P.cycle = min(1, P.cycle + dt*(W.bolt ? w === "ssg" ? 1.02 : .85 : 1.7)); P.flash -= dt; P.kick *= Math.exp(-dt*(W.bolt || W.tube ? 7 : 15)); P.bloom = max(0, P.bloom - dt*(W.auto ? 5.5 : 3.4));
   const want = c.aim && P.rel <= 0 && w !== "knife" && !P.busy && P.toss < .2 && P.draw <= 0 && !(W.bolt && P.cycle < .75 && P.cool > 0) ? 1 : 0; P.aim += clamp(want-P.aim, -dt*7, dt*(W.scope ? w === "ssg" ? 5.4 : 4.5 : 6.5)); if(P.look > 0){ P.look += dt/3.1; if(P.look >= 1 || c.aim || c.fire || P.sl > 0) P.look = 0; }
@@ -264,7 +264,7 @@ function canBuy(){ if(!G || !G.me || !P.on || G.open) return false; if(G.phase =
 /* ======================================================================
    CONTROLS: mouse and keys, or fingers
    ====================================================================== */
-const held = {}, touch = {move:null, look:null, fire:null, use:null, aimb:null, crb:null, peekL:null, peekR:null};
+const held = {}, touch = {move:null, look:null, fire:null, fire2:null, use:null, aimb:null, crb:null, peekL:null, peekR:null};
 let isTouch = matchMedia("(pointer:coarse)").matches, useMouse = !isTouch, usePad = false, padWalk = false, side = false, vw = 1, vh = 1, EDIT = null, locked = false, menuOpen = false, buyOpen = false, crouchOn = false, boardOn = false;
 const on = () => document.body.classList.contains("playing"), root = $("#play"), cv = $("#fv");
 const spot = e => side ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY], buzz = ms => { if(isTouch && window.Juice && Juice.hapticsEnabled()) try{ navigator.vibrate(ms); }catch(e){} };
@@ -307,15 +307,30 @@ const goTouch = () => { if(usePad) padMode(false); if(!isTouch){ isTouch = true;
 const stickR = () => S.stick === "fixed" ? placeOf("stickb").d*.44 : S.stickR;
 const mk = t => { const [x, y] = spot(t); return {id:t.identifier, ox:x, oy:y, x, y}; };
 const drag = (s, t) => { const [x, y] = spot(t), k = .0046*S.touch*(Help.on ? .55 : 1)*mix(1, .62, P.aim)*(D.guns[weapon()].scope ? mix(1, .5*S.scopeS, P.aim) : mix(1, S.aimS, P.aim)); look[0] += (x-s.x)*k; look[1] -= (y-s.y)*k*(S.invert ? -1 : 1); s.x = x; s.y = y; };
-cv.addEventListener("touchstart", e => { e.preventDefault(); goTouch(); if(EDIT) return; full(); for(const t of e.changedTouches){ if(!P.on && G){ Spec.next(); continue; } if(spot(t)[0] < vw*.42 && !touch.move){ touch.move = mk(t); if(S.stick === "fixed"){ const p = placeOf("stickb"); touch.move.ox = p.x; touch.move.oy = p.y; } } else if(!touch.look) touch.look = mk(t); } }, {passive:false});
-cv.addEventListener("touchmove", e => { e.preventDefault(); for(const t of e.changedTouches){ const m = touch.move; if(m && m.id === t.identifier){ [m.x, m.y] = spot(t); const dx = m.x-m.ox, dy = m.y-m.oy, d = hypot(dx, dy); const far = stickR()*1.4; if(d > far && S.stick === "follow"){ m.ox = m.x-dx/d*far; m.oy = m.y-dy/d*far; } } else if(touch.look && touch.look.id === t.identifier) drag(touch.look, t); } }, {passive:false});
-const lift = e => { for(const t of e.changedTouches) for(const k of ["move", "look"]) if(touch[k] && touch[k].id === t.identifier) touch[k] = null; if(S.gyro !== "off" && !Phone.on && !Phone.refused) Phone.start(); }; cv.addEventListener("touchend", lift); cv.addEventListener("touchcancel", lift);
+/* Every finger has one job: the stick, looking around, or the button it went down on. Each touch message also lists all the fingers
+   still on the glass, so a finger whose goodbye never arrived is let go here instead of holding its job for the rest of the match. */
+const LET = {};
+function letGoOf(k){ if(!touch[k]) return; touch[k] = null; if(LET[k]) LET[k](); }
+const allUp = () => { for(const k in touch) letGoOf(k); };
+function tidy(e){ for(const k in touch) if(touch[k]){ let here = false; for(const t of e.touches) if(t.identifier === touch[k].id) here = true; if(!here) letGoOf(k); } }
+/* a finger on the open screen: the stick on the left, looking on the right. One that lost its job (the screen turned, you came back) gets a new one as soon as it moves. */
+function give(t){ for(const k in touch) if(touch[k] && touch[k].id === t.identifier) return; if(spot(t)[0] < vw*.42 && !touch.move){ touch.move = mk(t); if(S.stick === "fixed"){ const p = placeOf("stickb"); touch.move.ox = p.x; touch.move.oy = p.y; } } else if(!touch.look) touch.look = mk(t); }
+cv.addEventListener("touchstart", e => { e.preventDefault(); goTouch(); if(EDIT) return; tidy(e); for(const t of e.changedTouches){ if(!P.on && G) Spec.next(); else give(t); } }, {passive:false});
+cv.addEventListener("touchmove", e => { e.preventDefault(); if(EDIT) return; for(const t of e.changedTouches){ if(P.on) give(t); const m = touch.move; if(m && m.id === t.identifier){ [m.x, m.y] = spot(t); const dx = m.x-m.ox, dy = m.y-m.oy, d = hypot(dx, dy); const far = stickR()*1.4; if(d > far && S.stick === "follow"){ m.ox = m.x-dx/d*far; m.oy = m.y-dy/d*far; } } else if(touch.look && touch.look.id === t.identifier) drag(touch.look, t); } }, {passive:false});
+/* Full screen and turning the screen make a phone drop every finger on it, so that waits until the last one is lifted. */
+let fingers = 0, tookAt = -1e9; const count = e => { fingers = e.touches.length; };
+const lift = e => { tidy(e); if(S.gyro !== "off" && !Phone.on && !Phone.refused) Phone.start(); };
+root.addEventListener("touchstart", count, {capture:true, passive:true});
+root.addEventListener("touchend", e => { count(e); if(!fingers && on() && !EDIT && !menuOpen) full(); }, {capture:true, passive:true});
+/* three fingers at once is a screenshot on many phones: the phone takes all of them away from the game */
+root.addEventListener("touchcancel", e => { const now = performance.now(); if(fingers > 2 && on() && !EDIT && !document.hidden && now-tookAt > 45000){ tookAt = now; note("Your phone took those touches. Turn off the three-finger screenshot in its settings", 6000); } count(e); }, {capture:true, passive:true});
+cv.addEventListener("touchend", lift); cv.addEventListener("touchcancel", lift); document.addEventListener("visibilitychange", () => { if(document.hidden) allUp(); });
 /* a button you can hold, and keep turning with the same thumb */
-function holdBtn(el, key, down, up){ const end = e => { for(const t of e.changedTouches) if(touch[key] && touch[key].id === t.identifier){ touch[key] = null; el.classList.remove("on"); if(up) up(); } }; el.addEventListener("touchstart", e => { e.preventDefault(); e.stopPropagation(); goTouch(); if(EDIT) return; touch[key] = mk(e.changedTouches[0]); el.classList.add("on"); if(down) down(); }, {passive:false}); el.addEventListener("touchmove", e => { e.preventDefault(); for(const t of e.changedTouches) if(touch[key] && touch[key].id === t.identifier && key !== "use") drag(touch[key], t); }, {passive:false}); el.addEventListener("touchend", end); el.addEventListener("touchcancel", end); }
+function holdBtn(el, key, down, up){ LET[key] = () => { el.classList.remove("on"); if(up) up(); }; el.addEventListener("touchstart", e => { e.preventDefault(); e.stopPropagation(); goTouch(); if(EDIT) return; tidy(e); if(touch[key]) return; touch[key] = mk(e.changedTouches[0]); el.classList.add("on"); if(down) down(); }, {passive:false}); el.addEventListener("touchmove", e => { e.preventDefault(); for(const t of e.changedTouches) if(touch[key] && touch[key].id === t.identifier && key !== "use") drag(touch[key], t); }, {passive:false}); el.addEventListener("touchend", tidy); el.addEventListener("touchcancel", tidy); }
 function tapBtn(el, fn){ el.addEventListener("touchstart", e => { e.preventDefault(); e.stopPropagation(); goTouch(); if(!EDIT) fn(); }, {passive:false}); el.addEventListener("click", e => { e.preventDefault(); if(!EDIT) fn(); }); }
 function controls(){
   const c = {mx:0, my:0, lean:0, fire:false, aim:false, crouch:false, walk:false, use:false}; if(menuOpen && !isTouch) return c; if(buyOpen && !isTouch) held.fire = held.aim = false;
-  c.mx = (held.right ? 1 : 0) - (held.left ? 1 : 0); c.my = (held.fwd ? 1 : 0) - (held.back ? 1 : 0); c.lean = clamp((S.kPeek === "tap" ? 0 : (held.peekR ? 1 : 0)-(held.peekL ? 1 : 0))+peekOn, -1, 1); c.fire = !!held.fire && (locked || fallback) || !!touch.fire; c.aim = !!held.aim && S.kAim !== "tap" || aimOn; c.crouch = !!held.crouch && S.kCrouch !== "tap" || crouchOn; c.walk = !!held.walk; c.use = !!held.use || !!touch.use;
+  c.mx = (held.right ? 1 : 0) - (held.left ? 1 : 0); c.my = (held.fwd ? 1 : 0) - (held.back ? 1 : 0); c.lean = clamp((S.kPeek === "tap" ? 0 : (held.peekR ? 1 : 0)-(held.peekL ? 1 : 0))+peekOn, -1, 1); c.fire = !!held.fire && (locked || fallback) || !!touch.fire || !!touch.fire2; c.aim = !!held.aim && S.kAim !== "tap" || aimOn; c.crouch = !!held.crouch && S.kCrouch !== "tap" || crouchOn; c.walk = !!held.walk; c.use = !!held.use || !!touch.use;
   if(usePad && !menuOpen && !buyOpen){ const N = a => Pad.now[padOf(a)], l = hypot(Pad.lx, Pad.ly); const slow = l > 0 && l < .55, q = slow ? 1/.55 : 1; c.mx += Pad.lx*q; c.my -= Pad.ly*q; if(slow || padWalk) c.walk = true; c.fire = c.fire || N("fire"); if(S.padAim === "hold" && N("aim")) c.aim = true; if(S.padCr === "hold" && N("crouch")) c.crouch = true; if(N("use") || N("reload") && (useful() || P.busy)) c.use = true; }
   const m = touch.move; if(m){ const R1 = stickR(), dx = (m.x-m.ox)/R1, dy = (m.y-m.oy)/R1, d = hypot(dx, dy); if(d > .16){ const k = min(1, d)/d; c.mx += dx*k; c.my -= dy*k; if(d < .62) c.walk = true; } } return c;
 }
@@ -324,7 +339,8 @@ function controls(){
 function padMode(v){ if(usePad === v) return; usePad = v; if(v){ for(const k in held) held[k] = false; Hid.again(); } else padWalk = false; resize(); buyKey = ""; }
 function padFrame(dt){
   const hit = Pad.poll(S.padDead); if(binding && binding.startsWith("pad:")){ for(let i = 0; i < 16; i++) if(Pad.down(i)){ const a = binding.slice(4), old = padOf(a); for(const b in PADS) if(b !== a && padOf(b) === i) S.pads[b] = old; S.pads[a] = i; binding = null; save(); drawMenu(); break; } return; }
-  if(hit && !usePad) padMode(true); if(!usePad) return; const D1 = a => Pad.down(padOf(a));
+  /* some phones list their fingerprint reader as a controller, so on a touch screen only a pressed button counts */
+  if(hit && !usePad && (!isTouch || useMouse || !fingers && Pad.now.some((v, i) => v && !Pad.was[i]))) padMode(true); if(!usePad) return; const D1 = a => Pad.down(padOf(a));
   if(menuOpen || buyOpen){ padMenu(dt); return; } if(!on() || !G) return;
   if(D1("menu")){ menu(true); return; } boardOn = !!Pad.now[padOf("score")]; if(D1("buy")) openBuy(true);
   if(!P.on){ if(D1("fire") || D1("jump")) Spec.next(); return; }
@@ -349,14 +365,16 @@ function gyroOn(){ if(S.gyro === "off"){ Phone.stop(); return; } if(!Phone.mustA
 const probe = document.createElement("div"); probe.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;width:0;height:0;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)"; document.body.append(probe);
 let scaleK = 1, slow = 0, fxTop = 2, hot = 0;
 function resize(){
-  const W = innerWidth, H = innerHeight, t = isTouch && H > W && (on() || !!EDIT); if(t !== side){ side = t; for(const k in touch) touch[k] = null; } vw = side ? H : W; vh = side ? W : H;
+  const W = innerWidth, H = innerHeight, t = isTouch && H > W && (on() || !!EDIT); if(t !== side){ side = t; allUp(); } vw = side ? H : W; vh = side ? W : H;
   root.classList.toggle("side", side); root.classList.toggle("lite", lowGfx()); root.classList.toggle("short", vh <= 460); root.classList.toggle("touch", isTouch && !useMouse && !usePad); Phone.side = side; root.style.setProperty("--see", S.see); root.style.width = side ? vw + "px" : ""; root.style.height = side ? vh + "px" : "";
   const c = getComputedStyle(probe), [a, b, d, e] = ["Top", "Right", "Bottom", "Left"].map(k => parseFloat(c["padding"+k]) || 0), q = side ? {l:a, t:b, r:d, b:e} : {l:e, t:a, r:b, b:d}; for(const k in q) root.style.setProperty("--i"+k, q[k] + "px");
-  if(R) R.resize(vw*dprNow(), vh*dprNow()); placeAll();
+  dots(); placeAll();
 }
+const dots = () => { if(R) R.resize(vw*dprNow(), vh*dprNow()); };
 const dprNow = () => min(devicePixelRatio || 1, S.gfx === "low" ? 1 : lowGfx() ? 1.6 : 2)*scaleK;
 addEventListener("resize", resize);
-async function full(){ if(!isTouch) return; if(window.AndroidApp){ AndroidApp.play(true); return; } try{ if(!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen(); }catch(e){} try{ const p = screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape-primary"); if(p && p.catch) p.catch(() => {}); }catch(e){} }
+let turned = false; document.addEventListener("fullscreenchange", () => { if(!document.fullscreenElement) turned = false; });
+async function full(){ if(!isTouch) return; if(window.AndroidApp){ AndroidApp.play(true); return; } try{ if(!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen(); else if(turned) return; }catch(e){} turned = !!document.fullscreenElement; try{ const p = screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape"); if(p && p.catch) p.catch(() => {}); }catch(e){} }
 
 /* ---------- the touch buttons, and moving them ---------- */
 const BTN = {fire:["Fire", 84, "r", 96, "b", 84], fire2:["Fire", 56, "l", 60, "t", 138], aim:["Aim", 60, "r", 186, "b", 62], jump:["Jump", 58, "r", 38, "b", 176], crouch:["Crouch", 54, "r", 46, "b", 30], reload:["Reload", 52, "r", 168, "b", 134], frag:["Grenade", 48, "r", 104, "b", 176], smoke:["Smoke", 48, "r", 38, "b", 240], stickb:["Move", 118, "l", 104, "b", 96], swap:["Swap", 52, "r", 254, "b", 40], drop:["Drop", 44, "r", 236, "b", 108], peekL:["Peek", 48, "l", 122, "t", 138], peekR:["Peek", 48, "l", 180, "t", 138], mini:["Mini map", 98, "l", 60, "t", 57], use:["Plant", 78, "c", 0, "b", 128]};
@@ -376,7 +394,7 @@ for(const id in BTN){ const el = id === "mini" ? $("#mini") : document.createEle
   el.addEventListener("pointerdown", e => { if(!EDIT) return; e.preventDefault(); e.stopPropagation(); el.setPointerCapture(e.pointerId); EDIT.id = id; EDIT.on = true; for(const q of document.querySelectorAll(".tb,#mini")) q.classList.toggle("pick", q === el); edDraw(); });
   el.addEventListener("pointermove", e => { if(!EDIT || !EDIT.on || EDIT.id !== id) return; const [x, y] = spot(e); S.lay[id] = {...S.lay[id], x:clamp(x/vw, 0, 1), y:clamp(y/vh, 0, 1)}; placeAll(); el.classList.add("pick"); }); el.addEventListener("pointerup", () => { if(EDIT) EDIT.on = false; }); }
 $("#edBar").onclick = e => { const b = e.target.closest("button"); if(!b || !EDIT) return; if(b.dataset.e === "done") editor(false); else if(b.dataset.e === "reset"){ if(!sure(b, "Press again to reset")) return; S.lay = {}; placeAll(); } else if(EDIT.id){ const o = S.lay[EDIT.id] || {}; S.lay[EDIT.id] = {...o, s:clamp((o.s || 1) + (b.dataset.e === "+" ? .1 : -.1), .5, 2.2)}; placeAll(); btnOf(EDIT.id).classList.add("pick"); } };
-holdBtn($("#t-fire"), "fire"); holdBtn($("#t-fire2"), "fire"); holdBtn($("#t-use"), "use", grab); tapBtn($("#t-drop"), dropHeld); holdBtn($("#t-aim"), "aimb", () => { aimOn = S.tAim === "hold" || !aimOn; }, () => { if(S.tAim === "hold") aimOn = false; }); tapBtn($("#t-jump"), () => { Q.jump = true; crouchOn = false; }); holdBtn($("#t-crouch"), "crb", () => { crouchOn = S.tCrouch === "hold" || !crouchOn; }, () => { if(S.tCrouch === "hold") crouchOn = false; }); for(const [b, d] of [["peekL", -1], ["peekR", 1]]) holdBtn($("#t-"+b), b, () => { if(S.tPeek === "hold") peekOn = d; else peek(d); }, () => { if(S.tPeek === "hold") peekOn = 0; }); tapBtn($("#t-reload"), reload); tapBtn($("#t-frag"), () => toss("frag")); tapBtn($("#t-smoke"), () => toss("smoke")); tapBtn($("#t-swap"), () => nextGun(1));
+holdBtn($("#t-fire"), "fire"); holdBtn($("#t-fire2"), "fire2"); holdBtn($("#t-use"), "use", grab); tapBtn($("#t-drop"), dropHeld); holdBtn($("#t-aim"), "aimb", () => { aimOn = S.tAim === "hold" || !aimOn; }, () => { if(S.tAim === "hold") aimOn = false; }); tapBtn($("#t-jump"), () => { Q.jump = true; crouchOn = false; }); holdBtn($("#t-crouch"), "crb", () => { crouchOn = S.tCrouch === "hold" || !crouchOn; }, () => { if(S.tCrouch === "hold") crouchOn = false; }); for(const [b, d] of [["peekL", -1], ["peekR", 1]]) holdBtn($("#t-"+b), b, () => { if(S.tPeek === "hold") peekOn = d; else peek(d); }, () => { if(S.tPeek === "hold") peekOn = 0; }); tapBtn($("#t-reload"), reload); tapBtn($("#t-frag"), () => toss("frag")); tapBtn($("#t-smoke"), () => toss("smoke")); tapBtn($("#t-swap"), () => nextGun(1));
 tapBtn($("#menuBtn"), () => menu(!menuOpen)); for(const b of ["#boardBtn", "#mid"]) tapBtn($(b), () => { boardOn = !boardOn; }); tapBtn($("#gunBtn"), () => openBuy(!buyOpen));
 
 /* ======================================================================
@@ -404,7 +422,7 @@ function setMsg(a, b = ""){ show(el.wait, !!a); if(a){ put(el.waitA, tr(a)); put
 function big(a, b, ms, cls = ""){ el.big.className = "abs big " + cls; el.big.hidden = false; put(el.bigA, words(a)); put(el.bigB, words(b)); el.big.style.animation = "none"; void el.big.offsetWidth; el.big.style.animation = ""; clearTimeout(bigT); bigT = setTimeout(() => el.big.hidden = true, ms); }
 /* sentences with a name or number in them */
 function words(s){ let m; if((m = s.match(/^Round (\d+)$/))) return tr("Round") + " " + m[1]; if((m = s.match(/^Bomb planted at (.)$/))) return tr("Bomb planted at") + " " + m[1]; if((m = s.match(/^(Orange|Blue) (.+)$/)) && window.I18n) return tr(s); if((m = s.match(/^(.*) wins$/))) return m[1] + " " + tr("wins"); if((m = s.match(/^Reached (\d+) kills$/))) return tr("Reached the goal") + ": " + m[1]; if((m = s.match(/^Won alone against (\d+)$/))) return tr("Won alone against") + " " + m[1]; return tr(s); }
-function note(s){ const m = s.match(/^(.*) (dropped the bomb|has the bomb|is defusing|is planting|is on the knife)$/); put(el.note, m ? `${m[1]} ${tr(m[2])}` : tr(s)); show(el.note, true); clearTimeout(noteT); noteT = setTimeout(() => el.note.hidden = true, 2600); }
+function note(s, ms = 2600){ const m = s.match(/^(.*) (dropped the bomb|has the bomb|is defusing|is planting|is on the knife)$/); put(el.note, m ? `${m[1]} ${tr(m[2])}` : tr(s)); show(el.note, true); clearTimeout(noteT); noteT = setTimeout(() => el.note.hidden = true, ms); }
 function mark(head, kill){ const h = el.hitm; h.className = "abs hitm" + (kill ? " kill" : head ? " head" : ""); h.hidden = false; h.style.animation = "none"; void h.offsetWidth; h.style.animation = ""; }
 function hurtFrom(f){ const a = document.createElement("i"), d = Math.atan2(f.x-P.x, -(f.z-P.z)) - P.yaw; a.style.transform = `rotate(${d}rad)`; el.dirs.append(a); setTimeout(() => a.remove(), 1100); }
 const icons = {}; function icon(w){
@@ -439,7 +457,7 @@ function openBuy(v){ if(v && !canBuy() && !canPick()){ if(G && G.me && G.ladder)
 function shopKey(c){ const n = +c.slice(5), g = shopGroups(); if(buyCol < 0){ if(n >= 1 && n <= g.length){ buyCol = n-1; buySel = g[buyCol][1][0]; Snd.play("ui"); buyKey = ""; buyMenu(); } return; } const it = g[buyCol] && g[buyCol][1][n-1]; if(it){ buySel = it; shopTap(it); buyCol = -1; buyKey = ""; buyMenu(); } }
 let buyKey = ""; const pics = {}, pic = w => pics[w] || (pics[w] = F3D.art(w, 420, 150));
 /* the pictures are painted one by one while nothing else is going on, so the shop opens at once */
-dataReady.then(() => { const l = WK.filter(w => w !== "knife"), idle = window.requestIdleCallback || (f => setTimeout(f, 120)), go = () => { const w = l.shift(); if(w){ pic(w); idle(go); } }; setTimeout(() => idle(go), 1500); });
+dataReady.then(() => { const l = WK.filter(w => w !== "knife"), idle = window.requestIdleCallback || (f => setTimeout(f, 120)), go = () => { const w = on() ? l[0] : l.shift(); if(w && on()) setTimeout(go, 3000); else if(w){ pic(w); idle(go); } }; setTimeout(() => idle(go), 1500); });
 /* how many shots it takes, on someone with a vest and no helmet, close up */
 const shots = (W, head) => Math.ceil(100/(W.dmg*(W.pellets || 1)*(head ? W.head : W.pen)));
 function drawSel(){
@@ -459,7 +477,9 @@ function buyMenu(){
 }
 const shopHit = e => { const b = e.target.closest("button"); if(!b) return; if(b.dataset.x) openBuy(false); else if(b.dataset.q){ order("auto", 0); send(true); } else if(b.dataset.b){ buySel = b.dataset.b; shopTap(b.dataset.b); drawSel(); } };
 const shopOver = e => { const b = e.target.closest("[data-b]"); if(b && b.dataset.b !== buySel){ buySel = b.dataset.b; drawSel(); } }; el.buy.addEventListener("mouseover", shopOver); el.buy.addEventListener("focusin", shopOver);
-el.buy.addEventListener("touchstart", e => { if(e.target.closest("button")){ e.preventDefault(); goTouch(); shopHit(e); } }, {passive:false}); el.buy.addEventListener("click", shopHit);
+/* A tap buys, a slide scrolls the list. The list may be redrawn under your finger, so the finger itself is followed. */
+el.buy.addEventListener("touchstart", e => { const b = e.target.closest("button"), t = e.changedTouches[0], at = e.target; if(!b){ if(!e.target.closest("#bSel,header,footer")) at.addEventListener("touchend", q => { const z = q.changedTouches[0]; if(hypot(z.clientX-t.clientX, z.clientY-t.clientY) < 12){ q.preventDefault(); openBuy(false); } }, {once:true}); return; }
+  goTouch(); const end = q => { at.removeEventListener("touchcancel", end); at.removeEventListener("touchend", end); const z = q.changedTouches[0]; if(q.type !== "touchend" || hypot(z.clientX-t.clientX, z.clientY-t.clientY) > 12) return; q.preventDefault(); shopHit({target:b}); }; at.addEventListener("touchend", end); at.addEventListener("touchcancel", end); }, {passive:true}); el.buy.addEventListener("click", shopHit);
 
 /* the little map, drawn once and turned with you */
 let miniBase = null; const MS = 5;
@@ -574,7 +594,7 @@ let last = performance.now(), avg = 16;
 function frame(t){
   requestAnimationFrame(frame); const dt = min(.1, (t-last)/1000); last = t; if(on() || menuOpen) padFrame(dt); if(!on()) return; if(mapErr){ setMsg("Sorry", mapErr); return; } if(!G || !D || !playTimeline(max(dt, .001))) return; if(!world || !R || !R.ready) return; step(max(dt, .001));
   /* if this device can't keep up, draw fewer dots rather than fewer frames */
-  avg += (dt*1000-avg)*.03; if(S.gfx === "auto" && t > slow && dt < .09){ hot = avg > 20.5 ? hot+dt : 0; if(hot > 2.5 && R && R.level > 0){ fxTop = --R.level; slow = t+3000; avg = 16; hot = 0; } else if(avg > 24 && scaleK > .5){ scaleK = max(.5, scaleK*.86); slow = t+1500; resize(); } else if(avg < 13 && scaleK < 1){ scaleK = min(1, scaleK*1.08); slow = t+6000; resize(); } }
+  avg += (dt*1000-avg)*.03; if(S.gfx === "auto" && t > slow && dt < .09){ hot = avg > 20.5 ? hot+dt : 0; if(hot > 2.5 && R && R.level > 0){ fxTop = --R.level; slow = t+3000; avg = 16; hot = 0; } else if(avg > 24 && scaleK > .5){ scaleK = max(.5, scaleK*.86); slow = t+1500; dots(); } else if(avg < 13 && scaleK < 1){ scaleK = min(1, scaleK*1.08); slow = t+6000; dots(); } }
 }
 /* Every screen sees the same: a wider one is never shown more than 16:9 is, and a narrower one just loses the sides. */
 const smooth = k => k*k*(3-2*k), wrapA = a => Math.atan2(sin(a), cos(a));

@@ -257,6 +257,7 @@
     "Shots to the body": "طلقات للجسم",
     "Shots to the head": "طلقات للرأس",
     "The line is the gun you have now": "الخط يمثل سلاحك الحالي",
+    "Your phone took those touches. Turn off the three-finger screenshot in its settings": "أوقف هاتفك هذه اللمسات. عطّل لقطة الشاشة بثلاثة أصابع من إعداداته",
     "Choose your guns": "اختر أسلحتك",
     "Next round, even if you lose": "الجولة التالية حتى لو خسرت",
     "Press a number for the column, then one for the gun": "اضغط رقماً للعمود ثم رقماً للسلاح",
@@ -2589,7 +2590,7 @@
   }
 
   /* ---------- Site Version, Silent Auto-Update & Major-Release "What's New" Popup ---------- */
-  const APP_VERSION = window.__AGN_VER__ || "3.6.0";
+  const APP_VERSION = window.__AGN_VER__ || "3.6.1";
   const CHANGELOG_VER = "3.6"; // Only bump for major feature drops — silent hotfixes never spam What's New!
   const CHANGELOG = {
     version: APP_VERSION,
